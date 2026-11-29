@@ -981,7 +981,7 @@ test('store footer removes promotional badges and navigation heading while retai
   assert.doesNotMatch(navigation, /Single Vendor|Game &amp; Joki/);
   assert.doesNotMatch(navigation, /<h3><span\/>Navigasi<\/h3>/);
   assert.match(navigation, /aria-label="Navigasi footer"/);
-  assert.match(navigation, /Syarat &amp; Ketentuan/);
+  assert.match(navigation, /Syarat & Ketentuan/);
   assert.match(navigation, /store-global-footer-copy/);
   assert.doesNotMatch(navigation, /aria-label="Bantuan dan pembayaran"|Hubungi Admin VAULT CORE|Bayar menggunakan Stars|Telegram Stars \(XTR\)|Pembayaran diproses melalui invoice resmi Telegram/);
   assert.doesNotMatch(navigation, /Anti-Hackback|Akun Dicek Manual|Garansi Refund|Terverifikasi|Sejak 2024|EST 2024/);
