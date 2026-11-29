@@ -138,35 +138,40 @@ background:rgba(9,13,20,.95);}
 .vc-mobile-app .dashboard-bottom-nav-label{font-size:9px}
 
 
-/* Keep the compact, safe-area-aware customer dock in source-controlled production CSS. */
+/* Compact, safe-area-aware web navigation dock for mobile screens. */
 @media(max-width:767px) {
   .vc-mobile-app {
-    padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))!important;
+    padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;
   }
   .vc-mobile-app .store-bottom-nav-shell {
-    padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px))!important;
+    padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))!important;
     background:rgba(16,14,8,.97)!important;
     border-color:rgba(245,197,66,.18)!important;
   }
   .vc-mobile-app .dashboard-bottom-nav:not(.dashboard-bottom-nav-embedded) {
-    min-height:78px!important;
-    padding:7px 9px!important;
+    min-height:68px!important;
+    padding:6px 8px!important;
     align-items:center!important;
-    gap:4px!important;
+    gap:3px!important;
+    border-radius:18px!important;
   }
   .vc-mobile-app .dashboard-bottom-nav:not(.dashboard-bottom-nav-embedded) a {
-    min-height:62px!important;
-    padding:6px 8px!important;
-    gap:4px!important;
-    border-radius:20px!important;
+    min-height:54px!important;
+    padding:5px 5px!important;
+    gap:3px!important;
+    border-radius:15px!important;
   }
   .vc-mobile-app .dashboard-bottom-nav-icon,
   .vc-mobile-app .dashboard-bottom-nav-icon-inner {
-    width:40px!important;
-    height:40px!important;
+    width:32px!important;
+    height:32px!important;
+  }
+  .vc-mobile-app .dashboard-bottom-nav-icon svg {
+    width:16px!important;
+    height:16px!important;
   }
   .vc-mobile-app .dashboard-bottom-nav-label {
-    font-size:11px!important;
+    font-size:9px!important;
     line-height:1.15!important;
   }
 }
