@@ -974,12 +974,14 @@ test('Customer web navigation matches the Mini App Home, Katalog, Transaksi and 
   assert.match(catalog, /vault-core-web-cart/);
 });
 
-test('store footer keeps the requested compact navigation and removes the Help/Payment section', () => {
+test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /Info Produk/);
   assert.match(navigation, /Status Pesanan/);
-  assert.match(navigation, /Single Vendor/);
+  assert.doesNotMatch(navigation, /Single Vendor|Game &amp; Joki/);
+  assert.doesNotMatch(navigation, /<h3><span\/>Navigasi<\/h3>/);
   assert.match(navigation, /aria-label="Navigasi footer"/);
+  assert.match(navigation, /Syarat &amp; Ketentuan/);
   assert.match(navigation, /store-global-footer-copy/);
   assert.doesNotMatch(navigation, /aria-label="Bantuan dan pembayaran"|Hubungi Admin VAULT CORE|Bayar menggunakan Stars|Telegram Stars \(XTR\)|Pembayaran diproses melalui invoice resmi Telegram/);
   assert.doesNotMatch(navigation, /Anti-Hackback|Akun Dicek Manual|Garansi Refund|Terverifikasi|Sejak 2024|EST 2024/);
