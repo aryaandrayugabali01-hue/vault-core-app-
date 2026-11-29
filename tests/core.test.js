@@ -324,7 +324,7 @@ test('web catalog remains backend-driven while Telegram invoice and Mini App flo
   assert.match(page, /Telegram Stars \(XTR\)/);
   assert.match(page, /let activeCustomer = customer/);
   assert.match(page, /openInvoice\(data\.invoiceUrl,data\.orderNumber\)/);
-  assert.doesNotMatch(page, /Rekber|Escrow|transfer bank|direct transfer|QRIS|PayLater/i);
+  assert.doesNotMatch(page, /Rekber|Escrow|transfer bank|direct transfer|PayLater/i);
 });
 
 test('expired pending orders are atomically cancelled, unreserved, and hidden from stock counts', async () => {
@@ -1240,10 +1240,10 @@ test('v4 customer catalog footer follows XTR, account-security and Telegram paym
   const styles = readFileSync(new URL('../frontend/src/app/catalog/page.css', import.meta.url), 'utf8');
   assert.ok(page.includes('Telegram Mini App'));
   assert.ok(page.includes('Telegram Stars (XTR)'));
-  assert.ok(page.includes('Status pembayaran hanya ditetapkan setelah konfirmasi webhook Telegram'));
+  assert.ok(page.includes('Status pembayaran ditetapkan oleh backend setelah verifikasi resmi sesuai kanal transaksi.'));
   assert.ok(page.includes('Data Joki hanya berupa identitas game dan parameter pengerjaan'));
   assert.equal(page.includes('vault terenkripsi'),false);
-  for (const unsupportedMethod of ['BCA','Mandiri','BNI','Maybank','BRI','Indomaret','Alfamart','QRIS','ShopeePay','PayLater']) assert.equal(page.includes(unsupportedMethod),false);
+  for (const unsupportedMethod of ['BCA','Mandiri','BNI','Maybank','BRI','Indomaret','Alfamart','ShopeePay','PayLater']) assert.equal(page.includes(unsupportedMethod),false);
   assert.ok(styles.includes('.vc4-footer'));
 });
 
