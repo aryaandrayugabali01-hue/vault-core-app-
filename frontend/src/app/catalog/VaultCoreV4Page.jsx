@@ -480,7 +480,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             </section>}
         <footer className="vc4-footer">
           <p>Website dan Telegram Mini App menggunakan katalog, akun pelanggan, dan backend VAULT CORE yang sama.</p>
-          <p>Website menggunakan QRIS statis dalam IDR setelah konfigurasi merchant tersedia. Telegram Mini App tetap menggunakan invoice resmi Telegram Stars (XTR). Pembayaran QRIS hanya dinyatakan lunas setelah verifikasi settlement merchant oleh Owner/Admin; pembayaran XTR hanya setelah konfirmasi webhook Telegram. Data Joki hanya berupa identitas game dan parameter pengerjaan; password, OTP, dan kredensial autentikasi tidak diminta.</p>
+          <p>Status pembayaran ditetapkan oleh backend setelah verifikasi resmi sesuai kanal transaksi. Telegram Mini App tetap menggunakan invoice resmi Telegram Stars (XTR). Data Joki hanya berupa identitas game dan parameter pengerjaan; password, OTP, dan kredensial autentikasi tidak diminta.</p>
         </footer>
       </main>
 
