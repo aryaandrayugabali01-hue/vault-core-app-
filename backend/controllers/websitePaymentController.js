@@ -30,7 +30,7 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
         || Number(order.total_idr) !== Number(amount)) {
       throw new Error('DIPAYUK_PAYMENT_DOES_NOT_MATCH_ORDER');
     }
-    if (!['PENDING_PAYMENT','PAID','FULFILLING','FULFILLED'].includes(order.status)) {
+    if (!['PENDING_PAYMENT','PAID','FULFILLING','FULFILLED','CANCELLED','REFUND_PENDING'].includes(order.status)) {
       throw new Error('DIPAYUK_ORDER_NOT_PAYABLE');
     }
     const { rows: transactionRows } = await client.query(
@@ -52,6 +52,7 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
     if (!transactionRows[0]) {
       throw new Error('DIPAYUK_PAYMENT_REFERENCE_CONFLICT');
     }
+    let refundRequired = ['CANCELLED','REFUND_PENDING'].includes(order.status);
     if (order.status === 'PENDING_PAYMENT') {
       const { rowCount } = await client.query(
         `UPDATE orders
@@ -73,6 +74,14 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
          WHERE order_id=$1`,
         [order.id]
       );
+    } else if (order.status === 'CANCELLED') {
+      const { rowCount } = await client.query(
+        `UPDATE orders SET status='REFUND_PENDING',paid_at=COALESCE(paid_at,NOW())
+         WHERE id=$1 AND status='CANCELLED'`,
+        [order.id]
+      );
+      if (rowCount !== 1) throw new Error('DIPAYUK_LATE_PAYMENT_RECONCILIATION_CONFLICT');
+      refundRequired = true;
     } else {
       alreadyProcessed = true;
     }
@@ -83,15 +92,16 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
   } finally {
     client.release();
   }
-  const delivery = await deliverPaidOrder(orderNumber);
-  return { alreadyProcessed, orderNumber, delivery };
+  const delivery = refundRequired
+    ? { refundRequired:true, delivered:0 }
+    : await deliverPaidOrder(orderNumber);
+  return { alreadyProcessed, orderNumber, delivery, refundRequired };
 }
 
 export async function getWebsiteDipayukStatus(req,res) {
   try {
-    await releaseExpiredPendingOrders();
     const { rows } = await pool.query(
-      `SELECT id,order_number,status,total_idr,payment_reference,payment_expires_at
+      `SELECT id,order_number,status,total_idr,payment_reference,payment_qr_image,payment_expires_at
        FROM orders
        WHERE order_number=$1 AND customer_id=$2 AND payment_provider='DIPAYUK_QRIS'`,
       [String(req.params.orderNumber),req.customer.id]
@@ -103,9 +113,12 @@ export async function getWebsiteDipayukStatus(req,res) {
       return res.json({ orderNumber:order.order_number,status:order.status,totalIdr:Number(order.total_idr),paid:true });
     }
     if (['FULFILLED','REFUND_PENDING','REFUNDED'].includes(order.status)) {
-      return res.json({ orderNumber:order.order_number,status:order.status,totalIdr:Number(order.total_idr),paid:true });
+      return res.json({
+        orderNumber:order.order_number,status:order.status,totalIdr:Number(order.total_idr),
+        paid:true,refundPending:order.status==='REFUND_PENDING',refunded:order.status==='REFUNDED'
+      });
     }
-    if (order.status !== 'PENDING_PAYMENT') {
+    if (!['PENDING_PAYMENT','CANCELLED'].includes(order.status)) {
       return res.json({ orderNumber:order.order_number,status:order.status,totalIdr:Number(order.total_idr),paid:false });
     }
     if (!order.payment_reference) return res.status(409).json({ error:'PAYMENT_REFERENCE_NOT_READY' });
@@ -115,24 +128,60 @@ export async function getWebsiteDipayukStatus(req,res) {
       if (provider.amount === null || provider.amount !== Number(order.total_idr)) {
         throw new Error('DIPAYUK_SETTLEMENT_AMOUNT_UNVERIFIED');
       }
-      await settleDipayukPayment({
+      const settlement = await settleDipayukPayment({
         id:provider.id,
         ref:order.order_number,
         amount:Number(order.total_idr),
         raw:provider.raw
       });
-      return res.json({ orderNumber:order.order_number,status:'PAID',totalIdr:Number(order.total_idr),paid:true });
+      return res.json({
+        orderNumber:order.order_number,
+        status:settlement.refundRequired?'REFUND_PENDING':'PAID',
+        totalIdr:Number(order.total_idr),paid:true,refundPending:Boolean(settlement.refundRequired)
+      });
     }
+    await releaseExpiredPendingOrders();
+    const { rows:latestRows } = await pool.query(
+      `SELECT status FROM orders WHERE id=$1 AND customer_id=$2`,
+      [order.id,req.customer.id]
+    );
+    const currentStatus=latestRows[0]?.status || order.status;
     return res.json({
       orderNumber:order.order_number,
-      status:provider.status || order.status,
+      status:currentStatus==='PENDING_PAYMENT'?(provider.status||currentStatus):currentStatus,
       totalIdr:Number(order.total_idr),
+      paymentQrImage:currentStatus==='PENDING_PAYMENT'?order.payment_qr_image:null,
       expiresAt:order.payment_expires_at,
       paid:false
     });
   } catch (error) {
     console.error('[dipayuk-status]',error.message);
     return res.status(502).json({ error:'PAYMENT_STATUS_UNAVAILABLE',message:'Status pembayaran belum dapat diperiksa. Silakan coba kembali.' });
+  }
+}
+
+export async function getPendingWebsiteDipayukOrder(req,res) {
+  try {
+    await releaseExpiredPendingOrders();
+    const { rows } = await pool.query(
+      `SELECT order_number,total_idr,payment_reference,payment_qr_image,payment_expires_at
+       FROM orders
+       WHERE customer_id=$1 AND payment_provider='DIPAYUK_QRIS'
+         AND status='PENDING_PAYMENT' AND payment_reference IS NOT NULL
+         AND payment_qr_image IS NOT NULL
+         AND (payment_expires_at IS NULL OR payment_expires_at>NOW())
+       ORDER BY created_at DESC LIMIT 1`,
+      [req.customer.id]
+    );
+    const order=rows[0];
+    return res.json({payment:order?{
+      orderNumber:order.order_number,totalIdr:Number(order.total_idr),
+      paymentReference:order.payment_reference,qrisImage:order.payment_qr_image,
+      expiresAt:order.payment_expires_at
+    }:null});
+  } catch (error) {
+    console.error('[dipayuk-pending-order]',error.message);
+    return res.status(503).json({error:'PENDING_PAYMENT_UNAVAILABLE',message:'Tagihan QRIS tertunda belum dapat dipulihkan.'});
   }
 }
 
