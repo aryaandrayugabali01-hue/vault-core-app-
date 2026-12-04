@@ -24,6 +24,7 @@ import { validateMarketplaceCategory, normalizeImageGallery } from '../backend/s
 import { normalizeCartItems } from '../backend/services/cartService.js';
 import { releaseExpiredPendingOrders } from '../backend/services/reservationService.js';
 import { sanitizeCustomerProductAttributes, sanitizeCustomerProductCopy, toPublicCatalogProduct, toLegacyCatalogResponse } from '../backend/services/publicCatalogService.js';
+import { normalizeDipayukQrImage, verifyDipayukSignature, sanitizeDipayukWebhook } from '../backend/services/dipayukService.js';
 
 test('Owner authorization uses Neon owner_accounts as its sole source of truth', () => {
   const ownerAuth = readFileSync(new URL('../backend/middleware/adminAuth.js', import.meta.url), 'utf8');
@@ -320,11 +321,37 @@ test('web catalog remains backend-driven while Telegram invoice and Mini App flo
   assert.match(page, /api\/customer-auth\/session/);
   assert.match(page, /credentials:'include'/);
   assert.match(page, /POST/);
-  assert.match(page, /invoice Telegram Stars/);
+  assert.match(page, /api\\/website\\/orders/);
+  assert.match(page, /Buat QRIS Dinamis/);
+  assert.match(page, /qrisImage/);
+  assert.match(page, /sale_price_idr/);
   assert.match(page, /Telegram Stars \(XTR\)/);
   assert.match(page, /let activeCustomer = customer/);
   assert.match(page, /openInvoice\(data\.invoiceUrl,data\.orderNumber\)/);
   assert.doesNotMatch(page, /Rekber|Escrow|transfer bank|direct transfer|PayLater/i);
+});
+
+
+test('Dipayuk QR image parser accepts QR image URL and base64 payload only', () => {
+  assert.equal(normalizeDipayukQrImage('https://cdn.example.test/qris.png'),'https://cdn.example.test/qris.png');
+  assert.equal(normalizeDipayukQrImage(Buffer.from('qris-image').toString('base64')),
+    'data:image/png;base64,' + Buffer.from('qris-image').toString('base64'));
+  assert.throws(() => normalizeDipayukQrImage('javascript:alert(1)'));
+});
+
+test('Dipayuk webhook signature verifies HMAC-SHA256 using the server API key', () => {
+  const previous = process.env.DIPAYUK_API_KEY;
+  process.env.DIPAYUK_API_KEY = 'dipayuk-test-secret';
+  try {
+    const raw = Buffer.from(JSON.stringify({event:'invoice.paid',id:'dp-1',ref:'VC-1',amount:37500,status:'paid'}));
+    const signature = crypto.createHmac('sha256',process.env.DIPAYUK_API_KEY).update(raw).digest('hex');
+    assert.equal(verifyDipayukSignature(raw,signature),true);
+    assert.equal(verifyDipayukSignature(raw,'0'.repeat(64)),false);
+    assert.deepEqual(sanitizeDipayukWebhook(JSON.parse(raw.toString())).event,'invoice.paid');
+  } finally {
+    if(previous===undefined) delete process.env.DIPAYUK_API_KEY;
+    else process.env.DIPAYUK_API_KEY=previous;
+  }
 });
 
 test('expired pending orders are atomically cancelled, unreserved, and hidden from stock counts', async () => {
