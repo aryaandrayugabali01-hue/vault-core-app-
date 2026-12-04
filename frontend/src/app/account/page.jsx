@@ -18,7 +18,7 @@ export default function CustomerAccountPage(){
     setStatus('checking');
     try{const response=await fetch(API+'/api/customer-auth/session',{credentials:'include',cache:'no-store'});
       const data=await response.json().catch(()=>({}));
-      if(response.status===401){setCustomer(null);setStatus('signed-out');return null;}
+      if(response.status === 401){setCustomer(null);setStatus('signed-out');return null;}
       if(!response.ok)throw new Error(data.message||'Sesi akun belum dapat diperiksa.');
       setCustomer(data.user||null);setStatus('signed-in');return data.user||null;
     }catch(error){setCustomer(null);setStatus('unavailable');setMessage(error.message||'Koneksi akun tidak tersedia.');return null;}
@@ -50,7 +50,7 @@ export default function CustomerAccountPage(){
     }catch(error){setMessage(error.message||'Logout gagal.');}finally{setBusy(false);}
   };
   const destination=nextPath||'/catalog';
-  const telegramUrl=API+'/api/customer-auth/oidc/start'+(nextPath?'?next='+encodeURIComponent(nextPath):'');
+  const loginUrl=API+'/api/customer-auth/oidc/start'+(nextPath ? '?next=' + encodeURIComponent(nextPath) : '');
   const linkTelegramUrl=API+'/api/customer-auth/oidc/start?link=1'+(nextPath?'&next='+encodeURIComponent(nextPath):'');
   const name=customer?.first_name||customer?.username||'Pelanggan VAULT CORE';
   return <main className="customer-account-page"><section className="customer-account-card">
@@ -66,7 +66,7 @@ export default function CustomerAccountPage(){
         <button className="customer-account-primary" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Daftar dengan Username':'Masuk dengan Username'}</button>
       </form>
       <div className="customer-account-divider"><span>ATAU</span></div>
-      <a className="customer-account-telegram" href={telegramUrl}>Masuk / Daftar dengan Telegram</a>
+      <a className="customer-account-telegram" href={loginUrl}>Masuk / Daftar dengan Telegram</a>
       <small className="customer-account-note">Password disimpan dalam bentuk hash. Jangan gunakan password akun lain.</small>
       <a className="customer-account-secondary" href={WEB_ROUTES.catalog}>Lanjut melihat katalog</a>
     </>}
