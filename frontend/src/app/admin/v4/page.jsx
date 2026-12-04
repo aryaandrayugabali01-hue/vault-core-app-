@@ -38,7 +38,7 @@ export default function OwnerV4Page(){
  <section className="vco-card"><div className="vco-section-head"><div><span>ORDER & FULFILLMENT</span><h2>Permintaan Pelanggan</h2></div><small>{orders.length} pesanan terakhir</small></div>
   <div className="vco-order-list">{orders.slice(0,30).map(order=><article className="vco-order-item" key={order.order_number}>
    <header><strong>{order.order_number}</strong><span>{order.status}</span></header>
-   <small>{new Date(order.created_at).toLocaleString('id-ID')} · {order.paid_at?'Dibayar '+new Date(order.paid_at).toLocaleString('id-ID'):'Belum dibayar'}</small>
+   <small>{order.payment_provider==='DIPAYUK_QRIS'?'QRIS · Rp'+Number(order.total_idr||0).toLocaleString('id-ID'):'Telegram Stars · '+Number(order.total_xtr||0).toLocaleString('id-ID')+' XTR'}</small><small>{new Date(order.created_at).toLocaleString('id-ID')} · {order.paid_at?'Dibayar '+new Date(order.paid_at).toLocaleString('id-ID'):'Belum dibayar'}</small>
    {(order.items||[]).map((item,index)=><div className="vco-order-line" key={order.order_number+'-'+index}>
     <b>{item.name} × {item.quantity}</b>
     {item.fulfillment_deadline_at&&<small>Tenggat pemenuhan: {new Date(item.fulfillment_deadline_at).toLocaleString('id-ID')}</small>}
