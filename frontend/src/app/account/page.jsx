@@ -56,7 +56,7 @@ export default function CustomerAccountPage(){
   return <main className="customer-account-page"><section className="customer-account-card">
     <a className="customer-account-brand" href={WEB_ROUTES.home} aria-label="VAULT CORE Beranda"><img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE"/></a>
     <span className="customer-account-kicker">AKUN PELANGGAN</span><h1>Akun VAULT CORE</h1>
-    <p className="customer-account-intro">Buat akun menggunakan username dan password, atau masuk dengan Telegram. Telegram dapat ditautkan kemudian ke akun yang sama untuk sinkronisasi website dan Mini App.</p>
+    <p className="customer-account-intro">Buat akun menggunakan username dan password, atau masuk dengan Telegram. Telegram dapat ditautkan kemudian ke akun yang sama untuk sinkronisasi website dan Mini App. Profil dan riwayat pesanan terhubung ke sistem VAULT CORE yang sama.</p>
     {status==='checking'&&<div className="customer-account-status">Memeriksa sesi akun…</div>}
     {status==='signed-out'&&<>
       <div className="customer-account-tabs"><button type="button" className={mode==='login'?'is-active':''} onClick={()=>{setMode('login');setMessage('');}}>Masuk</button><button type="button" className={mode==='register'?'is-active':''} onClick={()=>{setMode('register');setMessage('');}}>Buat Akun</button></div>
