@@ -5,9 +5,9 @@
 |---|---|
 | Nama proyek | VAULT CORE |
 | Jenis dokumen | Kontrak spesifikasi dan acuan pelaksanaan proyek |
-| Versi | 2.2 — CR-17 Removal of Publisher Sales Gate |
-| Tanggal dokumen | 27 November 2026 |
-| Status | CR-17 menghapus pemeriksaan ketentuan penerbit sebagai filter penjualan internal; CR-16 dan ketentuan lain tetap berlaku sejauh tidak diubah CR-17 |
+| Versi | 2.4 — CR-19 Official IDR Pricing and Dynamic QRIS |
+| Tanggal dokumen | 5 Desember 2026 |
+| Status | CR-19 menetapkan harga resmi IDR website dan QRIS dinamis Dipayuk; XTR Telegram Mini App tetap berlaku untuk kanal Mini App |
 | Model usaha | Single-Vendor Store |
 | Kanal utama | Website, Telegram Bot, dan Telegram Mini App |
 | Domain rencana | `vaultcore.biz.id` (belum dikonfirmasi kepemilikannya dan konfigurasi DNS-nya) |
@@ -45,8 +45,8 @@ Tujuan pengembangan:
 | Backend | Node.js + Express |
 | Bot | Telegraf / Telegram Bot API |
 | Database | PostgreSQL |
-| Pembayaran website | QRIS statis merchant, mata uang `IDR`, sementara dan tunduk pada CR-15 |
-| Pembayaran Telegram Mini App | Telegram Stars, mata uang `XTR` |
+| Pembayaran website | QRIS dinamis Dipayuk, mata uang `IDR`, harga jual IDR tersimpan per SKU sesuai CR-19 |
+| Pembayaran Telegram Mini App | Invoice resmi Telegram Stars, mata uang `XTR`; alur tidak berubah oleh CR-19 |
 | Hak akses | Customer dan Owner/Admin |
 | Pengelolaan katalog | Owner/Admin |
 | Pengelolaan modal | Owner/Admin; nilai historis transaksi tidak berubah ketika modal produk diperbarui |
@@ -1891,3 +1891,34 @@ Validasi backend, constraint database, dan trigger aktivasi tidak lagi mensyarat
 - Seluruh kriteria penerimaan data dan transaksi pada bagian 38 tetap berlaku.
 
 **Akhir Addendum CR-18 — VAULT CORE Project Contract v2.3 (28 November 2026).**
+
+
+# 41. CR-19 — Harga resmi IDR website dan QRIS dinamis Dipayuk — 5 Desember 2026
+
+## 41.1 Harga resmi website
+- Nilai acuan harga konsumen ditetapkan sebesar **Rp375 per 1 XTR**.
+- Nilai tersebut merupakan referensi harga konsumen Indonesia yang dibekukan untuk penetapan harga website; bukan kurs pasar real-time, nilai payout Telegram, atau janji konversi pencairan Stars.
+- Tabel `currency_rate_policies` menjadi sumber kebijakan kurs. Setiap SKU menyimpan harga website tetap pada `products.sale_price_idr`. Harga awal produk dihitung dari `sale_price_xtr × 375`; setelah disimpan, website membaca harga IDR langsung dari database.
+- Form Owner menghitung harga IDR berdasarkan kebijakan yang tersimpan dan tidak menerima nominal IDR bebas yang berbeda dari hasil kebijakan tersebut.
+- Order website menyimpan snapshot `orders.total_idr` dan `order_items.unit_sale_idr`. Order Mini App tetap menyimpan `total_xtr` dan `unit_sale_xtr`.
+
+## 41.2 Website dynamic QRIS
+- Website membuat tagihan melalui API Dipayuk `GET /create` memakai `amount` dalam IDR, referensi order unik, `fee_by=merchant`, `callback_url`, dan `qr_type=qris`.
+- Gambar QR yang diterima sebagai `qris_image` ditampilkan pada halaman pembayaran website. Masa berlaku tagihan adalah 10 menit.
+- Status tagihan dapat diperiksa dengan `GET /status` memakai ID invoice.
+- Dipayuk mengirim webhook `invoice.paid`. Backend memverifikasi HMAC-SHA256 dari body mentah menggunakan API key server-only dan header `X-Dipay-Signature`. Backend mencocokkan invoice ID, referensi order, dan nominal IDR dengan snapshot order sebelum mencatat pembayaran.
+- Hanya hasil verifikasi backend yang mengubah transaksi website menjadi PAID. Screenshot QR, klaim pelanggan, atau respons frontend bukan bukti settlement.
+- Order website memakai `payment_provider='DIPAYUK_QRIS'`, `currency='IDR'`, dan `transactions.amount_idr`. Referensi provider harus unik agar webhook berulang tidak membuat transaksi ganda.
+- Reservasi inventori untuk QRIS dilepas saat invoice telah kedaluwarsa. Window Telegram Stars tetap 15 menit; window QRIS 10 menit.
+
+## 41.3 Pemisahan kanal pembayaran
+- Website menampilkan dan menagih IDR melalui QRIS Dipayuk.
+- Telegram Mini App tetap memakai invoice Telegram Stars XTR. Endpoint `POST /api/orders`, pre-checkout, webhook `successful_payment`, dan refund Stars tetap menjadi jalur Mini App.
+- Kedua kanal memakai satu database Neon, satu identitas customer, katalog, inventory, order, dan fulfillment. Nominal IDR tidak dijumlahkan dengan XTR dalam laporan keuangan.
+- Owner melihat mata uang beserta nominal order; rekap omzet website dan rekap omzet XTR tetap dipisahkan.
+
+## 41.4 Secret dan kesiapan aktivasi
+- API key Dipayuk wajib disimpan sebagai secret API Worker `DIPAYUK_API_KEY`; jangan simpan di frontend, database, atau source repository.
+- API key live dan sandbox yang terlihat dalam screenshot harus dirotasi sebelum produksi. Gunakan key baru untuk secret Worker.
+- Kriteria aktivasi: skema database tersedia, frontend QRIS website dan backend Dipayuk lolos CI, secret baru tersedia, deployment berhasil, lalu UAT membuat QR dinamis, membaca status, menerima webhook bertanda tangan, memverifikasi nominal, dan menguji pemulihan webhook berulang.
+- Mini App XTR harus tetap lulus regression test secara terpisah.
