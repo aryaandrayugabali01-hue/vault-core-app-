@@ -78,7 +78,7 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
   } finally {
     client.release();
   }
-  const delivery = alreadyProcessed ? { skipped:true } : await deliverPaidOrder(orderNumber);
+  const delivery = await deliverPaidOrder(orderNumber);
   return { alreadyProcessed, orderNumber, delivery };
 }
 
@@ -93,7 +93,11 @@ export async function getWebsiteDipayukStatus(req,res) {
     );
     const order = rows[0];
     if (!order) return res.status(404).json({ error:'ORDER_NOT_FOUND' });
-    if (['PAID','FULFILLING','FULFILLED','REFUND_PENDING','REFUNDED'].includes(order.status)) {
+    if (['PAID','FULFILLING'].includes(order.status)) {
+      await deliverPaidOrder(order.order_number);
+      return res.json({ orderNumber:order.order_number,status:order.status,totalIdr:Number(order.total_idr),paid:true });
+    }
+    if (['FULFILLED','REFUND_PENDING','REFUNDED'].includes(order.status)) {
       return res.json({ orderNumber:order.order_number,status:order.status,totalIdr:Number(order.total_idr),paid:true });
     }
     if (order.status !== 'PENDING_PAYMENT') {
