@@ -197,7 +197,7 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
 export async function getMyOrders(req, res) {
   await releaseExpiredPendingOrders();
   const { rows } = await pool.query(
-    `SELECT o.order_number, o.status, o.total_xtr, o.created_at, o.paid_at, o.fulfilled_at,
+    `SELECT o.order_number, o.status, o.total_xtr, o.total_idr, o.payment_provider, o.created_at, o.paid_at, o.fulfilled_at,
             COALESCE(json_agg(json_build_object(
               'orderItemId',oi.id,'name',oi.product_name_snapshot,'quantity',oi.quantity,
               'category',v.kategori_produk,
