@@ -172,10 +172,16 @@ router.get('/variants',async(_req,res)=>{
 router.post('/products',async(req,res)=>{
  const b=req.body||{},productId=b.productId?Number(b.productId):null,variantId=Number(b.variantId);
  const sku=String(b.sku||'').trim().toUpperCase(),name=normalizeProductText(b.name,160),description=normalizeProductText(b.description,4000);
- const sale=Number(b.salePriceXtr),saleIdr=Number(b.salePriceIdr??(sale*375)),cost=Number(b.costPriceXtr??0),qty=Number(b.stockQuantity),mode=String(b.availabilityMode||'READY').toUpperCase();
+ const sale=Number(b.salePriceXtr),cost=Number(b.costPriceXtr??0),qty=Number(b.stockQuantity),mode=String(b.availabilityMode||'READY').toUpperCase();
  const tier=String(b.tier||'SERVICE').toUpperCase();
  const indent=mode==='INDENT'?Number(b.indentDeadlineDays):null;
  const gallery=normalizeImageGallery(Array.isArray(b.imageGallery)?b.imageGallery:(b.imageUrl?[b.imageUrl]:[]),null);
+ const {rows:rateRows}=await pool.query("SELECT rate FROM currency_rate_policies WHERE source_currency='XTR' AND target_currency='IDR'");
+ const officialRate=Number(rateRows[0]?.rate);
+ const saleIdr=sale*officialRate;
+ if(!Number.isFinite(officialRate)||officialRate<=0)return res.status(503).json({error:'IDR_PRICE_POLICY_UNAVAILABLE'});
+ if(!Number.isSafeInteger(saleIdr)||saleIdr<1)return res.status(400).json({error:'INVALID_OFFICIAL_IDR_PRICE'});
+ if(b.salePriceIdr!==undefined&&Number(b.salePriceIdr)!==saleIdr)return res.status(409).json({error:'IDR_PRICE_MUST_FOLLOW_OFFICIAL_XTR_RATE',rate:officialRate});
  if(productId!==null&&(!Number.isSafeInteger(productId)||productId<1))return res.status(400).json({error:'INVALID_PRODUCT_ID'});
  if(!Number.isSafeInteger(variantId)||!Number.isSafeInteger(sale)||sale<2||!Number.isSafeInteger(saleIdr)||saleIdr<1||!Number.isSafeInteger(cost)||cost<0||!Number.isSafeInteger(qty)||qty<0||qty>100)return res.status(400).json({error:'INVALID_PRODUCT_NUMBERS'});
  if(!['SERVICE','SILVER','GOLD','PLATINUM'].includes(tier))return res.status(400).json({error:'INVALID_PRODUCT_TIER'});
