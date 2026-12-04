@@ -1210,7 +1210,7 @@ test('v4 product detail keeps the approved dark Vault Core catalog palette', () 
   assert.match(styles, /--vc4-card:#111a13/);
   assert.match(styles, /--vc4-green:#a8f06a/);
   assert.match(styles, /--vc4-gold:#f2c45a/);
-  assert.match(styles, /--vc4-line:rgba\\(143,190,145,\\.20\\)/);
+  assert.match(styles, /--vc4-line:rgba\(143,190,145,\.20\)/);
   assert.ok(styles.includes('.vc4-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))'));
 });
 
