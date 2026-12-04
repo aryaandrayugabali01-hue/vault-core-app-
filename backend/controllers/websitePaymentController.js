@@ -70,6 +70,7 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
        WHERE order_id=$1`,
       [order.id]
     );
+      await client.query('COMMIT');
     }
   } catch (error) {
     await client.query('ROLLBACK');
