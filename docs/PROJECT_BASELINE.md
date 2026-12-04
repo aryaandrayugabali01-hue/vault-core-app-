@@ -26,10 +26,10 @@
 | Workers | `vault-core-web`, `vault-core-api`, `vault-core-gateway` |
 | Database | Neon PostgreSQL, `vault_core` |
 | Stack | Next.js/Vinext, Node.js/Express, Cloudflare Workers, Neon, Telegram Mini App |
-| Pembayaran | Website: QRIS statis merchant dalam IDR untuk sementara; Telegram Mini App: Telegram Stars (XTR) |
+| Pembayaran | Website: QRIS dinamis Dipayuk dalam IDR dengan harga resmi tersimpan; Telegram Mini App: Telegram Stars (XTR) |
 | Tagline resmi | **Lebih Yakin Bersama Vault Core** |
 
-Website memproses checkout melalui QRIS statis IDR untuk sementara sesuai CR-15. Telegram Mini App tetap memproses checkout melalui invoice Telegram Stars XTR.
+Website memproses checkout melalui QRIS dinamis Dipayuk dalam IDR sesuai CR-19. Telegram Mini App tetap memproses checkout melalui invoice Telegram Stars XTR.
 
 ## 3. Register LOCKED / CHANGE
 
