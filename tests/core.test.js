@@ -321,7 +321,7 @@ test('web catalog remains backend-driven while Telegram invoice and Mini App flo
   assert.match(page, /api\/customer-auth\/session/);
   assert.match(page, /credentials:'include'/);
   assert.match(page, /POST/);
-  assert.match(page, /api\\/website\\/orders/);
+  assert.match(page, /api\/website\/orders/);
   assert.match(page, /Buat QRIS Dinamis/);
   assert.match(page, /qrisImage/);
   assert.match(page, /sale_price_idr/);
@@ -364,7 +364,9 @@ test('expired pending orders are atomically cancelled, unreserved, and hidden fr
   };
   const result = await releaseExpiredPendingOrders(db);
   assert.deepEqual(result, { expired_orders: 2, revoked_deliveries: 2, released_inventory: 2 });
-  assert.match(statement, /status='PENDING_PAYMENT'[\s\S]*INTERVAL '15 minutes'/);
+  assert.match(statement, /status='PENDING_PAYMENT'[\s\S]*payment_provider='DIPAYUK_QRIS'/);
+  assert.match(statement, /INTERVAL '10 minutes'/);
+  assert.match(statement, /INTERVAL '15 minutes'/);
   assert.match(statement, /UPDATE deliveries[\s\S]*status='REVOKED'/);
   assert.match(statement, /UPDATE inventory_items[\s\S]*status='AVAILABLE'/);
   assert.ok(statement.includes('reserved_order_id IN (SELECT id FROM expired_orders)'));
