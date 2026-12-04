@@ -371,3 +371,16 @@ The latest three-screen owner reference controls the MLBB product detail visual 
 - Aset QRIS merchant, nama merchant, harga IDR per SKU, settlement access/prosedur verifikasi, refund QRIS, serta timeout dan reservasi order masih **BELUM DIKETAHUI** dari dokumentasi saat CR-15 disetujui.
 - **Status kode produksi: QRIS web BELUM DIIMPLEMENTASIKAN.** CTA pembelian website saat ini masih mengarahkan pelanggan ke Telegram Mini App dan controller order yang ada masih membuat invoice Telegram Stars. Perubahan dokumen ini tidak mengaktifkan checkout QRIS; implementasi, migrasi data IDR, kontrol verifikasi Owner, regression test, dan UAT diperlukan sebelum kanal tersebut dinyatakan aktif.
 
+
+
+## 26. CR-19 — Harga resmi IDR website dan QRIS dinamis Dipayuk — 5 Desember 2026
+
+- Harga resmi website menggunakan kebijakan tetap **Rp375 per 1 XTR** sebagai acuan harga konsumen Indonesia. Ini bukan kurs FX langsung dan bukan nilai reward/pencairan Stars developer.
+- Kebijakan disimpan pada `currency_rate_policies`; harga resmi tiap produk tersimpan tetap di `products.sale_price_idr`. Backfill awal memakai `sale_price_xtr × 375`. Setelah harga disimpan, website membaca nilai IDR dari database, bukan mengonversi ulang saat halaman dibuka.
+- Website checkout menggunakan `POST /api/website/orders` untuk membuat invoice QRIS dinamis melalui Dipayuk. QRIS menggunakan `fee_by=merchant` dan `qr_type=qris`, dengan masa berlaku 10 menit.
+- Status pembayaran diperiksa melalui `GET /api/status` provider dan webhook `invoice.paid`. Backend wajib memverifikasi HMAC-SHA256 header `X-Dipay-Signature`, ID invoice, referensi order, dan nominal IDR sebelum mengubah status menjadi PAID.
+- Website memakai `payment_provider=DIPAYUK_QRIS`, `orders.total_idr`, `order_items.unit_sale_idr`, dan `transactions.amount_idr`. Telegram Mini App tetap memakai invoice Telegram Stars XTR beserta pre-checkout, webhook `successful_payment`, dan akuntansi XTR.
+- Reservasi stok QRIS berakhir mengikuti expiry invoice atau 10 menit. Reservasi order Telegram Stars tetap memakai window 15 menit.
+- Harga website dan omzet Owner harus ditampilkan/direkap dalam IDR; harga dan omzet Telegram Mini App tetap XTR. Kedua kanal berbagi identitas pelanggan, katalog, stok, order, dan fulfillment, tetapi nominal lintas mata uang tidak boleh dijumlahkan.
+- API key Dipayuk hanya berada pada secret API Worker dengan nama `DIPAYUK_API_KEY`. Gambar pengaturan integrasi yang memperlihatkan API key harus dianggap terekspos dan key terkait wajib dirotasi sebelum aktivasi produksi.
+- Status: migrasi skema IDR telah diterapkan pada database utama. Implementasi kode berada pada branch `feature/dipayuk-web-qris-idr`; CI, secret baru, merge, deployment dan uji settlement QRIS live masih menunggu.
