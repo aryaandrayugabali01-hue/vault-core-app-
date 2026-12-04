@@ -76,7 +76,7 @@ router.get('/products', async (_req, res) => {
   await releaseExpiredPendingOrders();
   const { rows } = await pool.query(
     `SELECT p.id,p.sku,p.name,p.description,p.status,p.game_category,p.tier,
-            p.variant_id,p.variant_subtype,p.sale_price_xtr,p.cost_price_xtr,
+            p.variant_id,p.variant_subtype,p.sale_price_xtr,p.sale_price_idr,p.cost_price_xtr,
             p.image_url,p.image_gallery,p.attributes,p.availability_mode,p.indent_deadline_days,
             p.stock_quantity_declared,p.created_at,p.updated_at,
             mc.name AS marketplace_category_name,mc.slug AS marketplace_category_slug,
@@ -100,6 +100,7 @@ router.get('/products', async (_req, res) => {
     ...product,
     id:Number(product.id),
     sale_price_xtr:Number(product.sale_price_xtr),
+    sale_price_idr:Number(product.sale_price_idr),
     cost_price_xtr:Number(product.cost_price_xtr),
     actual_stock:Number(product.actual_stock || 0),
     stock_quantity_declared:Number(product.stock_quantity_declared || 0),
@@ -117,6 +118,12 @@ router.post('/products', async (req, res) => {
   const normalizedCategoryId = marketplaceCategoryId == null || marketplaceCategoryId === '' ? null : Number(marketplaceCategoryId);
   const gallery = normalizeImageGallery(imageGallery, normalizedImageUrl);
   const productAttributes = normalizeProductAttributes(attributes);
+  const { rows: rateRows } = await pool.query("SELECT rate FROM currency_rate_policies WHERE source_currency='XTR' AND target_currency='IDR'");
+  const officialRate = Number(rateRows[0]?.rate);
+  const salePriceIdr = Number(salePriceXtr) * officialRate;
+  if (!Number.isFinite(officialRate) || officialRate <= 0 || !Number.isSafeInteger(salePriceIdr) || salePriceIdr <= 0) {
+    return res.status(503).json({ error:'IDR_PRICE_POLICY_UNAVAILABLE' });
+  }
   if ((normalizedCategoryId !== null && (!Number.isSafeInteger(normalizedCategoryId) || normalizedCategoryId <= 0))
       || !gallery.ok || !productAttributes.ok
       || !/^[A-Z0-9][A-Z0-9_-]{1,79}$/.test(normalizedSku)
@@ -140,10 +147,10 @@ router.post('/products', async (req, res) => {
   try {
     ({ rows } = await pool.query(
       `INSERT INTO products (sku, game_category, tier, name, description, fulfillment_type,
-        sale_price_xtr, cost_price_xtr, rights_review_reference, image_url, customer_terms, fulfillment_eta, marketplace_category_id, image_gallery, attributes, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,'DRAFT') RETURNING *`,
+        sale_price_xtr, sale_price_idr, cost_price_xtr, rights_review_reference, image_url, customer_terms, fulfillment_eta, marketplace_category_id, image_gallery, attributes, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16::jsonb,'DRAFT') RETURNING *`,
       [normalizedSku, gameCategory, tier, String(name).trim(), normalizeProductText(description, 5000),
-        fulfillmentType, Number(salePriceXtr), Number(costPriceXtr), rightsReviewReference,
+        fulfillmentType, Number(salePriceXtr), salePriceIdr, Number(costPriceXtr), rightsReviewReference,
         normalizedImageUrl, normalizeProductText(customerTerms, 5000), normalizeProductText(fulfillmentEta, 160), normalizedCategoryId, JSON.stringify(gallery.value), JSON.stringify(productAttributes.value)]
     ));
   } catch (error) {
