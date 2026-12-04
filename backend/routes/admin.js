@@ -118,12 +118,6 @@ router.post('/products', async (req, res) => {
   const normalizedCategoryId = marketplaceCategoryId == null || marketplaceCategoryId === '' ? null : Number(marketplaceCategoryId);
   const gallery = normalizeImageGallery(imageGallery, normalizedImageUrl);
   const productAttributes = normalizeProductAttributes(attributes);
-  const { rows: rateRows } = await pool.query("SELECT rate FROM currency_rate_policies WHERE source_currency='XTR' AND target_currency='IDR'");
-  const officialRate = Number(rateRows[0]?.rate);
-  const salePriceIdr = Number(salePriceXtr) * officialRate;
-  if (!Number.isFinite(officialRate) || officialRate <= 0 || !Number.isSafeInteger(salePriceIdr) || salePriceIdr <= 0) {
-    return res.status(503).json({ error:'IDR_PRICE_POLICY_UNAVAILABLE' });
-  }
   if ((normalizedCategoryId !== null && (!Number.isSafeInteger(normalizedCategoryId) || normalizedCategoryId <= 0))
       || !gallery.ok || !productAttributes.ok
       || !/^[A-Z0-9][A-Z0-9_-]{1,79}$/.test(normalizedSku)
@@ -138,6 +132,12 @@ router.post('/products', async (req, res) => {
       || String(fulfillmentEta ?? '').length > 160
       || !isSafeProductImageUrl(normalizedImageUrl)) {
     return res.status(400).json({ error: 'INVALID_PRODUCT_INPUT' });
+  }
+  const { rows: rateRows } = await pool.query("SELECT rate FROM currency_rate_policies WHERE source_currency='XTR' AND target_currency='IDR'");
+  const officialRate = Number(rateRows[0]?.rate);
+  const salePriceIdr = Number(salePriceXtr) * officialRate;
+  if (!Number.isFinite(officialRate) || officialRate <= 0 || !Number.isSafeInteger(salePriceIdr) || salePriceIdr <= 0) {
+    return res.status(503).json({ error:'IDR_PRICE_POLICY_UNAVAILABLE' });
   }
   if (normalizedCategoryId !== null) {
     const category = await pool.query('SELECT id FROM marketplace_categories WHERE id=$1 AND is_active=TRUE',[normalizedCategoryId]);
