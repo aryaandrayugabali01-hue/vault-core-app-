@@ -1,11 +1,15 @@
 import crypto from 'node:crypto';
 import { pool } from '../db/pool.js';
 import { sendStarsInvoice } from '../services/telegramApi.js';
+import { createDipayukInvoice } from '../services/dipayukService.js';
 import { isEligibleCheckoutProduct } from '../services/catalogService.js';
 import { normalizeCartItems } from '../services/cartService.js';
 import { releaseExpiredPendingOrders } from '../services/reservationService.js';
 
-export async function createOrder(req, res, { testMode = false } = {}) {
+export async function createOrder(req, res, { testMode = false, paymentMode = 'TELEGRAM_STARS' } = {}) {
+  if (!['TELEGRAM_STARS','DIPAYUK_QRIS'].includes(paymentMode) || (testMode && paymentMode !== 'TELEGRAM_STARS')) {
+    return res.status(400).json({ error:'INVALID_PAYMENT_CHANNEL' });
+  }
   const normalized = normalizeCartItems(req.body ?? {}, { testMode });
   if (!normalized.ok) return res.status(400).json({ error:normalized.error });
   const cartItems = normalized.value.items;
@@ -33,6 +37,7 @@ export async function createOrder(req, res, { testMode = false } = {}) {
     const productById = new Map(products.map((product)=>[Number(product.id),product]));
     const reservedLines = [];
     let totalXtr = 0;
+    let totalIdr = 0;
     let totalCostXtr = 0;
 
     for (const item of cartItems) {
@@ -67,19 +72,26 @@ export async function createOrder(req, res, { testMode = false } = {}) {
         throw Object.assign(new Error('Stok tidak mencukupi untuk '+product.name+'.'),{status:409});
       }
       totalXtr += Number(product.sale_price_xtr)*item.quantity;
+      if (paymentMode === 'DIPAYUK_QRIS') {
+        if (!Number.isSafeInteger(Number(product.sale_price_idr)) || Number(product.sale_price_idr) < 1) {
+          throw Object.assign(new Error('Harga resmi IDR produk belum tersedia.'),{status:409});
+        }
+        totalIdr += Number(product.sale_price_idr)*item.quantity;
+      }
       totalCostXtr += Number(product.cost_price_xtr)*item.quantity;
       reservedLines.push({item,product,stockRows,customerInputSnapshot});
     }
 
     if (!Number.isSafeInteger(totalXtr) || totalXtr<=0 || totalXtr>2147483647
+        || (paymentMode === 'DIPAYUK_QRIS' && (!Number.isSafeInteger(totalIdr) || totalIdr<=0 || totalIdr>9007199254740991))
         || !Number.isSafeInteger(totalCostXtr) || totalCostXtr<0) {
       throw Object.assign(new Error('Total pesanan berada di luar batas transaksi.'),{status:400});
     }
     const orderNumber=`VC-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const {rows:orderRows}=await client.query(
-      `INSERT INTO orders (order_number,customer_id,total_xtr,total_cost_xtr)
-       VALUES ($1,$2,$3,$4) RETURNING *`,
-      [orderNumber,req.customer.id,totalXtr,totalCostXtr]
+      `INSERT INTO orders (order_number,customer_id,total_xtr,total_cost_xtr,total_idr,payment_provider)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+      [orderNumber,req.customer.id,totalXtr,totalCostXtr,paymentMode === 'DIPAYUK_QRIS' ? totalIdr : null,paymentMode]
     );
     order=orderRows[0];
 
@@ -90,15 +102,16 @@ export async function createOrder(req, res, { testMode = false } = {}) {
       await client.query(
         `INSERT INTO order_items
           (order_id,product_id,quantity,unit_sale_xtr,unit_cost_xtr,product_name_snapshot,
-           availability_mode_snapshot,indent_deadline_days_snapshot,customer_input_snapshot,is_account_snapshot,fulfillment_deadline_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,NULL)`,
+           availability_mode_snapshot,indent_deadline_days_snapshot,customer_input_snapshot,is_account_snapshot,unit_sale_idr,fulfillment_deadline_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,NULL)`,
         [order.id,product.id,item.quantity,product.sale_price_xtr,product.cost_price_xtr,product.name,
-         itemAvailability,indentDays,JSON.stringify(customerInputSnapshot),product.variant_category === 'Akun']
+         itemAvailability,indentDays,JSON.stringify(customerInputSnapshot),product.variant_category === 'Akun',
+         paymentMode === 'DIPAYUK_QRIS' ? Number(product.sale_price_idr) : null]
       );
       for(const stock of stockRows) {
         const reservation=await client.query(
           `UPDATE inventory_items
-           SET status='RESERVED',reserved_order_id=$2,reserved_until=NOW()+INTERVAL '15 minutes'
+           SET status='RESERVED',reserved_order_id=$2,reserved_until=NOW()+${paymentMode === 'DIPAYUK_QRIS' ? "INTERVAL '10 minutes'" : "INTERVAL '15 minutes'"}
            WHERE id=$1 AND status='AVAILABLE' AND reserved_order_id IS NULL
            RETURNING id`,
           [stock.id,order.id]
@@ -121,13 +134,44 @@ export async function createOrder(req, res, { testMode = false } = {}) {
   } finally { client.release(); }
 
   try {
+    if (paymentMode === 'DIPAYUK_QRIS') {
+      const callbackUrl = process.env.DIPAYUK_CALLBACK_URL
+        || 'https://api.vaultcore.biz.id/api/payments/dipayuk/webhook';
+      const payment = await createDipayukInvoice({
+        amount:totalIdr,
+        ref:order.order_number,
+        note:'Pembelian VAULT CORE ' + order.order_number,
+        callbackUrl
+      });
+      await pool.query(
+        `UPDATE orders
+         SET payment_reference=$2,payment_qr_image=$3,payment_expires_at=$4
+         WHERE id=$1 AND status='PENDING_PAYMENT'`,
+        [order.id,payment.id,payment.qrImage,payment.expiresAt]
+      );
+      await pool.query(
+        `INSERT INTO transactions
+          (order_id,provider,currency,amount_idr,provider_payment_charge_id,status,raw_update)
+         VALUES ($1,'DIPAYUK_QRIS','IDR',$2,$3,'PENDING',$4::jsonb)`,
+        [order.id,totalIdr,payment.id,JSON.stringify(payment.raw)]
+      );
+      return res.status(201).json({
+        orderNumber:order.order_number,
+        paymentMethod:'QRIS',
+        currency:'IDR',
+        totalIdr,
+        paymentReference:payment.id,
+        qrisImage:payment.qrImage,
+        expiresAt:payment.expiresAt
+      });
+    }
     const invoiceUrl=await sendStarsInvoice({
       orderNumber:order.order_number,
       title:`VAULT CORE ${order.order_number}`,
       description:'Pembayaran pesanan produk digital VAULT CORE.',
       amount:Number(order.total_xtr)
     });
-    res.status(201).json({orderNumber:order.order_number,totalXtr:Number(order.total_xtr),invoiceUrl});
+    return res.status(201).json({orderNumber:order.order_number,totalXtr:Number(order.total_xtr),invoiceUrl});
   } catch {
     const cleanup=await pool.connect();
     try {
