@@ -359,7 +359,7 @@ test('Dipayuk settlement rejects cross-order invoice reuse and unverifiable stat
   const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
   assert.match(controller, /WHERE transactions\.order_id=EXCLUDED\.order_id/);
   assert.match(controller, /AND transactions\.amount_idr=EXCLUDED\.amount_idr/);
-  assert.match(controller, /transactions\.status IN \('PENDING','PAID'\)/);
+  assert.match(controller, /transactions\.status IN \('PENDING','PAID','REFUND_PENDING'\)/);
   assert.match(controller, /provider\.amount === null \|\| provider\.amount !== Number\(order\.total_idr\)/);
 });
 
@@ -521,7 +521,7 @@ test('website checkout requires a reachable bot chat while Mini App Stars remain
   assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
   assert.match(website, /TELEGRAM_BOT_START_REQUIRED/);
   assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\)/);
-  assert.match(orders, /paymentMode='TELEGRAM_STARS'/);
+  assert.match(orders, /paymentMode\s*=\s*'TELEGRAM_STARS'/);
   assert.match(orders, /sendStarsInvoice/);
   assert.match(miniApp, /beginCheckout/);
 });
@@ -1075,7 +1075,8 @@ test('store footer removes promotional badges and navigation heading while retai
   assert.match(navigation, /aria-label="Navigasi footer"/);
   assert.match(navigation, /Syarat & Ketentuan/);
   assert.match(navigation, /store-global-footer-copy/);
-  assert.doesNotMatch(navigation, /aria-label="Bantuan dan pembayaran"|Hubungi Admin VAULT CORE|Bayar menggunakan Stars|Telegram Stars \(XTR\)|Pembayaran diproses melalui invoice resmi Telegram/);
+  assert.match(navigation, /Website menerima QRIS dinamis dalam Rupiah\. Telegram Mini App tetap menggunakan Telegram Stars \(XTR\)\./);
+  assert.doesNotMatch(navigation, /aria-label="Bantuan dan pembayaran"|Hubungi Admin VAULT CORE|Bayar menggunakan Stars|Pembayaran diproses melalui invoice resmi Telegram/);
   assert.doesNotMatch(navigation, /Anti-Hackback|Akun Dicek Manual|Garansi Refund|Terverifikasi|Sejak 2024|EST 2024/);
 });
 
