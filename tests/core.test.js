@@ -335,8 +335,8 @@ test('web catalog remains backend-driven while Telegram invoice and Mini App flo
 
 test('Dipayuk QR image parser accepts QR image URL and base64 payload only', () => {
   assert.equal(normalizeDipayukQrImage('https://cdn.example.test/qris.png'),'https://cdn.example.test/qris.png');
-  assert.equal(normalizeDipayukQrImage(Buffer.from('qris-image').toString('base64')),
-    'data:image/png;base64,' + Buffer.from('qris-image').toString('base64'));
+  const pngPayload = Buffer.alloc(128,0x42).toString('base64');
+  assert.equal(normalizeDipayukQrImage(pngPayload),'data:image/png;base64,' + pngPayload);
   assert.throws(() => normalizeDipayukQrImage('javascript:alert(1)'));
 });
 
@@ -497,10 +497,11 @@ test('v4 customer catalog and Owner product routes use the canonical source behi
   assert.match(ownerRoute, /router\.post\('\/products\/:[^']+\/publish'/);
 });
 
-test('v4 customer catalog displays product prices only in Telegram Stars XTR', () => {
+test('website v4 customer catalog displays the fixed official IDR price', () => {
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
-  assert.match(page, /sale_price_xtr\)[^\n]*XTR/);
-  assert.doesNotMatch(page, /formatIdrRange|price_min_idr|price_max_idr|Referensi pasar|Rp\s?\d/i);
+  assert.match(page, /sale_price_idr/);
+  assert.match(page, /fmtIdr\(product\.sale_price_idr\)/);
+  assert.doesNotMatch(page, /formatIdrRange|price_min_idr|price_max_idr|Referensi pasar/i);
 });
 
 test('test products require the Owner-only test checkout lane', () => {
@@ -1047,7 +1048,7 @@ test('customer catalog exposes buyer specs and hides internal product, price, de
 test('public catalog DTO is an allowlist and never exposes SKU, cost, handover internals or stock counts', () => {
   const product = toPublicCatalogProduct({
     id:42,sku:'FF-001',name:'Akun Evo Gun',description:'Deskripsi pembeli',
-    sale_price_xtr:1494,image_url:'/assets/example.webp',image_gallery:['/assets/example.webp'],
+    sale_price_xtr:1494,sale_price_idr:560250,image_url:'/assets/example.webp',image_gallery:['/assets/example.webp'],
     attributes:{Rank:'Mythic',kode_produk:'FF-001',price_note:'internal'},
     customer_terms:'Ketentuan pembeli',fulfillment_eta:'Maksimal 1 jam',
     availability_mode:'READY',indent_deadline_days:null,
@@ -1057,11 +1058,12 @@ test('public catalog DTO is an allowlist and never exposes SKU, cost, handover i
     marketplace_category_slug:'free-fire-akun'
   });
   assert.deepEqual(Object.keys(product),[
-    'id','name','description','tier','sale_price_xtr','image_url','image_gallery','attributes',
+    'id','name','description','tier','sale_price_xtr','sale_price_idr','image_url','image_gallery','attributes',
     'customer_terms','fulfillment_eta','availability_mode','indent_deadline_days','customer_input_fields',
     'display_stock','is_purchaseable','is_available'
   ]);
   assert.equal(product.tier,'SERVICE');
+  assert.equal(product.sale_price_idr,560250);
   assert.deepEqual(product.customer_input_fields,[{label:'Player ID',type:'text',required:false,maxLength:240}]);
   assert.equal(product.display_stock,1);
   assert.equal(product.is_available,true);
@@ -1260,7 +1262,9 @@ test('Apple v4 mobile product detail preserves SKU price, attributes, terms and 
   assert.ok(page.includes('vc4-product-terms'));
   assert.ok(page.includes('vc4-security-guide'));
   assert.ok(page.includes('Tambah ke keranjang'));
-  assert.ok(page.includes('Bayar dengan Telegram Stars'));
+  assert.ok(page.includes('Buat QRIS Dinamis'));
+  assert.ok(page.includes('vc4-qris-payment'));
+  assert.ok(page.includes('Periksa Status Pembayaran'));
   assert.ok(styles.includes('@media(max-width:760px)'));
   assert.ok(styles.includes('grid-template-columns:1fr'));
   assert.ok(styles.includes('.vc4-detail-buybar{position:sticky'));
@@ -1305,7 +1309,7 @@ test('the production website opens the React catalog while the Telegram Mini App
   assert.equal(app.includes('window.VAULT_VARIANTS'),false);
 });
 
-test('Mini App and React catalog use the same catalog, order, and XTR payment API contract', () => {
+test('Mini App and website share catalog data but keep separate XTR and IDR payment APIs', () => {
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const react = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
@@ -1314,13 +1318,16 @@ test('Mini App and React catalog use the same catalog, order, and XTR payment AP
   assert.ok(mini.includes("api('/api/catalog/v4/variants')"));
   assert.ok(react.includes("'/api/catalog/v4/variants'"));
   assert.ok(mini.includes("api('/api/orders'"));
-  assert.ok(react.includes("fetch(API + '/api/orders'"));
+  assert.ok(react.includes("fetch(API + '/api/website/orders'"));
   assert.ok(mini.includes("api('/api/orders/mine')"));
   assert.ok(react.includes("'/api/orders/mine'"));
   assert.match(mini,/const body = \{items:\[\{productId:Number\(product\.id\),quantity:1,customerInput\}\]\};/);
   assert.ok(react.includes("items:cart.map(({productId,quantity,customerInput})=>({productId,quantity,customerInput:customerInput||{}}))"));
   assert.ok(mini.includes('tg.openInvoice'));
-  assert.ok(react.includes('openInvoice(data.invoiceUrl,data.orderNumber)'));
+  assert.ok(react.includes('Buat QRIS Dinamis'));
+  assert.ok(react.includes('Periksa Status Pembayaran'));
+  assert.doesNotMatch(react,/openInvoice/);
+  assert.ok(api.includes("app.use('/api/website'"));
   assert.doesNotMatch(mini,/customer-access/);
   assert.doesNotMatch(react,/customer-access/);
   assert.ok(api.includes('requireTelegramUser'));
