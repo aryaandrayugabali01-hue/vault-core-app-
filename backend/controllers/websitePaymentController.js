@@ -30,48 +30,53 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
         || Number(order.total_idr) !== Number(amount)) {
       throw new Error('DIPAYUK_PAYMENT_DOES_NOT_MATCH_ORDER');
     }
-    const { rows: existing } = await client.query(
-      `SELECT id,status FROM transactions
-       WHERE provider='DIPAYUK_QRIS' AND provider_payment_charge_id=$1
-       FOR UPDATE`,
-      [String(id)]
-    );
-    if (existing[0]?.status === 'PAID') {
-      alreadyProcessed = true;
-      await client.query('COMMIT');
-    } else {
-      if (order.status !== 'PENDING_PAYMENT') {
-        throw new Error('DIPAYUK_ORDER_NOT_PAYABLE');
-      }
-    await client.query(
+    if (!['PENDING_PAYMENT','PAID','FULFILLING','FULFILLED'].includes(order.status)) {
+      throw new Error('DIPAYUK_ORDER_NOT_PAYABLE');
+    }
+    const { rows: transactionRows } = await client.query(
       `INSERT INTO transactions
         (order_id,provider,currency,amount_idr,provider_payment_charge_id,status,raw_update,paid_at)
        VALUES ($1,'DIPAYUK_QRIS','IDR',$2,$3,'PAID',$4::jsonb,NOW())
        ON CONFLICT (provider,provider_payment_charge_id)
          WHERE provider='DIPAYUK_QRIS' AND provider_payment_charge_id IS NOT NULL
        DO UPDATE SET status='PAID',amount_idr=EXCLUDED.amount_idr,
-         raw_update=EXCLUDED.raw_update,paid_at=COALESCE(transactions.paid_at,NOW())`,
+         raw_update=EXCLUDED.raw_update,paid_at=COALESCE(transactions.paid_at,NOW())
+       WHERE transactions.order_id=EXCLUDED.order_id
+         AND transactions.amount_idr=EXCLUDED.amount_idr
+         AND transactions.currency='IDR'
+         AND transactions.provider='DIPAYUK_QRIS'
+         AND transactions.status IN ('PENDING','PAID')
+       RETURNING id,status`,
       [order.id,Number(amount),String(id),JSON.stringify(raw)]
     );
-    await client.query(
-      `UPDATE orders
-       SET status='PAID',paid_at=NOW()
-       WHERE id=$1 AND status='PENDING_PAYMENT'`,
-      [order.id]
-    );
-    await client.query(
-      `UPDATE order_items SET fulfillment_deadline_at=CASE
-         WHEN is_account_snapshot AND availability_mode_snapshot='INDENT'
-              AND indent_deadline_days_snapshot>0
-           THEN (SELECT paid_at FROM orders WHERE id=$1)+(indent_deadline_days_snapshot*INTERVAL '1 day')
-         WHEN is_account_snapshot AND availability_mode_snapshot='READY'
-           THEN (SELECT paid_at FROM orders WHERE id=$1)+INTERVAL '1 hour'
-         ELSE NULL END
-       WHERE order_id=$1`,
-      [order.id]
-    );
-      await client.query('COMMIT');
+    if (!transactionRows[0]) {
+      throw new Error('DIPAYUK_PAYMENT_REFERENCE_CONFLICT');
     }
+    if (order.status === 'PENDING_PAYMENT') {
+      const { rowCount } = await client.query(
+        `UPDATE orders
+         SET status='PAID',paid_at=NOW()
+         WHERE id=$1 AND status='PENDING_PAYMENT'`,
+        [order.id]
+      );
+      if (rowCount !== 1) {
+        throw new Error('DIPAYUK_ORDER_SETTLEMENT_CONFLICT');
+      }
+      await client.query(
+        `UPDATE order_items SET fulfillment_deadline_at=CASE
+           WHEN is_account_snapshot AND availability_mode_snapshot='INDENT'
+                AND indent_deadline_days_snapshot>0
+             THEN (SELECT paid_at FROM orders WHERE id=$1)+(indent_deadline_days_snapshot*INTERVAL '1 day')
+           WHEN is_account_snapshot AND availability_mode_snapshot='READY'
+             THEN (SELECT paid_at FROM orders WHERE id=$1)+INTERVAL '1 hour'
+           ELSE NULL END
+         WHERE order_id=$1`,
+        [order.id]
+      );
+    } else {
+      alreadyProcessed = true;
+    }
+    await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -107,8 +112,8 @@ export async function getWebsiteDipayukStatus(req,res) {
     const provider = await getDipayukInvoiceStatus(order.payment_reference);
     if (provider.ref && provider.ref !== order.order_number) throw new Error('DIPAYUK_REFERENCE_MISMATCH');
     if (isPaidStatus(provider.status)) {
-      if (provider.amount !== null && provider.amount !== Number(order.total_idr)) {
-        throw new Error('DIPAYUK_SETTLEMENT_AMOUNT_MISMATCH');
+      if (provider.amount === null || provider.amount !== Number(order.total_idr)) {
+        throw new Error('DIPAYUK_SETTLEMENT_AMOUNT_UNVERIFIED');
       }
       await settleDipayukPayment({
         id:provider.id,
