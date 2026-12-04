@@ -163,6 +163,9 @@ export async function getWebsiteDipayukStatus(req,res) {
 export async function getPendingWebsiteDipayukOrder(req,res) {
   try {
     await releaseExpiredPendingOrders();
+    const values=[req.customer.id];
+    const orderFilter=req.query?.orderNumber ? 'AND order_number=$2' : '';
+    if (orderFilter) values.push(String(req.query.orderNumber));
     const { rows } = await pool.query(
       `SELECT order_number,total_idr,payment_reference,payment_qr_image,payment_expires_at
        FROM orders
@@ -170,8 +173,9 @@ export async function getPendingWebsiteDipayukOrder(req,res) {
          AND status='PENDING_PAYMENT' AND payment_reference IS NOT NULL
          AND payment_qr_image IS NOT NULL
          AND (payment_expires_at IS NULL OR payment_expires_at>NOW())
+         ${orderFilter}
        ORDER BY created_at DESC LIMIT 1`,
-      [req.customer.id]
+      values
     );
     const order=rows[0];
     return res.json({payment:order?{
