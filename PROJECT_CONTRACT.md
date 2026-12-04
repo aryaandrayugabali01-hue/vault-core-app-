@@ -16,7 +16,7 @@
 >
  > **Rekaman persetujuan pemilik:** Status v1.2 CR-02 ditetapkan DISETUJUI berdasarkan instruksi tertulis pemilik proyek. Addendum CR-03 pada Bagian 27 disetujui pada 21 November 2026, CR-04 pada 22 November 2026, dan CR-05 pada 23 November 2026 melalui instruksi tertulis pemilik di percakapan proyek. Rekaman ini menetapkan keputusan operasional internal Owner, bukan sertifikasi hukum atau pengesampingan hak pihak ketiga. Nama legal dan sertifikat tanda tangan elektronik formal tidak tercantum dalam rekaman percakapan.
 >
-> **Riwayat revisi:** v1.1 menilai CR-01; v1.2 mencatat CR-02; v1.3 menetapkan akuntansi aplikasi XTR-only dan fixture uji melalui CR-03; v1.4 menetapkan dukungan bersyarat transfer akun melalui CR-04; v1.5 melalui CR-05 menetapkan Owner sebagai otoritas internal untuk pencatatan, penilaian internal, persetujuan, rincian katalog, stok, metode pemenuhan, dan pengiriman. v1.6 melalui CR-11 menyelaraskan dukungan akun dengan CR-04. v1.7 melalui CR-12 menetapkan pemenuhan akun manual maksimal 1 jam tanpa penyimpanan kredensial. v1.8 melalui CR-13 menetapkan kebijakan keterlambatan/refund, struktur varian, dan prosedur import massal. v1.9 melalui CR-14 menandai keputusan lama yang telah digantikan sebagai historis, menyelaraskan SLA READY/INDENT dan kriteria penerimaan; v2.0 melalui CR-15 menetapkan QRIS statis sementara untuk website, mempertahankan XTR di Telegram Mini App, serta mengunci satu identitas, sumber data, dan standar visual bersama. v2.1 melalui CR-16 menetapkan form produk terpadu satu halaman, penyimpanan dan publikasi satu aksi, serta standar visual Dashboard/Katalog/Detail Produk. v2.2 melalui CR-17 menghapus gerbang penerbit dari aktivasi dan penjualan SKU akun.
+> **Riwayat revisi:** v1.1 menilai CR-01; v1.2 mencatat CR-02; v1.3 menetapkan akuntansi aplikasi XTR-only dan fixture uji melalui CR-03; v1.4 menetapkan dukungan bersyarat transfer akun melalui CR-04; v1.5 melalui CR-05 menetapkan Owner sebagai otoritas internal untuk pencatatan, penilaian internal, persetujuan, rincian katalog, stok, metode pemenuhan, dan pengiriman. v1.6 melalui CR-11 menyelaraskan dukungan akun dengan CR-04. v1.7 melalui CR-12 menetapkan pemenuhan akun manual maksimal 1 jam tanpa penyimpanan kredensial. v1.8 melalui CR-13 menetapkan kebijakan keterlambatan/refund, struktur varian, dan prosedur import massal. v1.9 melalui CR-14 menandai keputusan lama yang telah digantikan sebagai historis, menyelaraskan SLA READY/INDENT dan kriteria penerimaan; v2.0 melalui CR-15 menetapkan QRIS statis sementara untuk website, mempertahankan XTR di Telegram Mini App, serta mengunci satu identitas, sumber data, dan standar visual bersama. v2.1 melalui CR-16 menetapkan form produk terpadu satu halaman, penyimpanan dan publikasi satu aksi, serta standar visual Dashboard/Katalog/Detail Produk. v2.2 melalui CR-17 menghapus gerbang penerbit dari aktivasi dan penjualan SKU akun; v2.4 melalui CR-19 menetapkan harga resmi IDR website dan QRIS dinamis Dipayuk, sementara Mini App mempertahankan XTR.
 
 ---
 
@@ -29,7 +29,7 @@ Tujuan pengembangan:
 1. Menyediakan katalog digital yang mudah digunakan melalui Telegram.
 2. Memisahkan kategori game dan tingkatan produk agar katalog tidak menjadi satu daftar panjang.
 3. Mengelola stok secara terpusat dan mencegah penjualan melebihi stok tersedia.
-4. Memproses pembayaran website melalui QRIS statis IDR untuk sementara, dan pembayaran di Telegram Mini App melalui Telegram Stars (XTR) sesuai ketentuan Telegram.
+4. Memproses pembayaran website melalui QRIS dinamis Dipayuk dalam IDR, dan pembayaran di Telegram Mini App melalui Telegram Stars (XTR) sesuai ketentuan Telegram.
 5. Memenuhi pesanan setelah pembayaran terverifikasi, dengan pencatatan transaksi yang dapat diaudit.
 6. Menyediakan dashboard pemilik untuk mengelola produk, persediaan, pesanan, modal, harga jual, margin, keuntungan, refund, dan laporan.
 7. Menargetkan pengalaman penggunaan yang cepat, responsif, aman, dan nyaman di perangkat Android.
@@ -52,7 +52,7 @@ Tujuan pengembangan:
 | Pengelolaan modal | Owner/Admin; nilai historis transaksi tidak berubah ketika modal produk diperbarui |
 | Pengiriman | Produk non-akun mengikuti metode delivery SKU; akun game diserahkan manual oleh Owner maksimal 1 jam setelah pembayaran sukses tanpa penyimpanan kredensial di sistem |
 | Tampilan stok | Jumlah publik harus bersumber dari stok tersedia aktual; mode tampilan dapat menyembunyikan angka rinci tanpa memalsukan jumlah |
-| Pembayaran | Website: QRIS statis IDR sementara; Telegram Mini App: invoice Telegram Stars XTR. Tidak ada alamat wallet XTR manual |
+| Pembayaran | Website: QRIS dinamis Dipayuk dalam IDR; Telegram Mini App: invoice Telegram Stars XTR. Tidak ada alamat wallet XTR manual |
 | Laporan | Penjualan, biaya/modal, margin, profit, refund, dan rekonsiliasi dipisahkan berdasarkan mata uang IDR atau XTR |
 | Antarmuka | Premium dark gaming, mobile-first |
 | Metode rilis | Tahap pengembangan, pengujian, staging, lalu produksi setelah persetujuan |
@@ -1909,7 +1909,7 @@ Validasi backend, constraint database, dan trigger aktivasi tidak lagi mensyarat
 - Dipayuk mengirim webhook `invoice.paid`. Backend memverifikasi HMAC-SHA256 dari body mentah menggunakan API key server-only dan header `X-Dipay-Signature`. Backend mencocokkan invoice ID, referensi order, dan nominal IDR dengan snapshot order sebelum mencatat pembayaran.
 - Hanya hasil verifikasi backend yang mengubah transaksi website menjadi PAID. Screenshot QR, klaim pelanggan, atau respons frontend bukan bukti settlement.
 - Order website memakai `payment_provider='DIPAYUK_QRIS'`, `currency='IDR'`, dan `transactions.amount_idr`. Referensi provider harus unik agar webhook berulang tidak membuat transaksi ganda.
-- Reservasi inventori untuk QRIS dilepas saat invoice telah kedaluwarsa. Window Telegram Stars tetap 15 menit; window QRIS 10 menit.
+- Reservasi inventori untuk QRIS dilepas saat invoice telah kedaluwarsa. Jika provider kemudian mengonfirmasi pembayaran setelah order dibatalkan, backend mencatat `REFUND_PENDING`; stok yang telah dilepas tidak dipenuhi ulang. Window Telegram Stars tetap 15 menit; window QRIS 10 menit.
 
 ## 41.3 Pemisahan kanal pembayaran
 - Website menampilkan dan menagih IDR melalui QRIS Dipayuk.
@@ -1918,7 +1918,7 @@ Validasi backend, constraint database, dan trigger aktivasi tidak lagi mensyarat
 - Owner melihat mata uang beserta nominal order; rekap omzet website dan rekap omzet XTR tetap dipisahkan.
 
 ## 41.4 Secret dan kesiapan aktivasi
-- API key Dipayuk wajib disimpan sebagai secret API Worker `DIPAYUK_API_KEY`; jangan simpan di frontend, database, atau source repository.
+- API key Dipayuk wajib disimpan sebagai GitHub Actions secret `DIPAYUK_API_KEY` dan diinjeksi oleh workflow ke Worker API produksi yang sudah ada; jangan simpan di frontend, database, atau source repository.
 - API key live dan sandbox yang terlihat dalam screenshot harus dirotasi sebelum produksi. Gunakan key baru untuk secret Worker.
-- Kriteria aktivasi: skema database tersedia, frontend QRIS website dan backend Dipayuk lolos CI, secret baru tersedia, deployment berhasil, lalu UAT membuat QR dinamis, membaca status, menerima webhook bertanda tangan, memverifikasi nominal, dan menguji pemulihan webhook berulang.
+- Kriteria aktivasi: skema database tersedia, frontend QRIS website dan backend Dipayuk lolos CI, secret live yang telah dirotasi tersedia, deployment berhasil, lalu UAT membuat QR dinamis, membaca status, menerima webhook bertanda tangan, memverifikasi nominal, menguji pemulihan invoice yang ditutup/dimuat ulang, rekonsiliasi pembayaran terlambat, refund QRIS, dan regression test Telegram Stars Mini App.
 - Mini App XTR harus tetap lulus regression test secara terpisah.
