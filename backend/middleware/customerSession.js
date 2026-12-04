@@ -12,7 +12,7 @@ function sessionKey(){
 }
 export function createCustomerSession(user){
   const id=String(user?.id??'');
-  const customerId=String(user?.customerId??'');
+  const customerId=String(user?.customerId??user?.id??'');
   if(!/^\d+$/.test(id)||!/^\d+$/.test(customerId)) throw new Error('CUSTOMER_SESSION_USER_INVALID');
   const payload=Buffer.from(JSON.stringify({
     id,customerId,telegramUserId:user.telegramUserId?String(user.telegramUserId):null,
