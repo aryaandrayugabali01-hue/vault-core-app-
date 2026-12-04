@@ -497,3 +497,15 @@ border-color:rgba(190,204,224,.25);background:rgba(15,23,36,.78);color:#e8edf5;}
   .vc4-detail-buybar .vc4-price-stack>strong{font-size:18px}
   .vc4-detail-buybar .vc4-primary{min-width:132px}
 }
+
+
+/* Website QRIS dynamic payment */
+.vc4-qris-payment{width:min(100%,460px);max-height:min(92dvh,860px);overflow-y:auto;text-align:center}
+.vc4-qris-payment>p{margin:10px 0;color:var(--vc4-muted,#a9adbf)}
+.vc4-qris-amount{margin:16px 0 18px;font-size:clamp(25px,7vw,34px);font-weight:900;letter-spacing:-.035em;color:#fff}
+.vc4-qris-image-wrap{display:flex;align-items:center;justify-content:center;width:min(100%,310px);min-height:260px;margin:0 auto 16px;padding:14px;border-radius:18px;background:#fff}
+.vc4-qris-image-wrap img{display:block;width:100%;max-width:280px;max-height:280px;object-fit:contain}
+.vc4-qris-expiry{font-size:12px;line-height:1.55}
+.vc4-qris-payment>.vc4-primary{width:100%;min-height:46px;margin:8px 0 12px}
+.vc4-qris-payment>small{display:block;color:var(--vc4-muted,#a9adbf);font-size:11px;line-height:1.5}
+@media(max-width:420px){.vc4-qris-image-wrap{min-height:230px;width:min(100%,280px)}.vc4-qris-image-wrap img{max-width:250px;max-height:250px}}
