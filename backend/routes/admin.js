@@ -12,8 +12,10 @@ const router = Router();
 router.get('/dashboard', async (_req, res) => {
   await releaseExpiredPendingOrders();
   const [sales, inventory, orders, expenses, catalog] = await Promise.all([
-    pool.query(`SELECT COUNT(*)::int AS paid_orders, COALESCE(SUM(total_xtr),0)::bigint AS gross_xtr,
-      COALESCE(SUM(total_cost_xtr),0)::bigint AS cost_xtr
+    pool.query(`SELECT COUNT(*)::int AS paid_orders,
+      COALESCE(SUM(total_xtr) FILTER (WHERE payment_provider='TELEGRAM_STARS'),0)::bigint AS gross_xtr,
+      COALESCE(SUM(total_idr) FILTER (WHERE payment_provider='DIPAYUK_QRIS'),0)::bigint AS gross_idr,
+      COALESCE(SUM(total_cost_xtr) FILTER (WHERE payment_provider='TELEGRAM_STARS'),0)::bigint AS cost_xtr
       FROM orders o
       WHERE o.status IN ('PAID','FULFILLING','FULFILLED','REFUND_PENDING')
         AND EXISTS (SELECT 1 FROM order_items oi JOIN products p ON p.id=oi.product_id
@@ -43,9 +45,10 @@ router.get('/dashboard', async (_req, res) => {
   ]);
   const expensesXtr = Number(expenses.rows[0].expenses_xtr);
   const grossXtr = Number(sales.rows[0].gross_xtr);
+  const grossIdr = Number(sales.rows[0].gross_idr);
   const costXtr = Number(sales.rows[0].cost_xtr);
   res.json({ sales: sales.rows[0], inventory: inventory.rows[0], orders: orders.rows[0],
-    catalog: catalog.rows[0], expensesXtr,
+    catalog: catalog.rows[0], expensesXtr, grossIdr,
     netProfitXtr: grossXtr - costXtr - expensesXtr, grossProfitXtr: grossXtr - costXtr });
 });
 
@@ -868,11 +871,11 @@ router.post('/orders/:orderNumber/retry-delivery', async (req, res) => {
 router.get('/orders', async (_req, res) => {
   await releaseExpiredPendingOrders();
   const { rows } = await pool.query(
-    `SELECT o.order_number,o.status,o.total_xtr,o.total_cost_xtr,o.created_at,o.paid_at,o.fulfilled_at,
+    `SELECT o.order_number,o.status,o.total_xtr,o.total_idr,o.payment_provider,o.payment_reference,o.payment_expires_at,o.total_cost_xtr,o.created_at,o.paid_at,o.fulfilled_at,
       c.telegram_user_id,c.username,
       COALESCE((SELECT json_agg(json_build_object(
        'name',oi.product_name_snapshot,'quantity',oi.quantity,
-       'unit_cost_xtr',oi.unit_cost_xtr,'unit_sale_xtr',oi.unit_sale_xtr,'is_test',p.is_test,
+       'unit_cost_xtr',oi.unit_cost_xtr,'unit_sale_xtr',oi.unit_sale_xtr,'unit_sale_idr',oi.unit_sale_idr,'is_test',p.is_test,
        'category',v.kategori_produk,'customer_inputs',oi.customer_input_snapshot,
        'availability_mode',oi.availability_mode_snapshot,
        'indent_deadline_days',oi.indent_deadline_days_snapshot,
