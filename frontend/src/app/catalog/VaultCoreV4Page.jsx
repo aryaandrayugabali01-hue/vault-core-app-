@@ -152,6 +152,39 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     return data.orders || [];
   },[]);
 
+  const loadPendingQris = useCallback(async (orderNumber = null) => {
+    const initData=getInitData();
+    const suffix=orderNumber?'?orderNumber='+encodeURIComponent(orderNumber):'';
+    const response=await fetch(API+'/api/website/orders/pending'+suffix,{
+      headers:initData?{'x-telegram-init-data':initData}:{},
+      credentials:'include',
+      cache:'no-store'
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.message||'Tagihan QRIS tertunda belum dapat dipulihkan.');
+    const payment=data.payment;
+    if(!payment){if(orderNumber)setQrisPayment(null);return null;}
+    const restored={
+      orderNumber:payment.orderNumber,
+      totalIdr:Number(payment.totalIdr),
+      paymentReference:payment.paymentReference,
+      qrisImage:payment.qrisImage,
+      expiresAt:payment.expiresAt
+    };
+    setQrisPayment(restored);
+    return restored;
+  },[]);
+
+  const resumeQrisPayment = async (orderNumber) => {
+    try {
+      const payment=await loadPendingQris(orderNumber);
+      setOrdersOpen(false);
+      if(!payment)setNotice('Tagihan QRIS ini sudah tidak aktif atau telah kedaluwarsa.');
+    } catch(e) {
+      setNotice(e.message||'Tagihan QRIS belum dapat dipulihkan.');
+    }
+  };
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const queryGame = params.get('game');
@@ -167,14 +200,14 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     tg?.ready();
     tg?.expand();
     loadCatalog();
-    loadCustomer().catch(() => setCustomer(null));
+    loadCustomer().then((activeCustomer)=>activeCustomer&&loadPendingQris().catch(()=>{})).catch(() => setCustomer(null));
     const paid = () => {
       setNotice('Telegram mengonfirmasi pembayaran. Memperbarui pesanan…');
       loadOrders().catch(() => {});
     };
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') {
-        loadCustomer().then((activeCustomer) => activeCustomer && loadOrders().catch(() => {})).catch(() => {});
+        loadCustomer().then((activeCustomer) => { if(activeCustomer){loadOrders().catch(()=>{});loadPendingQris().catch(()=>{});} }).catch(() => {});
       }
     };
     window.addEventListener('vault:payment-paid',paid);
@@ -185,7 +218,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       window.removeEventListener('focus',refreshWhenVisible);
       document.removeEventListener('visibilitychange',refreshWhenVisible);
     };
-  },[loadCatalog,loadOrders,loadCustomer]);
+  },[loadCatalog,loadOrders,loadCustomer,loadPendingQris]);
 
   const flatProducts = useMemo(() => variants.flatMap((variant) =>
     (variant.skus || []).map((sku) => ({
@@ -358,7 +391,13 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       if(!response.ok)throw new Error(data.message||'Status pembayaran belum dapat diperiksa.');
       if(data.paid){
         setQrisPayment(null);
-        setNotice('Pembayaran QRIS terverifikasi. Pesanan '+data.orderNumber+' diteruskan ke proses pemenuhan.');
+        setNotice(data.refundPending
+          ? 'Pembayaran diterima setelah reservasi berakhir. Pesanan '+data.orderNumber+' masuk rekonsiliasi refund oleh Owner.'
+          : 'Pembayaran QRIS terverifikasi. Pesanan '+data.orderNumber+' diteruskan ke proses pemenuhan.');
+        await loadOrders().catch(()=>{});
+      }else if(data.status==='CANCELLED'){
+        setQrisPayment(null);
+        setNotice('Tagihan QRIS telah kedaluwarsa. Bila saldo sudah terpotong, status pembayaran tetap dapat direkonsiliasi oleh sistem.');
         await loadOrders().catch(()=>{});
       }else{
         setNotice('Pembayaran belum terdeteksi. Status: '+(data.status||'pending')+'.');
@@ -579,6 +618,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             {item.category==='Jasa Joki'&&!item.customerInputs&&<small className="vc4-joki-input-note">Data pesanan Joki ditampilkan setelah dilengkapi.</small>}
             </div>)}
             <footer>{order.payment_provider==='DIPAYUK_QRIS'?fmtIdr(order.total_idr):fmt(order.total_xtr)+' XTR'} · {new Date(order.created_at).toLocaleString('id-ID')}</footer>
+            {order.payment_provider==='DIPAYUK_QRIS'&&order.status==='PENDING_PAYMENT'&&<button className="vc4-resume-qris" type="button" onClick={()=>resumeQrisPayment(order.order_number)}>Lanjutkan pembayaran QRIS</button>}
           </article>)}
         </section>
       </div>}
