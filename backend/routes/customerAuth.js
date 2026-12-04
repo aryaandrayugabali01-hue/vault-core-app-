@@ -1,13 +1,11 @@
 import { Router } from 'express';
-import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { pool } from '../db/pool.js';
 import { readCustomerSession, createCustomerSession, customerCookieHeader } from '../middleware/customerSession.js';
 import { ownerRateLimit } from '../middleware/rateLimit.js';
 import { createTelegramOidcTransaction, validateTelegramOidcIdToken, safeCustomerReturnPath } from '../utils/telegramOidc.js';
 
 const router = Router();
-const scrypt = promisify(scryptCallback);
 const REDIRECT_URI = process.env.TELEGRAM_CUSTOMER_OIDC_REDIRECT_URI || 'https://api.vaultcore.biz.id/api/customer-auth/oidc/callback';
 const FRONTEND_ACCOUNT_URL = 'https://vaultcore.biz.id/account';
 const OIDC_COOKIE_NAMES = ['vault_customer_oidc_state','vault_customer_oidc_nonce','vault_customer_oidc_verifier','vault_customer_oidc_return','vault_customer_oidc_link'];
@@ -28,18 +26,21 @@ function validUsername(value){ return typeof value==='string' && /^[a-zA-Z0-9_]{
 function validPassword(value){ return typeof value==='string' && value.length>=10 && value.length<=128; }
 async function hashPassword(password){
   const salt=randomBytes(16);
-  const derived=await scrypt(password,salt,64,{N:16384,r:8,p:1,maxmem:64*1024*1024});
-  return 'scrypt$16384$8$1$'+salt.toString('base64url')+'$'+Buffer.from(derived).toString('base64url');
+  const key=await globalThis.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  const bits=await globalThis.crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},key,512);
+  return 'pbkdf2$310000$'+salt.toString('base64url')+'$'+Buffer.from(bits).toString('base64url');
 }
 async function verifyPassword(password,encoded){
-  try {
-    const [kind,n,r,p,saltText,hashText]=String(encoded||'').split('$');
-    if(kind!=='scrypt'||n!=='16384'||r!=='8'||p!=='1') return false;
-    const salt=Buffer.from(saltText,'base64url'), expected=Buffer.from(hashText,'base64url');
-    if(salt.length!==16||expected.length!==64) return false;
-    const actual=Buffer.from(await scrypt(password,salt,64,{N:16384,r:8,p:1,maxmem:64*1024*1024}));
+  try{
+    const [kind,iterations,saltText,hashText]=String(encoded||'').split('$');
+    if(kind!=='pbkdf2'||iterations!=='310000')return false;
+    const salt=Buffer.from(saltText,'base64url'),expected=Buffer.from(hashText,'base64url');
+    if(salt.length!==16||expected.length!==64)return false;
+    const key=await globalThis.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+    const bits=await globalThis.crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},key,512);
+    const actual=Buffer.from(bits);
     return timingSafeEqual(actual,expected);
-  } catch { return false; }
+  }catch{return false;}
 }
 function publicCustomer(row){
   return {id:String(row.id),telegramLinked:Boolean(row.telegram_user_id),telegramUserId:row.telegram_user_id?String(row.telegram_user_id):null,
