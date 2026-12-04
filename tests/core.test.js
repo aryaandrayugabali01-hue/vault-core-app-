@@ -512,6 +512,60 @@ test('website v4 customer catalog displays the fixed official IDR price', () => 
   assert.doesNotMatch(page, /formatIdrRange|price_min_idr|price_max_idr|Referensi pasar/i);
 });
 
+test('website checkout requires a reachable bot chat while Mini App Stars remains unchanged', () => {
+  const website = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../backend/app.js', import.meta.url), 'utf8');
+  const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
+  const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
+  assert.match(website, /telegramCall\('getChat'/);
+  assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
+  assert.match(website, /TELEGRAM_BOT_START_REQUIRED/);
+  assert.match(app, /app\\.use\\('\\/api\\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\\)/);
+  assert.match(orders, /paymentMode='TELEGRAM_STARS'/);
+  assert.match(orders, /sendStarsInvoice/);
+  assert.match(miniApp, /beginCheckout/);
+});
+
+test('website can restore a pending QRIS invoice after closing the payment dialog or reloading', () => {
+  const route = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
+  const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  assert.match(route, /router\\.get\\('\\/orders\\/pending'/);
+  assert.match(controller, /getPendingWebsiteDipayukOrder/);
+  assert.match(controller, /payment_qr_image IS NOT NULL/);
+  assert.match(controller, /req\\.customer\\.id/);
+  assert.match(page, /loadPendingQris/);
+  assert.match(page, /Lanjutkan pembayaran QRIS/);
+});
+
+test('late confirmed QRIS payments never fulfill inventory after reservation cancellation', () => {
+  const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
+  assert.match(controller, /'CANCELLED','REFUND_PENDING'/);
+  assert.match(controller, /SET status='REFUND_PENDING',paid_at=COALESCE/);
+  assert.match(controller, /UPDATE transactions SET status='REFUND_PENDING'/);
+  assert.match(controller, /refundRequired/);
+  assert.match(controller, /settlement\\.refundRequired\\?'REFUND_PENDING':'PAID'/);
+});
+
+test('Owner price edits and test fixtures keep the fixed website IDR policy synchronized', () => {
+  const admin = readFileSync(new URL('../backend/routes/admin.js', import.meta.url), 'utf8');
+  const owner = readFileSync(new URL('../backend/routes/ownerV4.js', import.meta.url), 'utf8');
+  assert.match(admin, /SELECT rate FROM currency_rate_policies/);
+  assert.match(admin, /columns\\.push\\('sale_price_idr'\\)/);
+  assert.match(admin, /sale_price_idr,cost_price_xtr/);
+  assert.match(owner, /sale_price_idr=\$5/);
+  assert.match(owner, /currency_rate_policies/);
+});
+
+test('QRIS refund reconciliation is Owner-controlled and records the external merchant reference', () => {
+  const admin = readFileSync(new URL('../backend/routes/admin.js', import.meta.url), 'utf8');
+  const owner = readFileSync(new URL('../frontend/src/app/admin/v4/page.jsx', import.meta.url), 'utf8');
+  assert.match(admin, /externalRefundReference/);
+  assert.match(admin, /QRIS_REFUND_RECORDED/);
+  assert.match(owner, /Catat Refund QRIS/);
+  assert.match(owner, /externalRefundReference/);
+});
+
 test('test products require the Owner-only test checkout lane', () => {
   const commercial = { status:'ACTIVE',is_test:false,sale_price_xtr:2,game_category:'MLBB',fulfillment_type:'GAME_ACCOUNT_TRANSFER',marketplace_category_slug:'mlbb-akun' };
   const fixture = { status:'ACTIVE',is_test:true,sale_price_xtr:1,game_category:'MLBB',fulfillment_type:'GAME_ACCOUNT_TRANSFER',marketplace_category_slug:'mlbb-akun' };
