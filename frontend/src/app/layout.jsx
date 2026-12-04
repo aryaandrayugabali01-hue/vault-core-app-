@@ -5,7 +5,7 @@ import { StoreChrome } from '../components/store-navigation.jsx';
 
 export const metadata = {
   title: 'VAULT CORE | Lebih Yakin Bersama Vault Core',
-  description: 'Lebih Yakin Bersama Vault Core. Marketplace akun game: Mobile Legends, Free Fire, Roblox, dan Genshin Impact. Transaksi melalui Telegram Stars (XTR).',
+  description: 'Lebih Yakin Bersama Vault Core. Harga website dalam IDR dengan pembayaran QRIS; Telegram Mini App tetap menggunakan Telegram Stars (XTR).',
   icons: {
     icon: '/assets/01-brand/favicon.svg',
     shortcut: '/assets/01-brand/favicon.png',
@@ -13,7 +13,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'VAULT CORE | Lebih Yakin Bersama Vault Core',
-    description: 'Lebih Yakin Bersama Vault Core. Katalog akun game dengan transaksi resmi Telegram Stars (XTR).',
+    description: 'Katalog akun game VAULT CORE dengan harga IDR dan pembayaran QRIS pada website.',
     images: [{ url: '/assets/09-social/og-cover-1200x630.jpg', width: 1200, height: 630, alt: 'VAULT CORE' }]
   }
 };
