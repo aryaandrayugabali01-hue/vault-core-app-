@@ -355,6 +355,14 @@ test('Dipayuk webhook signature verifies HMAC-SHA256 using the server API key', 
   }
 });
 
+test('Dipayuk settlement rejects cross-order invoice reuse and unverifiable status amounts', () => {
+  const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
+  assert.match(controller, /WHERE transactions\.order_id=EXCLUDED\.order_id/);
+  assert.match(controller, /AND transactions\.amount_idr=EXCLUDED\.amount_idr/);
+  assert.match(controller, /transactions\.status IN \('PENDING','PAID'\)/);
+  assert.match(controller, /provider\.amount === null \|\| provider\.amount !== Number\(order\.total_idr\)/);
+});
+
 test('expired pending orders are atomically cancelled, unreserved, and hidden from stock counts', async () => {
   let statement = '';
   const db = {
