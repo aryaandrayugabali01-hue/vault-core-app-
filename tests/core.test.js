@@ -327,7 +327,8 @@ test('web catalog remains backend-driven while Telegram invoice and Mini App flo
   assert.match(page, /sale_price_idr/);
   assert.match(page, /Telegram Stars \(XTR\)/);
   assert.match(page, /let activeCustomer = customer/);
-  assert.match(page, /openInvoice\(data\.invoiceUrl,data\.orderNumber\)/);
+  assert.match(page, /Periksa Status Pembayaran/);
+  assert.doesNotMatch(page, /openInvoice/);
   assert.doesNotMatch(page, /Rekber|Escrow|transfer bank|direct transfer|PayLater/i);
 });
 
@@ -499,7 +500,6 @@ test('v4 customer catalog and Owner product routes use the canonical source behi
 test('v4 customer catalog displays product prices only in Telegram Stars XTR', () => {
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(page, /sale_price_xtr\)[^\n]*XTR/);
-  assert.match(page, /openInvoice\(data\.invoiceUrl,data\.orderNumber\)/);
   assert.doesNotMatch(page, /formatIdrRange|price_min_idr|price_max_idr|Referensi pasar|Rp\s?\d/i);
 });
 
