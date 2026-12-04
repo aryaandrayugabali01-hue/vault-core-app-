@@ -10,7 +10,9 @@ function apiKey() {
 }
 
 function baseUrl() {
-  return String(process.env.DIPAYUK_API_BASE_URL || DEFAULT_BASE_URL).replace(/\\/+$/, '');
+  let value = String(process.env.DIPAYUK_API_BASE_URL || DEFAULT_BASE_URL);
+  while (value.endsWith('/')) value = value.slice(0,-1);
+  return value;
 }
 
 async function callDipayuk(endpoint, params) {
