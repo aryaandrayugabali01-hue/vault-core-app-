@@ -156,3 +156,10 @@
 .vco-customer-field select{min-width:120px;flex:0 0 125px;padding:9px;border:1px solid rgba(160,139,255,.25);border-radius:9px;background:#080f1d;color:#f5f7fc;font-size:11px}
 .vco-customer-field label{display:flex;align-items:center;gap:5px;color:#dbe3f0;font-size:10px}
 .vco-customer-field label input{width:auto;min-width:auto;accent-color:#835cff}
+
+.vco-qris-refund{display:grid;gap:9px;margin:12px 0 4px;padding:13px;border:1px solid rgba(255,201,40,.28);border-radius:12px;background:rgba(255,201,40,.06)}
+.vco-qris-refund p{margin:0;color:var(--vco-muted);font-size:11px;line-height:1.6}
+.vco-qris-refund label{display:grid;gap:6px;color:var(--vco-ink);font-size:11px;font-weight:750}
+.vco-qris-refund input{width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--vco-line);border-radius:9px;background:var(--vco-surface);color:var(--vco-ink);font:inherit}
+.vco-qris-refund button{justify-self:start;min-height:38px;padding:8px 13px;border:1px solid rgba(255,201,40,.42);border-radius:9px;background:rgba(255,201,40,.12);color:var(--vco-gold);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.vco-qris-refund button:disabled{opacity:.45;cursor:not-allowed}

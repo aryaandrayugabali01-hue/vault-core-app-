@@ -85,7 +85,7 @@ export function StoreFooter() {
         <section className="store-footer-brand">
           <a href={WEB_ROUTES.home} aria-label="VAULT CORE Beranda"><img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE"/></a>
           <h2>Lebih Yakin Bersama <span>Vault Core</span></h2>
-          <p>Jelajahi katalog melalui website atau Telegram Mini App. Pembayaran digital menggunakan Telegram Stars.</p>
+          <p>Jelajahi katalog melalui website atau Telegram Mini App. Website menerima QRIS dinamis dalam Rupiah. Telegram Mini App tetap menggunakan Telegram Stars (XTR).</p>
         </section>
         <nav className="store-footer-column" aria-label="Navigasi footer">
           <ul>{links.map(item=><li key={item.label}><a href={item.href}>{item.label}<NavigationIcon name="chevron"/></a></li>)}</ul>

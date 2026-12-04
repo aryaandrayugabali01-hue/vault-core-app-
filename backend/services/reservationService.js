@@ -8,7 +8,14 @@ export async function releaseExpiredPendingOrders(db = pool) {
        UPDATE orders
        SET status='CANCELLED'
        WHERE status='PENDING_PAYMENT'
-         AND created_at < NOW() - INTERVAL '15 minutes'
+         AND (
+           (payment_provider='DIPAYUK_QRIS' AND (
+              (payment_expires_at IS NOT NULL AND payment_expires_at <= NOW())
+              OR (payment_expires_at IS NULL AND created_at < NOW() - INTERVAL '10 minutes')
+           ))
+           OR
+           (payment_provider='TELEGRAM_STARS' AND created_at < NOW() - INTERVAL '15 minutes')
+         )
        RETURNING id
      ),
      revoked_deliveries AS (

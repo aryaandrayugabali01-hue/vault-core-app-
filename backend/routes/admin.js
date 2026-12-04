@@ -12,8 +12,10 @@ const router = Router();
 router.get('/dashboard', async (_req, res) => {
   await releaseExpiredPendingOrders();
   const [sales, inventory, orders, expenses, catalog] = await Promise.all([
-    pool.query(`SELECT COUNT(*)::int AS paid_orders, COALESCE(SUM(total_xtr),0)::bigint AS gross_xtr,
-      COALESCE(SUM(total_cost_xtr),0)::bigint AS cost_xtr
+    pool.query(`SELECT COUNT(*)::int AS paid_orders,
+      COALESCE(SUM(total_xtr) FILTER (WHERE payment_provider='TELEGRAM_STARS'),0)::bigint AS gross_xtr,
+      COALESCE(SUM(total_idr) FILTER (WHERE payment_provider='DIPAYUK_QRIS'),0)::bigint AS gross_idr,
+      COALESCE(SUM(total_cost_xtr) FILTER (WHERE payment_provider='TELEGRAM_STARS'),0)::bigint AS cost_xtr
       FROM orders o
       WHERE o.status IN ('PAID','FULFILLING','FULFILLED','REFUND_PENDING')
         AND EXISTS (SELECT 1 FROM order_items oi JOIN products p ON p.id=oi.product_id
@@ -43,9 +45,10 @@ router.get('/dashboard', async (_req, res) => {
   ]);
   const expensesXtr = Number(expenses.rows[0].expenses_xtr);
   const grossXtr = Number(sales.rows[0].gross_xtr);
+  const grossIdr = Number(sales.rows[0].gross_idr);
   const costXtr = Number(sales.rows[0].cost_xtr);
   res.json({ sales: sales.rows[0], inventory: inventory.rows[0], orders: orders.rows[0],
-    catalog: catalog.rows[0], expensesXtr,
+    catalog: catalog.rows[0], expensesXtr, grossIdr,
     netProfitXtr: grossXtr - costXtr - expensesXtr, grossProfitXtr: grossXtr - costXtr });
 });
 
@@ -73,7 +76,7 @@ router.get('/products', async (_req, res) => {
   await releaseExpiredPendingOrders();
   const { rows } = await pool.query(
     `SELECT p.id,p.sku,p.name,p.description,p.status,p.game_category,p.tier,
-            p.variant_id,p.variant_subtype,p.sale_price_xtr,p.cost_price_xtr,
+            p.variant_id,p.variant_subtype,p.sale_price_xtr,p.sale_price_idr,p.cost_price_xtr,
             p.image_url,p.image_gallery,p.attributes,p.availability_mode,p.indent_deadline_days,
             p.stock_quantity_declared,p.created_at,p.updated_at,
             mc.name AS marketplace_category_name,mc.slug AS marketplace_category_slug,
@@ -97,6 +100,7 @@ router.get('/products', async (_req, res) => {
     ...product,
     id:Number(product.id),
     sale_price_xtr:Number(product.sale_price_xtr),
+    sale_price_idr:Number(product.sale_price_idr),
     cost_price_xtr:Number(product.cost_price_xtr),
     actual_stock:Number(product.actual_stock || 0),
     stock_quantity_declared:Number(product.stock_quantity_declared || 0),
@@ -129,6 +133,12 @@ router.post('/products', async (req, res) => {
       || !isSafeProductImageUrl(normalizedImageUrl)) {
     return res.status(400).json({ error: 'INVALID_PRODUCT_INPUT' });
   }
+  const { rows: rateRows } = await pool.query("SELECT rate FROM currency_rate_policies WHERE source_currency='XTR' AND target_currency='IDR'");
+  const officialRate = Number(rateRows[0]?.rate);
+  const salePriceIdr = Number(salePriceXtr) * officialRate;
+  if (!Number.isFinite(officialRate) || officialRate <= 0 || !Number.isSafeInteger(salePriceIdr) || salePriceIdr <= 0) {
+    return res.status(503).json({ error:'IDR_PRICE_POLICY_UNAVAILABLE' });
+  }
   if (normalizedCategoryId !== null) {
     const category = await pool.query('SELECT id FROM marketplace_categories WHERE id=$1 AND is_active=TRUE',[normalizedCategoryId]);
     if (!category.rows[0]) return res.status(400).json({error:'MARKETPLACE_CATEGORY_INVALID'});
@@ -137,10 +147,10 @@ router.post('/products', async (req, res) => {
   try {
     ({ rows } = await pool.query(
       `INSERT INTO products (sku, game_category, tier, name, description, fulfillment_type,
-        sale_price_xtr, cost_price_xtr, rights_review_reference, image_url, customer_terms, fulfillment_eta, marketplace_category_id, image_gallery, attributes, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,'DRAFT') RETURNING *`,
+        sale_price_xtr, sale_price_idr, cost_price_xtr, rights_review_reference, image_url, customer_terms, fulfillment_eta, marketplace_category_id, image_gallery, attributes, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16::jsonb,'DRAFT') RETURNING *`,
       [normalizedSku, gameCategory, tier, String(name).trim(), normalizeProductText(description, 5000),
-        fulfillmentType, Number(salePriceXtr), Number(costPriceXtr), rightsReviewReference,
+        fulfillmentType, Number(salePriceXtr), salePriceIdr, Number(costPriceXtr), rightsReviewReference,
         normalizedImageUrl, normalizeProductText(customerTerms, 5000), normalizeProductText(fulfillmentEta, 160), normalizedCategoryId, JSON.stringify(gallery.value), JSON.stringify(productAttributes.value)]
     ));
   } catch (error) {
@@ -291,6 +301,21 @@ router.patch('/products/:id', async (req, res) => {
     }
     columns.push(column);
     values.push(value);
+  }
+
+  const xtrPriceIndex = pairs.findIndex(([key]) => key === 'salePriceXtr');
+  if (xtrPriceIndex >= 0) {
+    const { rows:rateRows } = await pool.query(
+      "SELECT rate FROM currency_rate_policies WHERE source_currency='XTR' AND target_currency='IDR'"
+    );
+    const officialRate = Number(rateRows[0]?.rate);
+    const salePriceIdr = Number(values[xtrPriceIndex]) * officialRate;
+    if (!Number.isSafeInteger(officialRate) || officialRate <= 0
+        || !Number.isSafeInteger(salePriceIdr) || salePriceIdr <= 0) {
+      return res.status(503).json({ error:'IDR_PRICE_POLICY_UNAVAILABLE' });
+    }
+    columns.push('sale_price_idr');
+    values.push(salePriceIdr);
   }
 
   if (req.body.status === 'ACTIVE') {
@@ -493,7 +518,7 @@ router.post('/products/:id/rights-review', async (req, res) => {
 router.get('/test-fixtures', async (_req, res) => {
   const { rows } = await pool.query(
     `SELECT p.id,p.sku,p.game_category,p.tier,p.name,p.description,p.fulfillment_type,p.attributes,p.marketplace_category_id,
-            p.sale_price_xtr,p.status,p.is_test,
+            p.sale_price_xtr,p.sale_price_idr,p.status,p.is_test,
             COUNT(i.id) FILTER (WHERE i.status='AVAILABLE')::int AS sellable_stock
      FROM products p LEFT JOIN inventory_items i ON i.product_id=p.id
      WHERE p.is_test=TRUE
@@ -527,6 +552,14 @@ router.post('/test-fixtures', async (req, res) => {
     if (process.env.DATABASE_CONNECTION_MODE !== 'request') client = await pool.connect();
     stage = 'transaction-begin';
     await query('BEGIN');
+    stage = 'fixture-idr-price-policy';
+    const { rows:rateRows } = await query(
+      "SELECT rate FROM currency_rate_policies WHERE source_currency='XTR' AND target_currency='IDR'"
+    );
+    const officialRate = Number(rateRows[0]?.rate);
+    if (!Number.isSafeInteger(officialRate) || officialRate <= 0) {
+      throw new Error('IDR_PRICE_POLICY_UNAVAILABLE');
+    }
     for (const fixture of fixtures) {
       const category = await query('SELECT id FROM marketplace_categories WHERE slug=$1 AND is_active=TRUE',[fixture.categorySlug]);
       if (!category.rows[0]) throw new Error('ACCOUNT_CATEGORY_MISSING:' + fixture.categorySlug);
@@ -537,17 +570,18 @@ router.post('/test-fixtures', async (req, res) => {
       const description = 'PRODUK CONTOH UJI INTERNAL UNTUK ALUR TRANSFER AKUN. Bukan produk komersial. Data dummy tidak dapat digunakan untuk login. Harga 1 XTR hanya untuk menguji invoice dan transaksi.';
       if (!product) {
         const inserted = await query(
-          `INSERT INTO products (sku,game_category,tier,name,description,fulfillment_type,sale_price_xtr,cost_price_xtr,rights_review_reference,is_test,status,marketplace_category_id,attributes)
-           VALUES ($1,$2,'GOLD',$3,$4,'GAME_ACCOUNT_TRANSFER',1,0,'INTERNAL_TEST_FIXTURE_ONLY',TRUE,'DRAFT',$5,$6::jsonb) RETURNING id,status`,
-          [fixture.sku,fixture.gameCategory,fixture.name,description,categoryId,JSON.stringify(fixture.attributes)]
+          `INSERT INTO products (sku,game_category,tier,name,description,fulfillment_type,sale_price_xtr,sale_price_idr,cost_price_xtr,rights_review_reference,is_test,status,marketplace_category_id,attributes)
+           VALUES ($1,$2,'GOLD',$3,$4,'GAME_ACCOUNT_TRANSFER',1,$5,0,'INTERNAL_TEST_FIXTURE_ONLY',TRUE,'DRAFT',$6,$7::jsonb) RETURNING id,status`,
+          [fixture.sku,fixture.gameCategory,fixture.name,description,officialRate,categoryId,JSON.stringify(fixture.attributes)]
         );
         product = inserted.rows[0];
         changed = true;
       } else {
         await query(
           `UPDATE products SET game_category=$2,tier='GOLD',name=$3,description=$4,fulfillment_type='GAME_ACCOUNT_TRANSFER',
-             marketplace_category_id=$5,attributes=$6::jsonb,updated_at=NOW() WHERE id=$1`,
-          [product.id,fixture.gameCategory,fixture.name,description,categoryId,JSON.stringify(fixture.attributes)]
+             marketplace_category_id=$5,attributes=$6::jsonb,sale_price_idr=sale_price_xtr*$7::numeric,
+             updated_at=NOW() WHERE id=$1`,
+          [product.id,fixture.gameCategory,fixture.name,description,categoryId,JSON.stringify(fixture.attributes),officialRate]
         );
         changed = true;
       }
@@ -730,8 +764,9 @@ router.post('/orders/:orderNumber/refund', async (req, res) => {
   try {
     await prepare.query('BEGIN');
     const { rows } = await prepare.query(
-      `SELECT o.id, o.order_number, o.status, c.telegram_user_id,
-              t.id AS transaction_id, t.telegram_payment_charge_id, t.status AS transaction_status
+      `SELECT o.id, o.order_number, o.status, o.payment_provider, o.total_idr, c.telegram_user_id,
+              t.id AS transaction_id, t.provider, t.currency, t.amount_idr,
+              t.provider_payment_charge_id, t.telegram_payment_charge_id, t.status AS transaction_status
        FROM orders o
        JOIN customers c ON c.id=o.customer_id
        JOIN transactions t ON t.order_id=o.id
@@ -750,6 +785,46 @@ router.post('/orders/:orderNumber/refund', async (req, res) => {
     if (!['PAID','FULFILLING','FULFILLED','REFUND_PENDING'].includes(order.status)) {
       await prepare.query('ROLLBACK');
       return res.status(409).json({ error: 'ORDER_NOT_REFUNDABLE' });
+    }
+    if (order.payment_provider === 'DIPAYUK_QRIS') {
+      const externalRefundReference=String(req.body?.externalRefundReference||'').trim();
+      if (order.provider!=='DIPAYUK_QRIS' || order.currency!=='IDR'
+          || Number(order.amount_idr)!==Number(order.total_idr)
+          || !['PAID','REFUND_PENDING'].includes(order.transaction_status)
+          || externalRefundReference.length<3 || externalRefundReference.length>160) {
+        await prepare.query('ROLLBACK');
+        return res.status(409).json({
+          error:'QRIS_REFUND_NOT_RECONCILABLE',
+          message:'Pastikan transaksi QRIS berstatus dibayar dan masukkan referensi refund dari portal merchant.'
+        });
+      }
+      await prepare.query(
+        `UPDATE transactions SET status='REFUNDED',
+           raw_update=COALESCE(raw_update,'{}'::jsonb) || $2::jsonb
+         WHERE id=$1 AND status IN ('PAID','REFUND_PENDING')`,
+        [order.transaction_id,JSON.stringify({refund:{reference:externalRefundReference,recordedBy:String(req.telegramUser.id),recordedAt:new Date().toISOString(),reason}})]
+      );
+      await prepare.query("UPDATE orders SET status='REFUNDED' WHERE id=$1",[order.id]);
+      await prepare.query(
+        `UPDATE deliveries SET status='REVOKED',last_error=$2
+         WHERE order_id=$1 AND status IN ('PENDING','READY','FAILED','REVIEW_REQUIRED')`,
+        [order.id,'QRIS refund recorded by Owner: '+reason]
+      );
+      await prepare.query(
+        `UPDATE inventory_items SET status='AVAILABLE',reserved_order_id=NULL,reserved_until=NULL
+         WHERE reserved_order_id=$1 AND status='RESERVED'`,
+        [order.id]
+      );
+      await prepare.query(
+        `INSERT INTO admin_audit_logs(actor_telegram_user_id,action,entity_type,entity_id,metadata)
+         VALUES($1,'QRIS_REFUND_RECORDED','ORDER',$2,$3::jsonb)`,
+        [String(req.telegramUser.id),String(order.id),JSON.stringify({
+          orderNumber,reason,externalRefundReference,amountIdr:Number(order.total_idr),
+          note:'Owner recorded a refund completed externally in the merchant portal.'
+        })]
+      );
+      await prepare.query('COMMIT');
+      return res.json({ok:true,orderNumber,status:'REFUNDED',externalRefundReference});
     }
     if (!['PAID','REFUND_PENDING'].includes(order.transaction_status) || !order.telegram_payment_charge_id) {
       await prepare.query('ROLLBACK');
@@ -868,11 +943,11 @@ router.post('/orders/:orderNumber/retry-delivery', async (req, res) => {
 router.get('/orders', async (_req, res) => {
   await releaseExpiredPendingOrders();
   const { rows } = await pool.query(
-    `SELECT o.order_number,o.status,o.total_xtr,o.total_cost_xtr,o.created_at,o.paid_at,o.fulfilled_at,
+    `SELECT o.order_number,o.status,o.total_xtr,o.total_idr,o.payment_provider,o.payment_reference,o.payment_expires_at,o.total_cost_xtr,o.created_at,o.paid_at,o.fulfilled_at,
       c.telegram_user_id,c.username,
       COALESCE((SELECT json_agg(json_build_object(
        'name',oi.product_name_snapshot,'quantity',oi.quantity,
-       'unit_cost_xtr',oi.unit_cost_xtr,'unit_sale_xtr',oi.unit_sale_xtr,'is_test',p.is_test,
+       'unit_cost_xtr',oi.unit_cost_xtr,'unit_sale_xtr',oi.unit_sale_xtr,'unit_sale_idr',oi.unit_sale_idr,'is_test',p.is_test,
        'category',v.kategori_produk,'customer_inputs',oi.customer_input_snapshot,
        'availability_mode',oi.availability_mode_snapshot,
        'indent_deadline_days',oi.indent_deadline_days_snapshot,

@@ -19,6 +19,7 @@ const ART_BY_CODE = {
   GENSHIN:'/game-icons/genshin-impact.webp'
 };
 const formatXtr = (value) => Number(value || 0).toLocaleString('id-ID');
+const formatIdr = (value) => 'Rp' + Number(value || 0).toLocaleString('id-ID');
 function getHomeProductAvailability(product) {
   const mode = String(product?.availability_mode || '').toUpperCase();
   const days = Number(product?.indent_deadline_days || 0);
@@ -45,8 +46,8 @@ function SectionHeading({ eyebrow, title, href = WEB_ROUTES.catalog, action = 'L
 }
 
 function ProductCard({ product }) {
-  const price = Number(product.sale_price_xtr || 0);
-  const original = Number(product.compare_at_price_xtr || product.original_price_xtr || 0);
+  const price = Number(product.sale_price_idr || 0);
+  const original = Number(product.original_price_idr || ((product.compare_at_price_xtr || product.original_price_xtr || 0) * 375));
   const hasComparePrice = Number.isSafeInteger(original) && Number.isSafeInteger(price) && original > price && price > 0;
   const discount = hasComparePrice ? Math.round(((original - price) / original) * 100) : 0;
   const availability = getHomeProductAvailability(product);
@@ -72,8 +73,8 @@ function ProductCard({ product }) {
         <small>{product.game} · {product.group}</small>
         <b>{product.name}</b>
         <div className="price small">
-          {hasComparePrice && <><span className="discount">-{discount}%</span><del>{formatXtr(original)}</del>{" "}</>}
-          <b>{formatXtr(price)} XTR</b>
+          {hasComparePrice && <><span className="discount">-{discount}%</span><del>{formatIdr(original)}</del>{" "}</>}
+          <b>{formatIdr(price)}</b>
         </div>
         <small className="product-stock-caption">{stockLabel}</small>
       </div>

@@ -6,6 +6,8 @@ import catalogRoutes from './routes/catalog.js';
 import catalogV4Routes from './routes/catalogV4.js';
 import ownerV4Routes from './routes/ownerV4.js';
 import ordersRoutes from './routes/orders.js';
+import websiteOrdersRoutes from './routes/websiteOrders.js';
+import { receiveDipayukWebhook } from './controllers/websitePaymentController.js';
 import adminRoutes from './routes/admin.js';
 import telegramWebhookRoutes from './routes/telegramWebhook.js';
 import ownerAuthRoutes from './routes/ownerAuth.js';
@@ -19,7 +21,7 @@ export const app = express();
 app.disable('x-powered-by');
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN?.split(',').map((v) => v.trim()) ?? false, credentials: true }));
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '32kb', verify:(req,_res,buf)=>{req.rawBody=Buffer.from(buf);} }));
 app.use(databaseRequestContext);
 
 app.get('/health', async (_req, res) => {
@@ -46,6 +48,8 @@ app.get('/api/owner-auth/session', apiRateLimit, requireOwnerSession, requireOwn
 app.use('/api/catalog', apiRateLimit, catalogRoutes);
 app.use('/api/catalog/v4', apiRateLimit, catalogV4Routes);
 app.use('/api/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes);
+app.use('/api/website', apiRateLimit, checkoutRateLimit, requireTelegramUser, websiteOrdersRoutes);
+app.post('/api/payments/dipayuk/webhook', apiRateLimit, receiveDipayukWebhook);
 app.use('/api/admin', apiRateLimit, ownerRateLimit, requireOwnerSession, requireOwner, adminRoutes);
 app.use('/api/admin/v4', apiRateLimit, ownerRateLimit, requireOwnerSession, requireOwner, ownerV4Routes);
 app.use('/api/telegram/webhook', telegramWebhookRoutes);

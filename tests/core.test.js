@@ -24,6 +24,7 @@ import { validateMarketplaceCategory, normalizeImageGallery } from '../backend/s
 import { normalizeCartItems } from '../backend/services/cartService.js';
 import { releaseExpiredPendingOrders } from '../backend/services/reservationService.js';
 import { sanitizeCustomerProductAttributes, sanitizeCustomerProductCopy, toPublicCatalogProduct, toLegacyCatalogResponse } from '../backend/services/publicCatalogService.js';
+import { normalizeDipayukQrImage, verifyDipayukSignature, sanitizeDipayukWebhook } from '../backend/services/dipayukService.js';
 
 test('Owner authorization uses Neon owner_accounts as its sole source of truth', () => {
   const ownerAuth = readFileSync(new URL('../backend/middleware/adminAuth.js', import.meta.url), 'utf8');
@@ -320,11 +321,46 @@ test('web catalog remains backend-driven while Telegram invoice and Mini App flo
   assert.match(page, /api\/customer-auth\/session/);
   assert.match(page, /credentials:'include'/);
   assert.match(page, /POST/);
-  assert.match(page, /invoice Telegram Stars/);
+  assert.match(page, /api\/website\/orders/);
+  assert.match(page, /Buat QRIS Dinamis/);
+  assert.match(page, /qrisImage/);
+  assert.match(page, /sale_price_idr/);
   assert.match(page, /Telegram Stars \(XTR\)/);
   assert.match(page, /let activeCustomer = customer/);
-  assert.match(page, /openInvoice\(data\.invoiceUrl,data\.orderNumber\)/);
+  assert.match(page, /Periksa Status Pembayaran/);
+  assert.doesNotMatch(page, /openInvoice/);
   assert.doesNotMatch(page, /Rekber|Escrow|transfer bank|direct transfer|PayLater/i);
+});
+
+
+test('Dipayuk QR image parser accepts QR image URL and base64 payload only', () => {
+  assert.equal(normalizeDipayukQrImage('https://cdn.example.test/qris.png'),'https://cdn.example.test/qris.png');
+  const pngPayload = Buffer.alloc(128,0x42).toString('base64');
+  assert.equal(normalizeDipayukQrImage(pngPayload),'data:image/png;base64,' + pngPayload);
+  assert.throws(() => normalizeDipayukQrImage('javascript:alert(1)'));
+});
+
+test('Dipayuk webhook signature verifies HMAC-SHA256 using the server API key', () => {
+  const previous = process.env.DIPAYUK_API_KEY;
+  process.env.DIPAYUK_API_KEY = 'dipayuk-test-secret';
+  try {
+    const raw = Buffer.from(JSON.stringify({event:'invoice.paid',id:'dp-1',ref:'VC-1',amount:37500,status:'paid'}));
+    const signature = crypto.createHmac('sha256',process.env.DIPAYUK_API_KEY).update(raw).digest('hex');
+    assert.equal(verifyDipayukSignature(raw,signature),true);
+    assert.equal(verifyDipayukSignature(raw,'0'.repeat(64)),false);
+    assert.deepEqual(sanitizeDipayukWebhook(JSON.parse(raw.toString())).event,'invoice.paid');
+  } finally {
+    if(previous===undefined) delete process.env.DIPAYUK_API_KEY;
+    else process.env.DIPAYUK_API_KEY=previous;
+  }
+});
+
+test('Dipayuk settlement rejects cross-order invoice reuse and unverifiable status amounts', () => {
+  const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
+  assert.match(controller, /WHERE transactions\.order_id=EXCLUDED\.order_id/);
+  assert.match(controller, /AND transactions\.amount_idr=EXCLUDED\.amount_idr/);
+  assert.match(controller, /transactions\.status IN \('PENDING','PAID','REFUND_PENDING'\)/);
+  assert.match(controller, /provider\.amount === null \|\| provider\.amount !== Number\(order\.total_idr\)/);
 });
 
 test('expired pending orders are atomically cancelled, unreserved, and hidden from stock counts', async () => {
@@ -337,7 +373,9 @@ test('expired pending orders are atomically cancelled, unreserved, and hidden fr
   };
   const result = await releaseExpiredPendingOrders(db);
   assert.deepEqual(result, { expired_orders: 2, revoked_deliveries: 2, released_inventory: 2 });
-  assert.match(statement, /status='PENDING_PAYMENT'[\s\S]*INTERVAL '15 minutes'/);
+  assert.match(statement, /status='PENDING_PAYMENT'[\s\S]*payment_provider='DIPAYUK_QRIS'/);
+  assert.match(statement, /INTERVAL '10 minutes'/);
+  assert.match(statement, /INTERVAL '15 minutes'/);
   assert.match(statement, /UPDATE deliveries[\s\S]*status='REVOKED'/);
   assert.match(statement, /UPDATE inventory_items[\s\S]*status='AVAILABLE'/);
   assert.ok(statement.includes('reserved_order_id IN (SELECT id FROM expired_orders)'));
@@ -467,11 +505,65 @@ test('v4 customer catalog and Owner product routes use the canonical source behi
   assert.match(ownerRoute, /router\.post\('\/products\/:[^']+\/publish'/);
 });
 
-test('v4 customer catalog displays product prices only in Telegram Stars XTR', () => {
+test('website v4 customer catalog displays the fixed official IDR price', () => {
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
-  assert.match(page, /sale_price_xtr\)[^\n]*XTR/);
-  assert.match(page, /openInvoice\(data\.invoiceUrl,data\.orderNumber\)/);
-  assert.doesNotMatch(page, /formatIdrRange|price_min_idr|price_max_idr|Referensi pasar|Rp\s?\d/i);
+  assert.match(page, /sale_price_idr/);
+  assert.match(page, /fmtIdr\(product\.sale_price_idr\)/);
+  assert.doesNotMatch(page, /formatIdrRange|price_min_idr|price_max_idr|Referensi pasar/i);
+});
+
+test('website checkout requires a reachable bot chat while Mini App Stars remains unchanged', () => {
+  const website = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../backend/app.js', import.meta.url), 'utf8');
+  const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
+  const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
+  assert.match(website, /telegramCall\('getChat'/);
+  assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
+  assert.match(website, /TELEGRAM_BOT_START_REQUIRED/);
+  assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\)/);
+  assert.match(orders, /paymentMode\s*=\s*'TELEGRAM_STARS'/);
+  assert.match(orders, /sendStarsInvoice/);
+  assert.match(miniApp, /beginCheckout/);
+});
+
+test('website can restore a pending QRIS invoice after closing the payment dialog or reloading', () => {
+  const route = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
+  const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  assert.match(route, /router\.get\('\/orders\/pending'/);
+  assert.match(controller, /getPendingWebsiteDipayukOrder/);
+  assert.match(controller, /payment_qr_image IS NOT NULL/);
+  assert.match(controller, /req\.customer\.id/);
+  assert.match(page, /loadPendingQris/);
+  assert.match(page, /Lanjutkan pembayaran QRIS/);
+});
+
+test('late confirmed QRIS payments never fulfill inventory after reservation cancellation', () => {
+  const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
+  assert.match(controller, /'CANCELLED','REFUND_PENDING'/);
+  assert.match(controller, /SET status='REFUND_PENDING',paid_at=COALESCE/);
+  assert.match(controller, /UPDATE transactions SET status='REFUND_PENDING'/);
+  assert.match(controller, /refundRequired/);
+  assert.match(controller, /settlement\.refundRequired\?'REFUND_PENDING':'PAID'/);
+});
+
+test('Owner price edits and test fixtures keep the fixed website IDR policy synchronized', () => {
+  const admin = readFileSync(new URL('../backend/routes/admin.js', import.meta.url), 'utf8');
+  const owner = readFileSync(new URL('../backend/routes/ownerV4.js', import.meta.url), 'utf8');
+  assert.match(admin, /SELECT rate FROM currency_rate_policies/);
+  assert.match(admin, /columns\.push\('sale_price_idr'\)/);
+  assert.match(admin, /sale_price_idr,cost_price_xtr/);
+  assert.match(owner, /sale_price_idr=\$5/);
+  assert.match(owner, /currency_rate_policies/);
+});
+
+test('QRIS refund reconciliation is Owner-controlled and records the external merchant reference', () => {
+  const admin = readFileSync(new URL('../backend/routes/admin.js', import.meta.url), 'utf8');
+  const owner = readFileSync(new URL('../frontend/src/app/admin/v4/page.jsx', import.meta.url), 'utf8');
+  assert.match(admin, /externalRefundReference/);
+  assert.match(admin, /QRIS_REFUND_RECORDED/);
+  assert.match(owner, /Catat Refund QRIS/);
+  assert.match(owner, /externalRefundReference/);
 });
 
 test('test products require the Owner-only test checkout lane', () => {
@@ -983,7 +1075,8 @@ test('store footer removes promotional badges and navigation heading while retai
   assert.match(navigation, /aria-label="Navigasi footer"/);
   assert.match(navigation, /Syarat & Ketentuan/);
   assert.match(navigation, /store-global-footer-copy/);
-  assert.doesNotMatch(navigation, /aria-label="Bantuan dan pembayaran"|Hubungi Admin VAULT CORE|Bayar menggunakan Stars|Telegram Stars \(XTR\)|Pembayaran diproses melalui invoice resmi Telegram/);
+  assert.match(navigation, /Website menerima QRIS dinamis dalam Rupiah\. Telegram Mini App tetap menggunakan Telegram Stars \(XTR\)\./);
+  assert.doesNotMatch(navigation, /aria-label="Bantuan dan pembayaran"|Hubungi Admin VAULT CORE|Bayar menggunakan Stars|Pembayaran diproses melalui invoice resmi Telegram/);
   assert.doesNotMatch(navigation, /Anti-Hackback|Akun Dicek Manual|Garansi Refund|Terverifikasi|Sejak 2024|EST 2024/);
 });
 
@@ -1018,7 +1111,7 @@ test('customer catalog exposes buyer specs and hides internal product, price, de
 test('public catalog DTO is an allowlist and never exposes SKU, cost, handover internals or stock counts', () => {
   const product = toPublicCatalogProduct({
     id:42,sku:'FF-001',name:'Akun Evo Gun',description:'Deskripsi pembeli',
-    sale_price_xtr:1494,image_url:'/assets/example.webp',image_gallery:['/assets/example.webp'],
+    sale_price_xtr:1494,sale_price_idr:560250,image_url:'/assets/example.webp',image_gallery:['/assets/example.webp'],
     attributes:{Rank:'Mythic',kode_produk:'FF-001',price_note:'internal'},
     customer_terms:'Ketentuan pembeli',fulfillment_eta:'Maksimal 1 jam',
     availability_mode:'READY',indent_deadline_days:null,
@@ -1028,11 +1121,12 @@ test('public catalog DTO is an allowlist and never exposes SKU, cost, handover i
     marketplace_category_slug:'free-fire-akun'
   });
   assert.deepEqual(Object.keys(product),[
-    'id','name','description','tier','sale_price_xtr','image_url','image_gallery','attributes',
+    'id','name','description','tier','sale_price_xtr','sale_price_idr','image_url','image_gallery','attributes',
     'customer_terms','fulfillment_eta','availability_mode','indent_deadline_days','customer_input_fields',
     'display_stock','is_purchaseable','is_available'
   ]);
   assert.equal(product.tier,'SERVICE');
+  assert.equal(product.sale_price_idr,560250);
   assert.deepEqual(product.customer_input_fields,[{label:'Player ID',type:'text',required:false,maxLength:240}]);
   assert.equal(product.display_stock,1);
   assert.equal(product.is_available,true);
@@ -1167,9 +1261,11 @@ test('v4 product detail keeps the approved dark Vault Core catalog palette', () 
   assert.ok(page.includes('vc4-dialog'));
   assert.ok(page.includes('vc4-product-terms'));
   assert.ok(page.includes('vc4-security-guide'));
-  assert.match(styles, /--vc4-page:#090d14/);
-  assert.match(styles, /--vc4-card:#111925/);
-  assert.match(styles, /--vc4-gold:#ffc928/);
+  assert.match(styles, /--vc4-page:#070d09/);
+  assert.match(styles, /--vc4-card:#111a13/);
+  assert.match(styles, /--vc4-green:#a8f06a/);
+  assert.match(styles, /--vc4-gold:#f2c45a/);
+  assert.match(styles, /--vc4-line:rgba\(143,190,145,\.20\)/);
   assert.ok(styles.includes('.vc4-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))'));
 });
 
@@ -1231,7 +1327,9 @@ test('Apple v4 mobile product detail preserves SKU price, attributes, terms and 
   assert.ok(page.includes('vc4-product-terms'));
   assert.ok(page.includes('vc4-security-guide'));
   assert.ok(page.includes('Tambah ke keranjang'));
-  assert.ok(page.includes('Bayar dengan Telegram Stars'));
+  assert.ok(page.includes('Buat QRIS Dinamis'));
+  assert.ok(page.includes('vc4-qris-payment'));
+  assert.ok(page.includes('Periksa Status Pembayaran'));
   assert.ok(styles.includes('@media(max-width:760px)'));
   assert.ok(styles.includes('grid-template-columns:1fr'));
   assert.ok(styles.includes('.vc4-detail-buybar{position:sticky'));
@@ -1276,7 +1374,7 @@ test('the production website opens the React catalog while the Telegram Mini App
   assert.equal(app.includes('window.VAULT_VARIANTS'),false);
 });
 
-test('Mini App and React catalog use the same catalog, order, and XTR payment API contract', () => {
+test('Mini App and website share catalog data but keep separate XTR and IDR payment APIs', () => {
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const react = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
@@ -1285,13 +1383,16 @@ test('Mini App and React catalog use the same catalog, order, and XTR payment AP
   assert.ok(mini.includes("api('/api/catalog/v4/variants')"));
   assert.ok(react.includes("'/api/catalog/v4/variants'"));
   assert.ok(mini.includes("api('/api/orders'"));
-  assert.ok(react.includes("fetch(API + '/api/orders'"));
+  assert.ok(react.includes("fetch(API + '/api/website/orders'"));
   assert.ok(mini.includes("api('/api/orders/mine')"));
   assert.ok(react.includes("'/api/orders/mine'"));
   assert.match(mini,/const body = \{items:\[\{productId:Number\(product\.id\),quantity:1,customerInput\}\]\};/);
   assert.ok(react.includes("items:cart.map(({productId,quantity,customerInput})=>({productId,quantity,customerInput:customerInput||{}}))"));
   assert.ok(mini.includes('tg.openInvoice'));
-  assert.ok(react.includes('openInvoice(data.invoiceUrl,data.orderNumber)'));
+  assert.ok(react.includes('Buat QRIS Dinamis'));
+  assert.ok(react.includes('Periksa Status Pembayaran'));
+  assert.doesNotMatch(react,/openInvoice/);
+  assert.ok(api.includes("app.use('/api/website'"));
   assert.doesNotMatch(mini,/customer-access/);
   assert.doesNotMatch(react,/customer-access/);
   assert.ok(api.includes('requireTelegramUser'));

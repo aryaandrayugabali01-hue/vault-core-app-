@@ -45,7 +45,7 @@ async function getVariantListingFields(db, variantId) {
 router.get('/products',async(_req,res)=>{
  const {rows}=await pool.query(
   `SELECT p.id,p.sku,p.name,p.description,p.status,p.game_category,p.tier,p.fulfillment_type,
-   p.variant_id,p.variant_subtype,p.tier,p.sale_price_xtr,p.cost_price_xtr,p.image_url,p.image_gallery,p.attributes,
+   p.variant_id,p.variant_subtype,p.tier,p.sale_price_xtr,p.sale_price_idr,p.cost_price_xtr,p.image_url,p.image_gallery,p.attributes,
    p.customer_terms,p.fulfillment_eta,p.availability_mode,p.indent_deadline_days,p.stock_quantity_declared,
    COALESCE(
     p.stock_source_reference,
@@ -86,7 +86,7 @@ router.get('/products',async(_req,res)=>{
    LEFT JOIN inventory_items i ON i.product_id=p.id
    WHERE COALESCE(p.is_test,FALSE)=FALSE GROUP BY p.id,v.variant_id,rr.id,mc.slug ORDER BY p.updated_at DESC LIMIT 250`
  );
- return res.json({products:rows.map(r=>({...r,id:Number(r.id),sale_price_xtr:Number(r.sale_price_xtr),cost_price_xtr:Number(r.cost_price_xtr),available_stock:Number(r.available_stock),stock_quantity_declared:Number(r.stock_quantity_declared||0),legacy_variant_id:r.legacy_variant_id==null?null:Number(r.legacy_variant_id),customer_input_fields:Array.isArray(r.customer_input_fields)?r.customer_input_fields:[]}))});
+ return res.json({products:rows.map(r=>({...r,id:Number(r.id),sale_price_xtr:Number(r.sale_price_xtr),sale_price_idr:Number(r.sale_price_idr),cost_price_xtr:Number(r.cost_price_xtr),available_stock:Number(r.available_stock),stock_quantity_declared:Number(r.stock_quantity_declared||0),legacy_variant_id:r.legacy_variant_id==null?null:Number(r.legacy_variant_id),customer_input_fields:Array.isArray(r.customer_input_fields)?r.customer_input_fields:[]}))});
 });
 router.put('/products/:productId/variant', async (req,res) => {
   const productId=Number(req.params.productId);
@@ -176,8 +176,14 @@ router.post('/products',async(req,res)=>{
  const tier=String(b.tier||'SERVICE').toUpperCase();
  const indent=mode==='INDENT'?Number(b.indentDeadlineDays):null;
  const gallery=normalizeImageGallery(Array.isArray(b.imageGallery)?b.imageGallery:(b.imageUrl?[b.imageUrl]:[]),null);
+ const {rows:rateRows}=await pool.query("SELECT rate FROM currency_rate_policies WHERE source_currency='XTR' AND target_currency='IDR'");
+ const officialRate=Number(rateRows[0]?.rate);
+ const saleIdr=sale*officialRate;
+ if(!Number.isFinite(officialRate)||officialRate<=0)return res.status(503).json({error:'IDR_PRICE_POLICY_UNAVAILABLE'});
+ if(!Number.isSafeInteger(saleIdr)||saleIdr<1)return res.status(400).json({error:'INVALID_OFFICIAL_IDR_PRICE'});
+ if(b.salePriceIdr!==undefined&&Number(b.salePriceIdr)!==saleIdr)return res.status(409).json({error:'IDR_PRICE_MUST_FOLLOW_OFFICIAL_XTR_RATE',rate:officialRate});
  if(productId!==null&&(!Number.isSafeInteger(productId)||productId<1))return res.status(400).json({error:'INVALID_PRODUCT_ID'});
- if(!Number.isSafeInteger(variantId)||!Number.isSafeInteger(sale)||sale<2||!Number.isSafeInteger(cost)||cost<0||!Number.isSafeInteger(qty)||qty<0||qty>100)return res.status(400).json({error:'INVALID_PRODUCT_NUMBERS'});
+ if(!Number.isSafeInteger(variantId)||!Number.isSafeInteger(sale)||sale<2||!Number.isSafeInteger(saleIdr)||saleIdr<1||!Number.isSafeInteger(cost)||cost<0||!Number.isSafeInteger(qty)||qty<0||qty>100)return res.status(400).json({error:'INVALID_PRODUCT_NUMBERS'});
  if(!['SERVICE','SILVER','GOLD','PLATINUM'].includes(tier))return res.status(400).json({error:'INVALID_PRODUCT_TIER'});
  if(!/^[A-Z0-9][A-Z0-9._-]{2,63}$/.test(sku)||name.length<3||!gallery.ok||gallery.value.length<1)return res.status(400).json({error:'INVALID_PRODUCT_IDENTITY_OR_IMAGES'});
  const {rows:vrows}=await pool.query('SELECT * FROM vault_core_varian_wajib WHERE variant_id=$1',[variantId]),v=vrows[0];
@@ -211,14 +217,14 @@ router.post('/products',async(req,res)=>{
    const {rows:reserved}=await client.query("SELECT COUNT(*)::int AS n FROM inventory_items WHERE product_id=$1 AND status='RESERVED'",[productId]);
    if(reserved[0].n){await client.query('ROLLBACK');return res.status(409).json({error:'SKU_HAS_RESERVED_ORDERS'});}
    await client.query(`UPDATE products SET tier=$2 WHERE id=$1`,[productId,tier]);
-   await client.query(`UPDATE products SET name=$2,description=$3,sale_price_xtr=$4,cost_price_xtr=$5,variant_subtype=$6,image_url=$7,image_gallery=$8::jsonb,attributes=$9::jsonb,customer_terms=$10,fulfillment_eta=$11,availability_mode=$12,indent_deadline_days=$13,stock_quantity_declared=$14,stock_source_reference=$15,customer_input_fields=$16::jsonb,status=status,updated_at=NOW() WHERE id=$1`,
-    [productId,name,description,sale,cost,normalizeProductText(b.variantSubtype,120)||null,gallery.value[0],JSON.stringify(gallery.value),JSON.stringify(attrs.value),normalizeProductText(b.customerTerms,4000),eta,account?mode:'READY',indent,qty,source,JSON.stringify(safeCustomer)]);
+   await client.query(`UPDATE products SET name=$2,description=$3,sale_price_xtr=$4,sale_price_idr=$5,cost_price_xtr=$6,variant_subtype=$7,image_url=$8,image_gallery=$9::jsonb,attributes=$10::jsonb,customer_terms=$11,fulfillment_eta=$12,availability_mode=$13,indent_deadline_days=$14,stock_quantity_declared=$15,stock_source_reference=$16,customer_input_fields=$17::jsonb,status=status,updated_at=NOW() WHERE id=$1`,
+    [productId,name,description,sale,saleIdr,cost,normalizeProductText(b.variantSubtype,120)||null,gallery.value[0],JSON.stringify(gallery.value),JSON.stringify(attrs.value),normalizeProductText(b.customerTerms,4000),eta,account?mode:'READY',indent,qty,source,JSON.stringify(safeCustomer)]);
   }else{
    const {rows:dups}=await client.query('SELECT id FROM products WHERE sku=$1 AND COALESCE(is_test,FALSE)=FALSE',[sku]);
    if(dups.length){await client.query('ROLLBACK');return res.status(409).json({error:'SKU_ALREADY_EXISTS',productId:Number(dups[0].id)});}
-   const {rows}=await client.query(`INSERT INTO products(sku,game_category,tier,name,description,fulfillment_type,sale_price_xtr,cost_price_xtr,status,is_test,variant_id,variant_subtype,image_url,image_gallery,attributes,customer_terms,fulfillment_eta,availability_mode,indent_deadline_days,stock_quantity_declared,stock_source_reference,customer_input_fields)
-    VALUES($1,$2,$20,$3,$4,$5,$6,$7,'PAUSED',FALSE,$8,$9,$10,$11::jsonb,$12::jsonb,$13,$14,$15,$16,$17,$18,$19::jsonb) RETURNING id,sku`,
-    [sku,GAME_CATEGORY[v.game_code],name,description,account?'GAME_ACCOUNT_TRANSFER':'SERVICE_INSTRUCTIONS',sale,cost,variantId,normalizeProductText(b.variantSubtype,120)||null,gallery.value[0],JSON.stringify(gallery.value),JSON.stringify(attrs.value),normalizeProductText(b.customerTerms,4000),eta,account?mode:'READY',indent,qty,source,JSON.stringify(safeCustomer),tier]);
+   const {rows}=await client.query(`INSERT INTO products(sku,game_category,tier,name,description,fulfillment_type,sale_price_xtr,sale_price_idr,cost_price_xtr,status,is_test,variant_id,variant_subtype,image_url,image_gallery,attributes,customer_terms,fulfillment_eta,availability_mode,indent_deadline_days,stock_quantity_declared,stock_source_reference,customer_input_fields)
+    VALUES($1,$2,$21,$3,$4,$5,$6,$7,$8,'PAUSED',FALSE,$9,$10,$11,$12::jsonb,$13::jsonb,$14,$15,$16,$17,$18,$19,$20::jsonb) RETURNING id,sku`,
+    [sku,GAME_CATEGORY[v.game_code],name,description,account?'GAME_ACCOUNT_TRANSFER':'SERVICE_INSTRUCTIONS',sale,saleIdr,cost,variantId,normalizeProductText(b.variantSubtype,120)||null,gallery.value[0],JSON.stringify(gallery.value),JSON.stringify(attrs.value),normalizeProductText(b.customerTerms,4000),eta,account?mode:'READY',indent,qty,source,JSON.stringify(safeCustomer),tier]);
    p=rows[0];
   }
   for(const f of fields)await client.query(`INSERT INTO vault_core_product_question_responses(product_id,question_id,response_text,proof_urls,response_status,created_by_telegram_id) VALUES($1,$2,$3,'[]'::jsonb,'ANSWERED',$4) ON CONFLICT(product_id,question_id) DO UPDATE SET response_text=EXCLUDED.response_text,response_status='ANSWERED',updated_at=NOW()`,[p.id,f.pertanyaan_id,attrs.value[f.field_key]||'',String(req.telegramUser.id)]);
