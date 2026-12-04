@@ -68,6 +68,7 @@ export function toPublicCatalogProduct(sku) {
     description:sanitizeCustomerProductCopy(sku?.description),
     tier:sku?.tier ?? 'SERVICE',
     sale_price_xtr:price,
+    sale_price_idr:Number(sku?.sale_price_idr),
     image_url:sku?.image_url ?? null,
     image_gallery:Array.isArray(sku?.image_gallery) ? sku.image_gallery : [],
     attributes:sanitizeCustomerProductAttributes(sku?.attributes),
@@ -97,6 +98,7 @@ const PUBLIC_VARIANTS_SQL = `
              'name',p.name,
              'description',p.description,
              'sale_price_xtr',p.sale_price_xtr,
+             'sale_price_idr',p.sale_price_idr,
              'tier',p.tier,
              'image_url',p.image_url,
              'image_gallery',p.image_gallery,
@@ -145,7 +147,7 @@ const PUBLIC_VARIANTS_SQL = `
 `;
 
 const STANDALONE_PRODUCTS_SQL = `
-  SELECT p.id,p.game_category,p.name,p.description,p.tier,p.sale_price_xtr,p.image_url,p.image_gallery,
+  SELECT p.id,p.game_category,p.name,p.description,p.tier,p.sale_price_xtr,p.sale_price_idr,p.image_url,p.image_gallery,
          p.attributes,p.customer_terms,p.fulfillment_eta,p.availability_mode,p.indent_deadline_days,
          p.customer_input_fields,p.display_stock_mode,p.display_stock_override,
          stock.available_stock AS actual_stock
