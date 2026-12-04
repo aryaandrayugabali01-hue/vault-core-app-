@@ -190,7 +190,8 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
       await cleanup.query('COMMIT');
     } catch { await cleanup.query('ROLLBACK'); }
     finally { cleanup.release(); }
-    res.status(502).json({error:'INVOICE_CREATE_FAILED',message:'Tagihan Telegram Stars tidak dapat dibuat. Silakan coba kembali.'});
+    const paymentLabel = paymentMode === 'DIPAYUK_QRIS' ? 'QRIS' : 'Telegram Stars';
+    res.status(502).json({error:'INVOICE_CREATE_FAILED',message:'Tagihan ' + paymentLabel + ' tidak dapat dibuat. Silakan coba kembali.'});
   }
 }
 
