@@ -6,12 +6,12 @@ Single-vendor Telegram Mini App store for transferable digital products, voucher
 
 ## Source of truth
 
-Read `PROJECT_CONTRACT.md` before changing product, payment, stock, or delivery behavior. Current baseline: **Project Contract v2.3 (CR-18)**. Section 38 defines the single mobile-first Owner product form, one-action database save, and catalog display flow. Section 37 continues to control temporary website QRIS (IDR), Telegram Mini App XTR, and shared customer/catalog/order/inventory data. Sections 28–37 remain applicable except where CR-16 explicitly amends them.
+Read `PROJECT_CONTRACT.md` before changing product, payment, stock, or delivery behavior. Current baseline: **Project Contract v2.4 (CR-19)**. Section 41 defines website IDR pricing and dynamic Dipayuk QRIS. Section 38 continues to define the single mobile-first Owner product form and catalog save flow. Telegram Mini App remains on Telegram Stars (XTR), using the same customer, catalog, inventory, and order source.
 
 ## Project documents
 
 - [Blueprint and Master Operation (MO)](docs/VAULT_CORE_BLUEPRINT_MASTER_OPERATION.md) — complete execution blueprint, operating procedures, QA, deployment, risk register, and go-live gates.
-- [Project Contract](PROJECT_CONTRACT.md) — current project contract v2.0 CR-15; see Section 37 for temporary website QRIS and unchanged Mini App XTR checkout.
+- [Project Contract](PROJECT_CONTRACT.md) — current project contract v2.4 CR-19; see Section 41 for dynamic website QRIS and unchanged Mini App XTR checkout.
 - [Deployment Status](DEPLOYMENT_STATUS.md) — infrastructure and production readiness record.
 - [Production Deployment Runbook](PRODUCTION_DEPLOYMENT_RUNBOOK.md) — secrets, workflow, routing, and Telegram webhook procedure.
 
@@ -21,7 +21,7 @@ Read `PROJECT_CONTRACT.md` before changing product, payment, stock, or delivery 
 - API: Node.js / Express
 - Database: PostgreSQL (Neon)
 - Bot: Telegram Bot API webhook
-- Payments: temporary static merchant QRIS (`IDR`) for website checkout; official Telegram Stars invoice (`XTR`) remains mandatory inside Telegram Mini App
+- Payments: dynamic Dipayuk QRIS (`IDR`) for website checkout; official Telegram Stars invoice (`XTR`) remains mandatory inside Telegram Mini App
 - Digital inventory: AES-256-GCM encrypted payloads
 
 ## Customer storefront — website and Telegram Mini App
@@ -156,3 +156,15 @@ Production audit fixes deployed on 23 November 2026:
 - Removed the customer-facing “VAULT CORE Store” / Owner attribution block and all stock-count labels from product cards, product details, and cart rows.
 - Customer specifications now omit internal cost, Owner-attestation, and XTR conversion metadata. The production attributes `xtr_conversion_reference_date` and `xtr_conversion_rate_idr_per_star` were deleted from all 16 commercial SKUs; XTR sale prices remain unchanged.
 - Regression coverage includes Owner page stale references, reservation expiry, and customer metadata visibility.
+
+
+## CR-19 — Official website IDR price and dynamic QRIS — 5 December 2026
+
+- The official website price policy is fixed at **Rp375 per 1 XTR**. This is a consumer-price reference, not a live FX quote or Telegram developer payout rate.
+- The fixed policy is stored in Neon table `currency_rate_policies`. Each product stores its official website amount in `products.sale_price_idr`; existing SKU values were backfilled from `sale_price_xtr × 375`. Customer-facing website prices and website orders use IDR snapshots.
+- Website checkout creates a separate Dipayuk dynamic QRIS invoice using `GET /create`, `fee_by=merchant`, and `qr_type=qris`. QRIS status is checked through `GET /status`; the server also accepts the signed `invoice.paid` webhook.
+- A Dipayuk payment is accepted only after the server verifies the webhook HMAC-SHA256 signature and matches invoice ID, order reference, and IDR amount. Browser claims or screenshots do not set an order to PAID.
+- Website orders use `payment_provider='DIPAYUK_QRIS'`, `total_idr`, and IDR transaction amounts. Telegram orders continue to use `payment_provider='TELEGRAM_STARS'`, `total_xtr`, Telegram pre-checkout and `successful_payment`.
+- QRIS invoice expiry is 10 minutes; its inventory reservation is released on expiry. Telegram Stars keeps its existing 15-minute pending window.
+- The Dipayuk API key is server-only and must be stored as the API Worker secret `DIPAYUK_API_KEY`. Rotate keys shown in any screenshots before production activation.
+- Feature implementation is staged on `feature/dipayuk-web-qris-idr`. CI, secret provisioning, merge, production deployment, and live QRIS settlement UAT remain release gates.
