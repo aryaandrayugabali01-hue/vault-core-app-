@@ -39,11 +39,10 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
     if (existing[0]?.status === 'PAID') {
       alreadyProcessed = true;
       await client.query('COMMIT');
-      return { alreadyProcessed, orderNumber };
-    }
-    if (order.status !== 'PENDING_PAYMENT') {
-      throw new Error('DIPAYUK_ORDER_NOT_PAYABLE');
-    }
+    } else {
+      if (order.status !== 'PENDING_PAYMENT') {
+        throw new Error('DIPAYUK_ORDER_NOT_PAYABLE');
+      }
     await client.query(
       `INSERT INTO transactions
         (order_id,provider,currency,amount_idr,provider_payment_charge_id,status,raw_update,paid_at)
@@ -71,7 +70,7 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
        WHERE order_id=$1`,
       [order.id]
     );
-    await client.query('COMMIT');
+    }
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
