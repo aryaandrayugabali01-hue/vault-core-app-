@@ -45,7 +45,7 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
          AND transactions.amount_idr=EXCLUDED.amount_idr
          AND transactions.currency='IDR'
          AND transactions.provider='DIPAYUK_QRIS'
-         AND transactions.status IN ('PENDING','PAID')
+         AND transactions.status IN ('PENDING','PAID','REFUND_PENDING')
        RETURNING id,status`,
       [order.id,Number(amount),String(id),JSON.stringify(raw)]
     );
