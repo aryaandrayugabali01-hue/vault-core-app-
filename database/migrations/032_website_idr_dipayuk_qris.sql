@@ -94,6 +94,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_dipayuk_reference
 COMMENT ON COLUMN products.sale_price_idr IS
   'Fixed website retail price in IDR. Independent of the Telegram Mini App sale_price_xtr snapshot.';
 COMMENT ON COLUMN orders.total_idr IS
-  'Website QRIS amount snapshot in IDR; NULL for Telegram Stars orders.';
+  'Website QRIS amount snapshot in IDR, NULL for Telegram Stars orders.';
 COMMENT ON COLUMN orders.payment_qr_image IS
-  'Dipayuk dynamic QR image URL or data URI; never contains API credentials.';
+  'Dipayuk dynamic QR image URL or data URI and never contains API credentials.';
