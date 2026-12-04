@@ -509,3 +509,5 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
 .vc4-qris-payment>.vc4-primary{width:100%;min-height:46px;margin:8px 0 12px}
 .vc4-qris-payment>small{display:block;color:var(--vc4-muted,#a5b6a7);font-size:11px;line-height:1.5}
 @media(max-width:420px){.vc4-qris-image-wrap{min-height:230px;width:min(100%,280px)}.vc4-qris-image-wrap img{max-width:250px;max-height:250px}}
+
+.vc4-resume-qris{display:inline-flex;align-items:center;justify-content:center;margin:10px 0 2px;padding:9px 13px;border:1px solid rgba(177,217,91,.32);border-radius:10px;background:rgba(177,217,91,.10);color:#c6eb7a;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
