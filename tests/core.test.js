@@ -520,7 +520,7 @@ test('website checkout requires a reachable bot chat while Mini App Stars remain
   assert.match(website, /telegramCall\('getChat'/);
   assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
   assert.match(website, /TELEGRAM_BOT_START_REQUIRED/);
-  assert.match(app, /app\\.use\\('\\/api\\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\\)/);
+  assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\)/);
   assert.match(orders, /paymentMode='TELEGRAM_STARS'/);
   assert.match(orders, /sendStarsInvoice/);
   assert.match(miniApp, /beginCheckout/);
@@ -530,10 +530,10 @@ test('website can restore a pending QRIS invoice after closing the payment dialo
   const route = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
   const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
-  assert.match(route, /router\\.get\\('\\/orders\\/pending'/);
+  assert.match(route, /router\.get\('\/orders\/pending'/);
   assert.match(controller, /getPendingWebsiteDipayukOrder/);
   assert.match(controller, /payment_qr_image IS NOT NULL/);
-  assert.match(controller, /req\\.customer\\.id/);
+  assert.match(controller, /req\.customer\.id/);
   assert.match(page, /loadPendingQris/);
   assert.match(page, /Lanjutkan pembayaran QRIS/);
 });
@@ -544,14 +544,14 @@ test('late confirmed QRIS payments never fulfill inventory after reservation can
   assert.match(controller, /SET status='REFUND_PENDING',paid_at=COALESCE/);
   assert.match(controller, /UPDATE transactions SET status='REFUND_PENDING'/);
   assert.match(controller, /refundRequired/);
-  assert.match(controller, /settlement\\.refundRequired\\?'REFUND_PENDING':'PAID'/);
+  assert.match(controller, /settlement\.refundRequired\?'REFUND_PENDING':'PAID'/);
 });
 
 test('Owner price edits and test fixtures keep the fixed website IDR policy synchronized', () => {
   const admin = readFileSync(new URL('../backend/routes/admin.js', import.meta.url), 'utf8');
   const owner = readFileSync(new URL('../backend/routes/ownerV4.js', import.meta.url), 'utf8');
   assert.match(admin, /SELECT rate FROM currency_rate_policies/);
-  assert.match(admin, /columns\\.push\\('sale_price_idr'\\)/);
+  assert.match(admin, /columns\.push\('sale_price_idr'\)/);
   assert.match(admin, /sale_price_idr,cost_price_xtr/);
   assert.match(owner, /sale_price_idr=\$5/);
   assert.match(owner, /currency_rate_policies/);
