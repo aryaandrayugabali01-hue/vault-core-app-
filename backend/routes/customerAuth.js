@@ -53,7 +53,7 @@ async function issueSession(res,row){
 }
 async function syncTelegramCustomer(user){
   const {rows}=await pool.query(
-    `INSERT INTO customers (telegram_user_id,username,first_name)
+    `INSERT INTO customers (telegram_user_id, username, first_name)
      VALUES ($1,$2,$3)
      ON CONFLICT (telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name
      RETURNING id,telegram_user_id,username,login_username,first_name`,
@@ -154,7 +154,8 @@ router.get('/oidc/callback',ownerRateLimit,async(req,res)=>{
     console.error('[customer-oidc]',error?.message||'CUSTOMER_LOGIN_FAILED');
     res.setHeader('Set-Cookie',clearOidcCookies());
     const target=new URL(FRONTEND_ACCOUNT_URL);
-    if(returnPath!=='/account') target.searchParams.set('next',returnPath);
+    const safePath=returnPath;
+    if(safePath!=='/account') target.searchParams.set('next',safePath);
     target.searchParams.set('login_error','telegram_login_failed');
     return res.redirect(302,target.toString());
   };
