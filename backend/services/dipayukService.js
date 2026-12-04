@@ -39,8 +39,14 @@ function firstValue(...values) {
 export function normalizeDipayukQrImage(value) {
   const input = String(value || '').trim();
   if (!input || input.length > 2_000_000) throw new Error('Dipayuk response does not contain a valid qris_image.');
-  if (/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(input)) return input;
-  if (/^https:\\/\\//i.test(input)) return input;
+  const prefixes = ['data:image/png;base64,','data:image/jpeg;base64,','data:image/webp;base64,'];
+  const dataPrefix = prefixes.find((prefix) => input.toLowerCase().startsWith(prefix));
+  if (dataPrefix) {
+    const payload = input.slice(dataPrefix.length);
+    if (/^[A-Za-z0-9+/=]+$/.test(payload)) return input;
+    throw new Error('Dipayuk qris_image data URI is invalid.');
+  }
+  if (input.startsWith('https://')) return input;
   if (/^[A-Za-z0-9+/=]+$/.test(input) && input.length > 100) return 'data:image/png;base64,' + input;
   throw new Error('Dipayuk qris_image format is not supported.');
 }
