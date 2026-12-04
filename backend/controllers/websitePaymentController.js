@@ -39,7 +39,8 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
        VALUES ($1,'DIPAYUK_QRIS','IDR',$2,$3,'PAID',$4::jsonb,NOW())
        ON CONFLICT (provider,provider_payment_charge_id)
          WHERE provider='DIPAYUK_QRIS' AND provider_payment_charge_id IS NOT NULL
-       DO UPDATE SET status='PAID',amount_idr=EXCLUDED.amount_idr,
+       DO UPDATE SET status=CASE WHEN transactions.status='REFUND_PENDING' THEN 'REFUND_PENDING' ELSE 'PAID' END,
+         amount_idr=EXCLUDED.amount_idr,
          raw_update=EXCLUDED.raw_update,paid_at=COALESCE(transactions.paid_at,NOW())
        WHERE transactions.order_id=EXCLUDED.order_id
          AND transactions.amount_idr=EXCLUDED.amount_idr
@@ -81,6 +82,10 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
         [order.id]
       );
       if (rowCount !== 1) throw new Error('DIPAYUK_LATE_PAYMENT_RECONCILIATION_CONFLICT');
+      await client.query(
+        `UPDATE transactions SET status='REFUND_PENDING' WHERE id=$1 AND status='PAID'`,
+        [transactionRows[0].id]
+      );
       refundRequired = true;
     } else {
       alreadyProcessed = true;
