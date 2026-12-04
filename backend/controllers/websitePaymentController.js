@@ -1,5 +1,6 @@
 import { pool } from '../db/pool.js';
 import { deliverPaidOrder } from '../services/deliveryService.js';
+import { releaseExpiredPendingOrders } from '../services/reservationService.js';
 import {
   getDipayukInvoiceStatus,
   sanitizeDipayukWebhook,
@@ -83,6 +84,7 @@ async function settleDipayukPayment({ id, ref, amount, raw }) {
 
 export async function getWebsiteDipayukStatus(req,res) {
   try {
+    await releaseExpiredPendingOrders();
     const { rows } = await pool.query(
       `SELECT id,order_number,status,total_idr,payment_reference,payment_expires_at
        FROM orders
