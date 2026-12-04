@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getInitData, getTelegramWebApp, openInvoice } from '../../lib/telegram.js';
+import { getInitData, getTelegramWebApp } from '../../lib/telegram.js';
 import './page.css';
 import { GAME_ART } from '../../lib/marketplace.js';
 import { getCustomerVisibleProductAttributes } from '../../lib/product-attributes.js';
@@ -25,6 +25,7 @@ const RANKS = [
 const PROVIDERS = ['Moonton','Google','Apple','Facebook','TikTok','VK'];
 const safeAttrs = (source = {}) => getCustomerVisibleProductAttributes(source);
 const fmt = (value) => Number(value || 0).toLocaleString('id-ID');
+const fmtIdr = (value) => 'Rp' + Number(value || 0).toLocaleString('id-ID');
 const normalize = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g,'');
 function getAttr(product, keys) {
   const entries = safeAttrs(product.attributes);
@@ -43,8 +44,8 @@ function getProductAvailability(product) {
 }
 
 function getComparePrice(product) {
-  const sale = Number(product?.sale_price_xtr);
-  const raw = product?.original_price_xtr ?? product?.compare_at_price_xtr;
+  const sale = Number(product?.sale_price_idr);
+  const raw = product?.original_price_idr ?? ((product?.original_price_xtr ?? product?.compare_at_price_xtr ?? 0) * 375);
   const compare = Number(raw);
   return Number.isSafeInteger(compare) && Number.isSafeInteger(sale) && compare > sale && sale > 0
     ? compare
@@ -52,13 +53,13 @@ function getComparePrice(product) {
 }
 
 function PriceDisplay({ product, compact = false }) {
-  const sale = Number(product?.sale_price_xtr);
+  const sale = Number(product?.sale_price_idr);
   const compare = getComparePrice(product);
   const discount = compare ? Math.round(((compare - sale) / compare) * 100) : 0;
   return (
     <span className={`vc4-price-stack${compact ? ' is-compact' : ''}`}>
-      {compare && <span className="vc4-price-before"><del>{fmt(compare)} XTR</del><b>-{discount}%</b></span>}
-      <strong>{fmt(product.sale_price_xtr)} XTR</strong>
+      {compare && <span className="vc4-price-before"><del>{fmtIdr(compare)}</del><b>-{discount}%</b></span>}
+      <strong>{fmtIdr(product.sale_price_idr)}</strong>
     </span>
   );
 }
@@ -99,6 +100,8 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   const [cartRestored,setCartRestored] = useState(false);
   const [cartOpen,setCartOpen] = useState(false);
   const [buying,setBuying] = useState(false);
+  const [qrisPayment,setQrisPayment] = useState(null);
+  const [qrisChecking,setQrisChecking] = useState(false);
   const [notice,setNotice] = useState('');
   const [ordersOpen,setOrdersOpen] = useState(false);
   const [orders,setOrders] = useState([]);
@@ -217,7 +220,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       const stored = JSON.parse(sessionStorage.getItem('vault-core-web-cart') || '[]');
       const restored = Array.isArray(stored) ? stored.slice(0,10).map((entry) => {
         const product = flatProducts.find((item) => item.id === Number(entry?.productId)
-          && item.is_available === true && item.is_purchaseable === true && Number(item.sale_price_xtr) > 1);
+          && item.is_available === true && item.is_purchaseable === true && Number(item.sale_price_idr) > 0);
         const allowedLabels = new Set((product?.customer_input_fields || [])
           .map((field) => String(field?.label || '').trim()).filter(Boolean));
         const rawCustomerInput = entry?.customerInput;
@@ -228,7 +231,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           : {};
         return product ? {
           productId:product.id, name:product.name,
-          price:Number(product.sale_price_xtr),
+          price:Number(product.sale_price_idr),
           quantity:Math.max(1,Math.min(5,Number(entry?.quantity) || 1)),
           customerInput
         } : null;
@@ -282,7 +285,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       const found=current.find((item)=>item.productId===product.id);
       if(found)return current.map((item)=>item.productId===product.id?{...item,quantity:Math.min(5,item.quantity+1),customerInput:values}:item);
       if(current.length>=10){setNotice('Keranjang maksimal 10 produk.');return current;}
-      return [...current,{productId:product.id,name:product.name,price:Number(product.sale_price_xtr),quantity:1,customerInput:values}];
+      return [...current,{productId:product.id,name:product.name,price:Number(product.sale_price_idr),quantity:1,customerInput:values}];
     });
     setNotice(product.name+' ditambahkan ke keranjang.');
     setSelected(null);
@@ -313,25 +316,57 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       return;
     }
     setBuying(true);
-    setNotice('Menyiapkan invoice Telegram Stars…');
+    setNotice('Membuat tagihan QRIS dinamis…');
     try {
       const initData = getInitData();
-      const response = await fetch(API + '/api/orders',{
+      const response = await fetch(API + '/api/website/orders',{
         method:'POST',
         headers:{'content-type':'application/json',...(initData ? {'x-telegram-init-data':initData} : {})},
         credentials:'include',
         body:JSON.stringify({items:cart.map(({productId,quantity,customerInput})=>({productId,quantity,customerInput:customerInput||{}}))})
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Checkout gagal dibuat.');
+      if (!response.ok) throw new Error(data.message || 'Checkout QRIS gagal dibuat.');
       setCart([]);
       setCartOpen(false);
-      setNotice('Invoice ' + data.orderNumber + ' siap dibuka. Total ' + fmt(data.totalXtr) + ' XTR.');
-      openInvoice(data.invoiceUrl,data.orderNumber);
+      setQrisPayment({
+        orderNumber:data.orderNumber,
+        totalIdr:Number(data.totalIdr),
+        paymentReference:data.paymentReference,
+        qrisImage:data.qrisImage,
+        expiresAt:data.expiresAt
+      });
+      setNotice('QRIS dinamis untuk pesanan ' + data.orderNumber + ' berhasil dibuat.');
     } catch(e) {
-      setNotice(e.message || 'Checkout gagal dibuat.');
+      setNotice(e.message || 'Checkout QRIS gagal dibuat.');
     } finally {
       setBuying(false);
+    }
+  };
+
+  const checkQrisPayment = async () => {
+    if (!qrisPayment?.orderNumber) return;
+    setQrisChecking(true);
+    try {
+      const initData=getInitData();
+      const response=await fetch(API+'/api/website/orders/'+encodeURIComponent(qrisPayment.orderNumber)+'/payment',{
+        headers:initData?{'x-telegram-init-data':initData}:{},
+        credentials:'include',
+        cache:'no-store'
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.message||'Status pembayaran belum dapat diperiksa.');
+      if(data.paid){
+        setQrisPayment(null);
+        setNotice('Pembayaran QRIS terverifikasi. Pesanan '+data.orderNumber+' diteruskan ke proses pemenuhan.');
+        await loadOrders().catch(()=>{});
+      }else{
+        setNotice('Pembayaran belum terdeteksi. Status: '+(data.status||'pending')+'.');
+      }
+    }catch(e){
+      setNotice(e.message||'Status pembayaran belum dapat diperiksa.');
+    }finally{
+      setQrisChecking(false);
     }
   };
 
@@ -358,7 +393,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     return () => window.removeEventListener('hashchange',openOrdersFromHash);
   },[showOrders]);
 
-  const totalXtr = cart.reduce((sum,item) => sum + item.price * item.quantity,0);
+  const totalIdr = cart.reduce((sum,item) => sum + item.price * item.quantity,0);
   const activeVariant = selected ? (variants.find((item) => Number(item.variant_id) === selected.variant_id) || {
     game:selected.product?.game,category:selected.product?.group,name:selected.product?.variant_name || selected.product?.name
   }) : null;
@@ -411,7 +446,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           <ol>
             <li><span>01</span><div><strong>Pilih game</strong><small>Tentukan kategori dan akun</small></div></li>
             <li><span>02</span><div><strong>Periksa detail</strong><small>Cek spesifikasi dan ketentuan</small></div></li>
-            <li><span>03</span><div><strong>Bayar dengan XTR</strong><small>Lanjutkan invoice di Telegram</small></div></li>
+            <li><span>03</span><div><strong>Bayar dengan QRIS</strong><small>Pindai kode QRIS dinamis</small></div></li>
           </ol>
         </section>
 
@@ -510,11 +545,25 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           <button className="vc4-close" type="button" onClick={()=>setCartOpen(false)}>×</button>
           <span className="vc4-eyebrow">VAULT CORE</span><h2>Keranjang.</h2>
           {cart.length===0 ? <p>Keranjang masih kosong.</p> : cart.map((item)=><div className="vc4-cart-row" key={item.productId}>
-            <div><strong>{item.name}</strong><small>★ {fmt(item.price)} XTR</small></div>
+            <div><strong>{item.name}</strong><small>{fmtIdr(item.price)}</small></div>
             <div><button type="button" onClick={()=>setQuantity(item.productId,item.quantity-1)}>−</button><b>{item.quantity}</b><button type="button" onClick={()=>setQuantity(item.productId,item.quantity+1)}>+</button></div>
           </div>)}
-          <div className="vc4-total"><span>Total</span><strong>★ {fmt(totalXtr)} XTR</strong></div>
-          <button className="vc4-primary" type="button" disabled={!cart.length||buying} onClick={checkout}>{buying?'Menyiapkan invoice…':'Bayar dengan Telegram Stars'}</button>
+          <div className="vc4-total"><span>Total</span><strong>{fmtIdr(totalIdr)}</strong></div>
+          <button className="vc4-primary" type="button" disabled={!cart.length||buying} onClick={checkout}>{buying?'Menyiapkan QRIS…':'Buat QRIS Dinamis'}</button>
+        </section>
+      </div>}
+
+      {qrisPayment && <div className="vc4-overlay" onClick={()=>setQrisPayment(null)}>
+        <section className="vc4-dialog vc4-qris-payment" role="dialog" aria-modal="true" aria-label="Pembayaran QRIS" onClick={(e)=>e.stopPropagation()}>
+          <button className="vc4-close" type="button" onClick={()=>setQrisPayment(null)}>×</button>
+          <span className="vc4-eyebrow">PEMBAYARAN WEBSITE</span>
+          <h2>Bayar dengan QRIS.</h2>
+          <p>Pesanan <strong>{qrisPayment.orderNumber}</strong></p>
+          <div className="vc4-qris-amount">{fmtIdr(qrisPayment.totalIdr)}</div>
+          <div className="vc4-qris-image-wrap"><img src={qrisPayment.qrisImage} alt="Kode QRIS dinamis untuk pembayaran VAULT CORE"/></div>
+          <p className="vc4-qris-expiry">Selesaikan pembayaran sebelum {new Date(qrisPayment.expiresAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} WIB. Tagihan berlaku 10 menit.</p>
+          <button className="vc4-primary" type="button" disabled={qrisChecking} onClick={checkQrisPayment}>{qrisChecking?'Memeriksa pembayaran…':'Periksa Status Pembayaran'}</button>
+          <small>Status PAID hanya diberikan setelah verifikasi backend Dipayuk.</small>
         </section>
       </div>}
 
@@ -529,7 +578,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             {item.fulfillmentDeadlineAt&&<small className="vc4-joki-input-note">Tenggat pemenuhan: {new Date(item.fulfillmentDeadlineAt).toLocaleString('id-ID')}</small>}
             {item.category==='Jasa Joki'&&!item.customerInputs&&<small className="vc4-joki-input-note">Data pesanan Joki ditampilkan setelah dilengkapi.</small>}
             </div>)}
-            <footer>★ {fmt(order.total_xtr)} XTR · {new Date(order.created_at).toLocaleString('id-ID')}</footer>
+            <footer>{order.payment_provider==='DIPAYUK_QRIS'?fmtIdr(order.total_idr):fmt(order.total_xtr)+' XTR'} · {new Date(order.created_at).toLocaleString('id-ID')}</footer>
           </article>)}
         </section>
       </div>}
