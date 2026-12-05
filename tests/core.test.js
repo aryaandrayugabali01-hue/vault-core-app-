@@ -322,7 +322,7 @@ test('web catalog remains backend-driven while Telegram invoice and Mini App flo
   assert.match(page, /credentials:'include'/);
   assert.match(page, /POST/);
   assert.match(page, /api\/website\/orders/);
-  assert.match(page, /Buat QRIS Dinamis/);
+  assert.match(page, /BAYAR/);
   assert.match(page, /qrisImage/);
   assert.match(page, /sale_price_idr/);
   assert.match(page, /Telegram Stars \(XTR\)/);
@@ -1332,7 +1332,7 @@ test('Apple v4 mobile product detail preserves SKU price, attributes, terms and 
   assert.ok(page.includes('vc4-product-terms'));
   assert.ok(page.includes('vc4-security-guide'));
   assert.ok(page.includes('Tambah ke keranjang'));
-  assert.ok(page.includes('Buat QRIS Dinamis'));
+  assert.ok(page.includes('BAYAR'));
   assert.ok(page.includes('vc4-qris-payment'));
   assert.ok(page.includes('Periksa Status Pembayaran'));
   assert.ok(styles.includes('@media(max-width:760px)'));
@@ -1394,7 +1394,7 @@ test('Mini App and website share catalog data but keep separate XTR and IDR paym
   assert.match(mini,/const body = \{items:\[\{productId:Number\(product\.id\),quantity:1,customerInput\}\]\};/);
   assert.ok(react.includes("items:cart.map(({productId,quantity,customerInput})=>({productId,quantity,customerInput:customerInput||{}}))"));
   assert.ok(mini.includes('tg.openInvoice'));
-  assert.ok(react.includes('Buat QRIS Dinamis'));
+  assert.ok(react.includes('BAYAR'));
   assert.ok(react.includes('Periksa Status Pembayaran'));
   assert.doesNotMatch(react,/openInvoice/);
   assert.ok(api.includes("app.use('/api/website'"));
