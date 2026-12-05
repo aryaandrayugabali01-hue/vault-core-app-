@@ -14,6 +14,7 @@ import ownerAuthRoutes from './routes/ownerAuth.js';
 import customerAuthRoutes from './routes/customerAuth.js';
 import { requireOwnerSession } from './middleware/ownerSession.js';
 import { requireTelegramUser } from './middleware/telegramAuth.js';
+import { requireCustomerSession } from './middleware/customerSession.js';
 import { isOwnerTelegramUser, requireOwner } from './middleware/adminAuth.js';
 import { apiRateLimit, checkoutRateLimit, ownerRateLimit } from './middleware/rateLimit.js';
 
@@ -56,7 +57,7 @@ app.get('/api/owner-auth/session', apiRateLimit, requireOwnerSession, requireOwn
 app.use('/api/catalog', apiRateLimit, catalogRoutes);
 app.use('/api/catalog/v4', apiRateLimit, catalogV4Routes);
 app.use('/api/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes);
-app.use('/api/website', apiRateLimit, checkoutRateLimit, requireTelegramUser, websiteOrdersRoutes);
+app.use('/api/website', apiRateLimit, checkoutRateLimit, requireCustomerSession, websiteOrdersRoutes);
 app.post('/api/payments/dipayuk/webhook', apiRateLimit, receiveDipayukWebhook);
 app.use('/api/admin', apiRateLimit, ownerRateLimit, requireOwnerSession, requireOwner, adminRoutes);
 app.use('/api/admin/v4', apiRateLimit, ownerRateLimit, requireOwnerSession, requireOwner, ownerV4Routes);
