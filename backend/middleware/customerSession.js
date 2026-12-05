@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { pool } from '../db/pool.js';
 
 const COOKIE_NAME='vault_customer_session';
 const SESSION_SECONDS=7*24*60*60;
@@ -43,8 +44,26 @@ export function customerCookieHeader(token,maxAge=SESSION_SECONDS){
   return parts.join('; ');
 }
 export async function requireCustomerSession(req,res,next){
-  const user=readCustomerSession(req.headers.cookie);
-  if(!user)return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED',message:'Silakan masuk ke akun VAULT CORE.'});
-  req.customerSession=user;
-  return next();
+  try{
+    const user=readCustomerSession(req.headers.cookie);
+    if(!user)return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED',message:'Silakan masuk ke akun VAULT CORE.'});
+    const {rows}=await pool.query(
+      'SELECT id,telegram_user_id,username,login_username,first_name FROM customers WHERE id=$1 LIMIT 1',
+      [user.customerId]
+    );
+    const customer=rows[0];
+    if(!customer)return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED',message:'Akun pelanggan tidak ditemukan.'});
+    req.customerSession=user;
+    req.customer={
+      id:String(customer.id),
+      telegram_user_id:customer.telegram_user_id?String(customer.telegram_user_id):null,
+      username:customer.login_username||customer.username||null,
+      login_username:customer.login_username||null,
+      first_name:customer.first_name||''
+    };
+    return next();
+  }catch(error){
+    console.error('[customer-session-auth]',error.message);
+    return res.status(503).json({error:'CUSTOMER_SESSION_UNAVAILABLE',message:'Sesi akun belum dapat diverifikasi.'});
+  }
 }
