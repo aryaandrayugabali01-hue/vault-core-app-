@@ -99,6 +99,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   const [cart,setCart] = useState([]);
   const [cartRestored,setCartRestored] = useState(false);
   const [cartOpen,setCartOpen] = useState(false);
+  const [cartError,setCartError] = useState('');
   const [buying,setBuying] = useState(false);
   const [qrisPayment,setQrisPayment] = useState(null);
   const [qrisChecking,setQrisChecking] = useState(false);
@@ -348,6 +349,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       window.location.assign(customerLoginHref());
       return;
     }
+    setCartError('');
     setBuying(true);
     setNotice('Membuat tagihan QRIS dinamis…');
     try {
@@ -371,7 +373,9 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       });
       setNotice('QRIS dinamis untuk pesanan ' + data.orderNumber + ' berhasil dibuat.');
     } catch(e) {
-      setNotice(e.message || 'Checkout QRIS gagal dibuat.');
+      const message=e.message || 'Checkout QRIS gagal dibuat.';
+      setCartError(message);
+      setNotice(message);
     } finally {
       setBuying(false);
     }
@@ -581,8 +585,9 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
       {cartOpen && <div className="vc4-overlay" onClick={()=>setCartOpen(false)}>
         <section className="vc4-dialog vc4-cart" role="dialog" aria-modal="true" aria-label="Keranjang" onClick={(e)=>e.stopPropagation()}>
-          <button className="vc4-close" type="button" onClick={()=>setCartOpen(false)}>×</button>
+          <button className="vc4-close" type="button" onClick={()=>{setCartOpen(false);setCartError("");}}>×</button>
           <span className="vc4-eyebrow">VAULT CORE</span><h2>Keranjang.</h2>
+          {cartError && <div className="vc4-error" role="alert">{cartError}</div>}
           {cart.length===0 ? <p>Keranjang masih kosong.</p> : cart.map((item)=><div className="vc4-cart-row" key={item.productId}>
             <div><strong>{item.name}</strong><small>{fmtIdr(item.price)}</small></div>
             <div><button type="button" onClick={()=>setQuantity(item.productId,item.quantity-1)}>−</button><b>{item.quantity}</b><button type="button" onClick={()=>setQuantity(item.productId,item.quantity+1)}>+</button></div>
