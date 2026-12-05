@@ -13,6 +13,7 @@ function safeAccountReturnPath(value){
 export default function CustomerAccountPage(){
   const [customer,setCustomer]=useState(null),[status,setStatus]=useState('checking'),[message,setMessage]=useState('');
   const [busy,setBusy]=useState(false),[mode,setMode]=useState('login'),[username,setUsername]=useState(''),[password,setPassword]=useState('');
+  const [recoveryInput,setRecoveryInput]=useState(''),[issuedRecoveryCode,setIssuedRecoveryCode]=useState('');
   const [nextPath,setNextPath]=useState('');
   const loadSession=useCallback(async()=>{
     setStatus('checking');
@@ -34,15 +35,31 @@ export default function CustomerAccountPage(){
   const submit=async(event)=>{
     event.preventDefault();setBusy(true);setMessage('');
     try{
-      const response=await fetch(API+'/api/customer-auth/'+(mode==='register'?'register':'login'),{
-        method:'POST',credentials:'include',headers:{'content-type':'application/json'},
-        body:JSON.stringify({username:username.trim(),password})});
+      const endpoint=mode==='register'?'register':mode==='recover'?'forgot-password':'login';
+      const payload=mode==='recover'?{username:username.trim(),recoveryCode:recoveryInput,newPassword:password}:{username:username.trim(),password};
+      const response=await fetch(API+'/api/customer-auth/'+endpoint,{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.message||'Autentikasi gagal.');
-      setPassword('');setCustomer(data.user||null);setStatus('signed-in');
-      setMessage(mode==='register'?'Akun berhasil dibuat.':'Login berhasil.');
+      setPassword('');setRecoveryInput('');setCustomer(data.user||null);setStatus('signed-in');
+      setIssuedRecoveryCode(data.recoveryCode||'');
+      setMessage(mode==='register'?'Akun berhasil dibuat. Simpan kode pemulihan sebelum melanjutkan.':mode==='recover'?'Password berhasil diperbarui. Simpan kode pemulihan baru.':'Login berhasil.');
     }catch(error){setMessage(error.message||'Autentikasi gagal.');}
     finally{setBusy(false);}
+  };
+  const createRecoveryCode=async()=>{
+    setBusy(true);setMessage('');setIssuedRecoveryCode('');
+    try{
+      const response=await fetch(API+'/api/customer-auth/recovery-code',{method:'POST',credentials:'include'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.message||'Kode pemulihan belum dapat dibuat.');
+      setIssuedRecoveryCode(data.recoveryCode||'');setMessage('Kode pemulihan baru dibuat. Kode sebelumnya tidak berlaku lagi.');
+      const active=await loadSession();if(active)setCustomer(active);
+    }catch(error){setMessage(error.message||'Kode pemulihan gagal dibuat.');}
+    finally{setBusy(false);}
+  };
+  const copyRecoveryCode=async()=>{
+    try{await navigator.clipboard.writeText(issuedRecoveryCode);setMessage('Kode pemulihan berhasil disalin. Simpan di tempat aman.');}
+    catch{setMessage('Salin kode pemulihan secara manual dan simpan di tempat aman.');}
   };
   const logout=async()=>{
     setBusy(true);try{const response=await fetch(API+'/api/customer-auth/logout',{method:'POST',credentials:'include'});
@@ -56,24 +73,30 @@ export default function CustomerAccountPage(){
   return <main className="customer-account-page"><section className="customer-account-card">
     <a className="customer-account-brand" href={WEB_ROUTES.home} aria-label="VAULT CORE Beranda"><img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE"/></a>
     <span className="customer-account-kicker">AKUN PELANGGAN</span><h1>Akun VAULT CORE</h1>
-    <p className="customer-account-intro">Buat akun menggunakan username dan password, atau masuk dengan Telegram. Telegram dapat ditautkan kemudian ke akun yang sama untuk sinkronisasi website dan Mini App. Profil dan riwayat pesanan terhubung ke sistem VAULT CORE yang sama.</p>
+    <p className="customer-account-intro">Buat akun menggunakan username dan password, atau masuk dengan Telegram. Telegram dapat ditautkan kemudian ke akun yang sama untuk sinkronisasi website dan Mini App. Checkout QRIS website menggunakan akun VAULT CORE dan tidak memerlukan Telegram.</p>
     {status==='checking'&&<div className="customer-account-status">Memeriksa sesi akun…</div>}
     {status==='signed-out'&&<>
-      <div className="customer-account-tabs"><button type="button" className={mode==='login'?'is-active':''} onClick={()=>{setMode('login');setMessage('');}}>Masuk</button><button type="button" className={mode==='register'?'is-active':''} onClick={()=>{setMode('register');setMessage('');}}>Buat Akun</button></div>
+      {mode!=='recover'&&<div className="customer-account-tabs"><button type="button" className={mode==='login'?'is-active':''} onClick={()=>{setMode('login');setMessage('');setIssuedRecoveryCode('');}}>Masuk</button><button type="button" className={mode==='register'?'is-active':''} onClick={()=>{setMode('register');setMessage('');setIssuedRecoveryCode('');}}>Buat Akun</button></div>}
+      {mode==='recover'&&<div className="customer-account-status">Pemulihan password menggunakan kode pemulihan sekali pakai yang diberikan saat pendaftaran atau dibuat dari halaman akun.</div>}
       <form className="customer-account-form" onSubmit={submit}>
         <label>Username<input autoComplete="username" minLength={4} maxLength={24} pattern="[A-Za-z0-9_]{4,24}" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="Masukkan username"/></label>
-        <label>Password<input autoComplete={mode==='register'?'new-password':'current-password'} type="password" minLength={mode==='register'?10:1} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'?'Minimal 10 karakter':'Masukkan password'}/></label>
-        <button className="customer-account-primary" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Daftar dengan Username':'Masuk dengan Username'}</button>
+        {mode==='recover'&&<label>Kode Pemulihan<input autoComplete="off" minLength={32} maxLength={32} required value={recoveryInput} onChange={e=>setRecoveryInput(e.target.value.toUpperCase())} placeholder="Masukkan 32 karakter kode"/></label>}
+        <label>{mode==='recover'?'Password Baru':'Password'}<input autoComplete={mode==='register'||mode==='recover'?'new-password':'current-password'} type="password" minLength={mode==='register'||mode==='recover'?10:1} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'||mode==='recover'?'Minimal 10 karakter':'Masukkan password'}/></label>
+        <button className="customer-account-primary" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Daftar dengan Username':mode==='recover'?'Pulihkan Password':'Masuk dengan Username'}</button>
       </form>
+      {mode==='login'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>}
+      {mode==='recover'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setMessage('');}}>Kembali ke Login</button>}
       <div className="customer-account-divider"><span>ATAU</span></div>
       <a className="customer-account-telegram" href={loginUrl}>Masuk / Daftar dengan Telegram</a>
-      <small className="customer-account-note">Password disimpan dalam bentuk hash. Jangan gunakan password akun lain.</small>
+      <small className="customer-account-note">Kode pemulihan hanya ditampilkan saat dibuat. Simpan secara pribadi agar bisa digunakan saat lupa password.</small>
       <a className="customer-account-secondary" href={WEB_ROUTES.catalog}>Lanjut melihat katalog</a>
     </>}
     {status==='signed-in'&&customer&&<>
       <div className="customer-account-identity"><span className="customer-account-avatar">{String(name).slice(0,1).toUpperCase()}</span><span><strong>{name}</strong><small>{customer.username?'@'+customer.username:'Akun pelanggan'}</small><small>ID akun: {customer.id}</small></span></div>
       <div className="customer-account-status is-success">Akun pelanggan aktif</div>
       <div className="customer-account-status">{customer.telegramLinked?'Telegram sudah ditautkan':'Telegram belum ditautkan'}</div>
+      {issuedRecoveryCode&&<section className="customer-account-recovery"><strong>Simpan Kode Pemulihan</strong><code>{issuedRecoveryCode}</code><p>Kode ini hanya ditampilkan sekarang. Simpan untuk memulihkan password jika lupa.</p><button type="button" onClick={copyRecoveryCode}>Salin Kode Pemulihan</button></section>}
+      {customer.hasPassword&&<button className="customer-account-secondary" type="button" onClick={createRecoveryCode} disabled={busy}>{busy?'Memproses…':customer.hasRecoveryCode?'Buat Kode Pemulihan Baru':'Buat Kode Pemulihan'}</button>}
       {!customer.telegramLinked&&<><a className="customer-account-telegram" href={linkTelegramUrl}>Tautkan Akun Telegram</a><small className="customer-account-note">Setelah ditautkan, identitas pelanggan yang sama digunakan di website dan Mini App.</small></>}
       {customer.isOwner&&<a className="customer-account-secondary" href={WEB_ROUTES.owner}>Buka Dashboard Owner</a>}
       <a className="customer-account-secondary" href={WEB_ROUTES.orders}>Lihat Riwayat Pesanan</a>

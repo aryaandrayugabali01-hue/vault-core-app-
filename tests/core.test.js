@@ -516,10 +516,12 @@ test('website checkout requires a reachable bot chat while Mini App Stars remain
   const website = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../backend/app.js', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
-  assert.match(website, /telegramCall\('getChat'/);
   assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
-  assert.match(website, /TELEGRAM_BOT_START_REQUIRED/);
+  assert.doesNotMatch(website, /telegramCall|getChat|TELEGRAM_LINK_REQUIRED|TELEGRAM_BOT_START_REQUIRED/);
+  assert.match(app, /app\.use\('\/api\/website', apiRateLimit, checkoutRateLimit, requireTelegramUser, websiteOrdersRoutes\)/);
+  assert.match(page, /Masuk ke akun VAULT CORE/);
   assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\)/);
   assert.match(orders, /paymentMode\s*=\s*'TELEGRAM_STARS'/);
   assert.match(orders, /sendStarsInvoice/);
@@ -1925,4 +1927,27 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(websiteOrders,/TELEGRAM_LINK_REQUIRED/);
   const miniApp=readFileSync(new URL('../frontend/public/miniapp/app.js',import.meta.url),'utf8');
   assert.match(miniApp,/validate|initData|x-telegram-init-data/);
+});
+
+
+test('password recovery uses one-time hashed recovery codes', () => {
+  const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
+  const migration=readFileSync(new URL('../database/migrations/034_customer_password_recovery.sql',import.meta.url),'utf8');
+  const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
+  assert.match(route,/router\.post\('\/forgot-password'/);
+  assert.match(route,/router\.post\('\/recovery-code'/);
+  assert.match(route,/password_recovery_hash/);
+  assert.match(route,/generateRecoveryCode/);
+  assert.match(route,/verifyPassword\(recoveryCode,row\.password_recovery_hash\)/);
+  assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
+  assert.match(account,/Lupa password\?/);
+  assert.match(account,/Kode Pemulihan/);
+  assert.match(account,/Buat Kode Pemulihan Baru/);
+  assert.match(account,/data\.recoveryCode/);
+});
+
+test('QRIS fulfillment does not send a required Telegram notification', () => {
+  const delivery=readFileSync(new URL('../backend/services/deliveryService.js',import.meta.url),'utf8');
+  assert.match(delivery,/order\.payment_provider === 'DIPAYUK_QRIS'/);
+  assert.match(delivery,/WEBSITE_CUSTOMER_FULFILLMENT_REQUIRED/);
 });
