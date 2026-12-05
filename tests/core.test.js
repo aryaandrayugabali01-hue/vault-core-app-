@@ -1970,3 +1970,13 @@ test('customer registration requires username length 5, password length 6 and ma
   assert.match(account,/Ulangi Password/);
   assert.match(account,/password!==confirmPassword/);
 });
+
+test('customer password hashing uses Worker-compatible Node crypto PBKDF2 and verifies the 310000-iteration hash', async () => {
+  const { hashPassword, verifyPassword, PASSWORD_HASH_ITERATIONS } = await import('../backend/utils/passwordHash.js');
+  assert.equal(PASSWORD_HASH_ITERATIONS, 310000);
+  const encoded = await hashPassword('VaultCore-Test-Password-2026');
+  assert.match(encoded, /^pbkdf2\\$310000\\$/);
+  assert.equal(await verifyPassword('VaultCore-Test-Password-2026', encoded), true);
+  assert.equal(await verifyPassword('Different-Password-2026', encoded), false);
+  assert.equal(await verifyPassword('VaultCore-Test-Password-2026', 'pbkdf2$999999$invalid$invalid'), false);
+});
