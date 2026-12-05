@@ -1951,3 +1951,18 @@ test('QRIS fulfillment does not send a required Telegram notification', () => {
   assert.match(delivery,/order\.payment_provider === 'DIPAYUK_QRIS'/);
   assert.match(delivery,/WEBSITE_CUSTOMER_FULFILLMENT_REQUIRED/);
 });
+
+
+test('customer registration requires username length 5, password length 6 and matching confirmation', () => {
+  const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
+  const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
+  assert.match(route,/validRegistrationUsername\(username\)/);
+  assert.match(route,/\{5,24\}/);
+  assert.match(route,/password\.length>=6/);
+  assert.match(route,/confirmPassword/);
+  assert.match(route,/PASSWORD_CONFIRMATION_MISMATCH/);
+  assert.match(account,/minLength=\{mode==='register'\?5:4\}/);
+  assert.match(account,/minLength=\{mode==='register'\|\|mode==='recover'\?6:1\}/);
+  assert.match(account,/Ulangi Password/);
+  assert.match(account,/password!==confirmPassword/);
+});

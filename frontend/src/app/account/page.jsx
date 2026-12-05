@@ -12,7 +12,7 @@ function safeAccountReturnPath(value){
 }
 export default function CustomerAccountPage(){
   const [customer,setCustomer]=useState(null),[status,setStatus]=useState('checking'),[message,setMessage]=useState('');
-  const [busy,setBusy]=useState(false),[mode,setMode]=useState('login'),[username,setUsername]=useState(''),[password,setPassword]=useState('');
+  const [busy,setBusy]=useState(false),[mode,setMode]=useState('login'),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[confirmPassword,setConfirmPassword]=useState('');
   const [recoveryInput,setRecoveryInput]=useState(''),[issuedRecoveryCode,setIssuedRecoveryCode]=useState('');
   const [nextPath,setNextPath]=useState('');
   const loadSession=useCallback(async()=>{
@@ -33,14 +33,16 @@ export default function CustomerAccountPage(){
     loadSession();
   },[loadSession]);
   const submit=async(event)=>{
-    event.preventDefault();setBusy(true);setMessage('');
+    event.preventDefault();
+    if(mode==='register'&&password!==confirmPassword){setMessage('Password dan ulangi password harus sama.');return;}
+    setBusy(true);setMessage('');
     try{
       const endpoint=mode==='register'?'register':mode==='recover'?'forgot-password':'login';
-      const payload=mode==='recover'?{username:username.trim(),recoveryCode:recoveryInput,newPassword:password}:{username:username.trim(),password};
+      const payload=mode==='recover'?{username:username.trim(),recoveryCode:recoveryInput,newPassword:password}:{username:username.trim(),password,...(mode==='register'?{confirmPassword}: {})};
       const response=await fetch(API+'/api/customer-auth/'+endpoint,{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.message||'Autentikasi gagal.');
-      setPassword('');setRecoveryInput('');setCustomer(data.user||null);setStatus('signed-in');
+      setPassword('');setConfirmPassword('');setRecoveryInput('');setCustomer(data.user||null);setStatus('signed-in');
       setIssuedRecoveryCode(data.recoveryCode||'');
       setMessage(mode==='register'?'Akun berhasil dibuat. Simpan kode pemulihan sebelum melanjutkan.':mode==='recover'?'Password berhasil diperbarui. Simpan kode pemulihan baru.':'Login berhasil.');
     }catch(error){setMessage(error.message||'Autentikasi gagal.');}
@@ -79,9 +81,10 @@ export default function CustomerAccountPage(){
       {mode!=='recover'&&<div className="customer-account-tabs"><button type="button" className={mode==='login'?'is-active':''} onClick={()=>{setMode('login');setMessage('');setIssuedRecoveryCode('');}}>Masuk</button><button type="button" className={mode==='register'?'is-active':''} onClick={()=>{setMode('register');setMessage('');setIssuedRecoveryCode('');}}>Buat Akun</button></div>}
       {mode==='recover'&&<div className="customer-account-status">Pemulihan password menggunakan kode pemulihan sekali pakai yang diberikan saat pendaftaran atau dibuat dari halaman akun.</div>}
       <form className="customer-account-form" onSubmit={submit}>
-        <label>Username<input autoComplete="username" minLength={4} maxLength={24} pattern="[A-Za-z0-9_]{4,24}" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="Masukkan username"/></label>
+        <label>Username<input autoComplete="username" minLength={mode==='register'?5:4} maxLength={24} pattern={mode==='register?'[A-Za-z0-9_]{5,24}':'[A-Za-z0-9_]{4,24}'} required value={username} onChange={e=>setUsername(e.target.value)} placeholder={mode==='register'?'Minimal 5 karakter':'Masukkan username'}/></label>
         {mode==='recover'&&<label>Kode Pemulihan<input autoComplete="off" minLength={32} maxLength={32} required value={recoveryInput} onChange={e=>setRecoveryInput(e.target.value.toUpperCase())} placeholder="Masukkan 32 karakter kode"/></label>}
-        <label>{mode==='recover'?'Password Baru':'Password'}<input autoComplete={mode==='register'||mode==='recover'?'new-password':'current-password'} type="password" minLength={mode==='register'||mode==='recover'?10:1} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'||mode==='recover'?'Minimal 10 karakter':'Masukkan password'}/></label>
+        <label>{mode==='recover'?'Password Baru':'Password'}<input autoComplete={mode==='register'||mode==='recover'?'new-password':'current-password'} type="password" minLength={mode==='register'||mode==='recover'?6:1} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'||mode==='recover'?'Minimal 6 karakter':'Masukkan password'}/></label>
+        {mode==='register'&&<label>Ulangi Password<input autoComplete="new-password" type="password" minLength={6} maxLength={128} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Ulangi password"/></label>}
         <button className="customer-account-primary" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Daftar dengan Username':mode==='recover'?'Pulihkan Password':'Masuk dengan Username'}</button>
       </form>
       {mode==='login'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>}

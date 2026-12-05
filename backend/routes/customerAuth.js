@@ -23,7 +23,8 @@ function oidcCookie(name,value,maxAge=600) {
 function clearOidcCookies(){ return OIDC_COOKIE_NAMES.map(name=>oidcCookie(name,'',0)); }
 function sessionFromRequest(req){ return readCustomerSession(req.headers.cookie); }
 function validUsername(value){ return typeof value==='string' && /^[a-zA-Z0-9_]{4,24}$/.test(value); }
-function validPassword(value){ return typeof value==='string' && value.length>=10 && value.length<=128; }
+function validRegistrationUsername(value){ return typeof value==='string' && /^[a-zA-Z0-9_]{5,24}$/.test(value); }
+function validPassword(value){ return typeof value==='string' && value.length>=6 && value.length<=128; }
 function generateRecoveryCode(){ return randomBytes(16).toString('hex').toUpperCase(); }
 function normalizeRecoveryCode(value){
   const code=typeof value==='string'?value.trim().toUpperCase():'';
@@ -106,8 +107,10 @@ async function linkTelegramCustomer(customerId,user){
 router.post('/register',ownerRateLimit,async(req,res)=>{
   const username=String(req.body?.username||'').trim();
   const password=req.body?.password;
-  if(!validUsername(username)) return res.status(400).json({error:'INVALID_USERNAME',message:'Username harus 4–24 karakter: huruf, angka, atau garis bawah.'});
-  if(!validPassword(password)) return res.status(400).json({error:'INVALID_PASSWORD',message:'Password harus 10–128 karakter.'});
+  const confirmPassword=req.body?.confirmPassword;
+  if(!validRegistrationUsername(username)) return res.status(400).json({error:'INVALID_USERNAME',message:'Username harus 5–24 karakter: huruf, angka, atau garis bawah.'});
+  if(!validPassword(password)) return res.status(400).json({error:'INVALID_PASSWORD',message:'Password harus 6–128 karakter.'});
+  if(typeof confirmPassword!=='string'||password!==confirmPassword) return res.status(400).json({error:'PASSWORD_CONFIRMATION_MISMATCH',message:'Password dan ulangi password harus sama.'});
   try{
     const passwordHash=await hashPassword(password);
     const recoveryCode=generateRecoveryCode();
