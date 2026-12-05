@@ -26,7 +26,7 @@ function validUsername(value){ return typeof value==='string' && /^[a-zA-Z0-9_]{
 function validPassword(value){ return typeof value==='string' && value.length>=10 && value.length<=128; }
 function generateRecoveryCode(){ return randomBytes(16).toString('hex').toUpperCase(); }
 function normalizeRecoveryCode(value){
-  const code=typeof value==='string'?value.toUpperCase().replace(/[\\s-]/g,''):'';
+  const code=typeof value==='string'?value.trim().toUpperCase():'';
   return /^[A-F0-9]{32}$/.test(code)?code:null;
 }
 async function hashPassword(password){
