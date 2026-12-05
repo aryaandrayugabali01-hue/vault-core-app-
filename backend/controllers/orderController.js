@@ -172,7 +172,22 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
       amount:Number(order.total_xtr)
     });
     return res.status(201).json({orderNumber:order.order_number,totalXtr:Number(order.total_xtr),invoiceUrl});
-  } catch {
+  } catch (error) {
+    const providerCode = String(error?.code || error?.name || 'INVOICE_CREATE_FAILED').slice(0,100);
+    if (paymentMode === 'DIPAYUK_QRIS') {
+      const diagnostic = {
+        orderNumber,
+        code: providerCode,
+        httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null,
+        providerStatus: error?.providerStatus || null,
+        message: String(error?.providerMessage || error?.message || 'Unknown provider error')
+          .replace(/([?&]apikey=)[^&\\s]+/gi, '$1[redacted]')
+          .slice(0,240)
+      };
+      console.error('[website-qris-invoice-create]', JSON.stringify(diagnostic));
+    } else {
+      console.error('[telegram-stars-invoice-create]', providerCode, String(error?.message || '').slice(0,200));
+    }
     const cleanup=await pool.connect();
     try {
       await cleanup.query('BEGIN');
@@ -188,10 +203,14 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
         [order.id]
       );
       await cleanup.query('COMMIT');
-    } catch { await cleanup.query('ROLLBACK'); }
+    } catch (cleanupError) {
+      console.error('[invoice-failure-cleanup]', orderNumber, String(cleanupError?.message || 'cleanup failed').slice(0,200));
+      await cleanup.query('ROLLBACK');
+    }
     finally { cleanup.release(); }
     const paymentLabel = paymentMode === 'DIPAYUK_QRIS' ? 'QRIS' : 'Telegram Stars';
-    res.status(502).json({error:'INVOICE_CREATE_FAILED',message:'Tagihan ' + paymentLabel + ' tidak dapat dibuat. Silakan coba kembali.'});
+    const suffix = paymentMode === 'DIPAYUK_QRIS' ? ' Kode: ' + providerCode + '.' : '';
+    res.status(502).json({error:'INVOICE_CREATE_FAILED',code:providerCode,message:'Tagihan ' + paymentLabel + ' tidak dapat dibuat.' + suffix + ' Silakan coba kembali.'});
   }
 }
 
