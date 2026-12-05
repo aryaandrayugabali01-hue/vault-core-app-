@@ -422,6 +422,14 @@ test('Dipayuk webhook signature verifies HMAC-SHA256 using the server API key', 
   }
 });
 
+test('Dipayuk invoice failure diagnostics use the created order reference without block-scoped identifiers', () => {
+  const controller = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
+  assert.match(controller, /orderNumber:\s*order\?\.order_number\s*\|\|\s*'UNKNOWN'/);
+  assert.match(controller, /invoice-failure-cleanup'\],\s*order\?\.order_number\s*\|\|\s*'UNKNOWN'/);
+  const catchBlock = controller.slice(controller.indexOf("} catch (error) {", controller.indexOf("return res.status(201).json({orderNumber:order.order_number,totalXtr")), controller.indexOf("export async function getMyOrders"));
+  assert.doesNotMatch(catchBlock, /\borderNumber\b\s*,/);
+});
+
 test('Dipayuk settlement rejects cross-order invoice reuse and unverifiable status amounts', () => {
   const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
   assert.match(controller, /WHERE transactions\.order_id=EXCLUDED\.order_id/);
