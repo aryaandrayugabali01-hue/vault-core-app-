@@ -5,7 +5,11 @@ const INVOICE_TTL_MS = 10 * 60 * 1000;
 
 function apiKey() {
   const key = process.env.DIPAYUK_API_KEY;
-  if (!key) throw new Error('DIPAYUK_API_KEY is not configured on the API Worker.');
+  if (!key) {
+    const error = new Error('DIPAYUK_API_KEY is not configured on the API Worker.');
+    error.code = 'DIPAYUK_API_KEY_MISSING';
+    throw error;
+  }
   return key;
 }
 
@@ -13,6 +17,13 @@ function baseUrl() {
   let value = String(process.env.DIPAYUK_API_BASE_URL || DEFAULT_BASE_URL);
   while (value.endsWith('/')) value = value.slice(0,-1);
   return value;
+}
+
+function safeProviderMessage(value) {
+  return String(value || 'Dipayuk rejected the request.')
+    .replace(/([?&]apikey=)[^&\\s]+/gi, '$1[redacted]')
+    .replace(/(authorization\\s*[:=]\\s*)[^,;\\s]+/gi, '$1[redacted]')
+    .slice(0,240);
 }
 
 async function callDipayuk(endpoint, params) {
@@ -27,9 +38,22 @@ async function callDipayuk(endpoint, params) {
     signal: AbortSignal.timeout(15000)
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || data?.error) {
-    const message = String(data?.error || data?.message || 'Dipayuk API request failed.').slice(0,240);
-    throw new Error('DIPAYUK_' + endpoint.toUpperCase() + '_FAILED: ' + message);
+  const nested = data?.data && typeof data.data === 'object' ? data.data : data;
+  const providerStatus = String(data?.status || nested?.status || '').trim().toLowerCase();
+  const providerMessage = firstValue(
+    data?.error,data?.message,nested?.error,nested?.message,
+    nested?.qris_status,nested?.status_message,nested?.description
+  );
+  const providerRejected = ['failed','failure','error','rejected'].includes(providerStatus);
+  if (!response.ok || data?.error || providerRejected) {
+    const error = new Error(safeProviderMessage(providerMessage));
+    error.code = !response.ok
+      ? 'DIPAYUK_' + endpoint.toUpperCase() + '_HTTP_' + response.status
+      : 'DIPAYUK_' + endpoint.toUpperCase() + '_REJECTED';
+    error.httpStatus = response.status;
+    error.providerStatus = providerStatus || null;
+    error.providerMessage = safeProviderMessage(providerMessage);
+    throw error;
   }
   return data;
 }
@@ -66,8 +90,8 @@ export async function createDipayukInvoice({ amount, ref, note, callbackUrl }) {
   const nested = data?.data && typeof data.data === 'object' ? data.data : data;
   const id = firstValue(nested.id,nested.invoice_id,nested.invoiceId,nested.payment_id,nested.paymentId);
   const qr = firstValue(nested.qris_image,nested.qr_image,nested.qrImage,nested.qr_url,nested.qr_code);
-  if (!id) throw new Error('DIPAYUK_CREATE_RESPONSE_MISSING_INVOICE_ID');
-  if (!qr) throw new Error('DIPAYUK_CREATE_RESPONSE_MISSING_QRIS_IMAGE');
+  if (!id) { const error = new Error('Dipayuk create response is missing an invoice ID.'); error.code = 'DIPAYUK_CREATE_RESPONSE_MISSING_INVOICE_ID'; throw error; }
+  if (!qr) { const error = new Error('Dipayuk create response is missing a QR image.'); error.code = 'DIPAYUK_CREATE_RESPONSE_MISSING_QRIS_IMAGE'; throw error; }
   const expiresRaw = firstValue(nested.expires_at,nested.expired_at,nested.expiry_at);
   const parsedExpiry = expiresRaw ? new Date(expiresRaw) : null;
   const expiresAt = parsedExpiry && Number.isFinite(parsedExpiry.getTime())
