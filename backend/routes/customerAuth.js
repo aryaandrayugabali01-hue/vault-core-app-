@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { hashPassword, verifyPassword } from '../utils/passwordHash.js';
 import { pool } from '../db/pool.js';
 import { readCustomerSession, createCustomerSession, customerCookieHeader } from '../middleware/customerSession.js';
 import { ownerRateLimit } from '../middleware/rateLimit.js';
@@ -29,24 +30,6 @@ function generateRecoveryCode(){ return randomBytes(16).toString('hex').toUpperC
 function normalizeRecoveryCode(value){
   const code=typeof value==='string'?value.trim().toUpperCase():'';
   return /^[A-F0-9]{32}$/.test(code)?code:null;
-}
-async function hashPassword(password){
-  const salt=randomBytes(16);
-  const key=await globalThis.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-  const bits=await globalThis.crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},key,512);
-  return 'pbkdf2$310000$'+salt.toString('base64url')+'$'+Buffer.from(bits).toString('base64url');
-}
-async function verifyPassword(password,encoded){
-  try{
-    const [kind,iterations,saltText,hashText]=String(encoded||'').split('$');
-    if(kind!=='pbkdf2'||iterations!=='310000')return false;
-    const salt=Buffer.from(saltText,'base64url'),expected=Buffer.from(hashText,'base64url');
-    if(salt.length!==16||expected.length!==64)return false;
-    const key=await globalThis.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-    const bits=await globalThis.crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},key,512);
-    const actual=Buffer.from(bits);
-    return timingSafeEqual(actual,expected);
-  }catch{return false;}
 }
 function publicCustomer(row){
   return {id:String(row.id),telegramLinked:Boolean(row.telegram_user_id),telegramUserId:row.telegram_user_id?String(row.telegram_user_id):null,
