@@ -24,7 +24,7 @@ import { validateMarketplaceCategory, normalizeImageGallery } from '../backend/s
 import { normalizeCartItems } from '../backend/services/cartService.js';
 import { releaseExpiredPendingOrders } from '../backend/services/reservationService.js';
 import { sanitizeCustomerProductAttributes, sanitizeCustomerProductCopy, toPublicCatalogProduct, toLegacyCatalogResponse } from '../backend/services/publicCatalogService.js';
-import { normalizeDipayukQrImage, verifyDipayukSignature, sanitizeDipayukWebhook } from '../backend/services/dipayukService.js';
+import { normalizeDipayukQrImage, createDipayukInvoice, verifyDipayukSignature, sanitizeDipayukWebhook } from '../backend/services/dipayukService.js';
 
 test('Owner authorization uses Neon owner_accounts as its sole source of truth', () => {
   const ownerAuth = readFileSync(new URL('../backend/middleware/adminAuth.js', import.meta.url), 'utf8');
@@ -338,6 +338,73 @@ test('Dipayuk QR image parser accepts QR image URL and base64 payload only', () 
   const pngPayload = Buffer.alloc(128,0x42).toString('base64');
   assert.equal(normalizeDipayukQrImage(pngPayload),'data:image/png;base64,' + pngPayload);
   assert.throws(() => normalizeDipayukQrImage('javascript:alert(1)'));
+});
+
+test('Dipayuk invoice request forwards the required IDR, callback and QRIS parameters and parses its QR image', async () => {
+  const previousKey = process.env.DIPAYUK_API_KEY;
+  const previousBase = process.env.DIPAYUK_API_BASE_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.DIPAYUK_API_KEY = 'dipayuk-test-secret';
+  process.env.DIPAYUK_API_BASE_URL = 'https://provider.example/api';
+  let requestedUrl;
+  globalThis.fetch = async (url, options) => {
+    requestedUrl = new URL(url);
+    assert.equal(options.method, 'GET');
+    return new Response(JSON.stringify({
+      status:'success',
+      data:{id:'dp-test-1',ref:'VC-TEST-1',amount:150000,status:'pending',qris_image:'https://cdn.example.test/dp-test-1.png'}
+    }),{status:200,headers:{'content-type':'application/json'}});
+  };
+  try {
+    const invoice = await createDipayukInvoice({
+      amount:150000,ref:'VC-TEST-1',note:'VAULT CORE VC-TEST-1',
+      callbackUrl:'https://api.vaultcore.biz.id/api/payments/dipayuk/webhook'
+    });
+    assert.equal(requestedUrl.pathname,'/api/create');
+    assert.equal(requestedUrl.searchParams.get('apikey'),'dipayuk-test-secret');
+    assert.equal(requestedUrl.searchParams.get('amount'),'150000');
+    assert.equal(requestedUrl.searchParams.get('ref'),'VC-TEST-1');
+    assert.equal(requestedUrl.searchParams.get('fee_by'),'merchant');
+    assert.equal(requestedUrl.searchParams.get('callback_url'),'https://api.vaultcore.biz.id/api/payments/dipayuk/webhook');
+    assert.equal(requestedUrl.searchParams.get('qr_type'),'qris');
+    assert.equal(invoice.id,'dp-test-1');
+    assert.equal(invoice.qrImage,'https://cdn.example.test/dp-test-1.png');
+  } finally {
+    globalThis.fetch = previousFetch;
+    if(previousKey===undefined) delete process.env.DIPAYUK_API_KEY;
+    else process.env.DIPAYUK_API_KEY=previousKey;
+    if(previousBase===undefined) delete process.env.DIPAYUK_API_BASE_URL;
+    else process.env.DIPAYUK_API_BASE_URL=previousBase;
+  }
+});
+
+test('Dipayuk create surfaces provider-declared failures returned with HTTP 200', async () => {
+  const previousKey = process.env.DIPAYUK_API_KEY;
+  const previousBase = process.env.DIPAYUK_API_BASE_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.DIPAYUK_API_KEY = 'dipayuk-test-secret';
+  process.env.DIPAYUK_API_BASE_URL = 'https://provider.example/api';
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    status:'failed',data:{qris_status:'invalid APIKEY'}
+  }),{status:200,headers:{'content-type':'application/json'}});
+  try {
+    await assert.rejects(
+      createDipayukInvoice({amount:150000,ref:'VC-TEST-2',note:'test',callbackUrl:'https://api.vaultcore.biz.id/api/payments/dipayuk/webhook'}),
+      error => {
+        assert.equal(error.code,'DIPAYUK_CREATE_REJECTED');
+        assert.equal(error.httpStatus,200);
+        assert.equal(error.providerStatus,'failed');
+        assert.equal(error.providerMessage,'invalid APIKEY');
+        return true;
+      }
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+    if(previousKey===undefined) delete process.env.DIPAYUK_API_KEY;
+    else process.env.DIPAYUK_API_KEY=previousKey;
+    if(previousBase===undefined) delete process.env.DIPAYUK_API_BASE_URL;
+    else process.env.DIPAYUK_API_BASE_URL=previousBase;
+  }
 });
 
 test('Dipayuk webhook signature verifies HMAC-SHA256 using the server API key', () => {
