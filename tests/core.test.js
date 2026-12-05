@@ -1390,7 +1390,7 @@ test('Mini App and website share catalog data but keep separate XTR and IDR paym
   assert.ok(mini.includes("api('/api/orders'"));
   assert.ok(react.includes("fetch(API + '/api/website/orders'"));
   assert.ok(mini.includes("api('/api/orders/mine')"));
-  assert.ok(react.includes("'/api/orders/mine'"));
+  assert.ok(react.includes("'/api/website/orders/mine'"));
   assert.match(mini,/const body = \{items:\[\{productId:Number\(product\.id\),quantity:1,customerInput\}\]\};/);
   assert.ok(react.includes("items:cart.map(({productId,quantity,customerInput})=>({productId,quantity,customerInput:customerInput||{}}))"));
   assert.ok(mini.includes('tg.openInvoice'));
