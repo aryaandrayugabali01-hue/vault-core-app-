@@ -1,7 +1,9 @@
 import { pbkdf2, randomBytes, timingSafeEqual } from 'node:crypto';
 
-export const PASSWORD_HASH_ITERATIONS = 310000;
-const SUPPORTED_ITERATIONS = new Set([100000, PASSWORD_HASH_ITERATIONS]);
+// Legacy-only codec: Cloudflare Workers caps PBKDF2 at 100,000 iterations.
+// New customer password and recovery-code hashes use PostgreSQL pgcrypto bcrypt.
+export const PASSWORD_HASH_ITERATIONS = 100000;
+const SUPPORTED_ITERATIONS = new Set([PASSWORD_HASH_ITERATIONS]);
 const KEY_LENGTH_BYTES = 64;
 const DIGEST = 'sha256';
 

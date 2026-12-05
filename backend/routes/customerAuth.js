@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { hashPassword, verifyPassword } from '../utils/passwordHash.js';
+import { hashCustomerSecret, verifyCustomerSecret, createCustomerPasswordService } from '../utils/customerPassword.js';
 import { pool } from '../db/pool.js';
 import { readCustomerSession, createCustomerSession, customerCookieHeader } from '../middleware/customerSession.js';
 import { ownerRateLimit } from '../middleware/rateLimit.js';
@@ -95,9 +95,9 @@ router.post('/register',ownerRateLimit,async(req,res)=>{
   if(!validPassword(password)) return res.status(400).json({error:'INVALID_PASSWORD',message:'Password harus 6–128 karakter.'});
   if(typeof confirmPassword!=='string'||password!==confirmPassword) return res.status(400).json({error:'PASSWORD_CONFIRMATION_MISMATCH',message:'Password dan ulangi password harus sama.'});
   try{
-    const passwordHash=await hashPassword(password);
+    const passwordHash=await hashCustomerSecret(password);
     const recoveryCode=generateRecoveryCode();
-    const recoveryHash=await hashPassword(recoveryCode);
+    const recoveryHash=await hashCustomerSecret(recoveryCode);
     const {rows}=await pool.query(
       `INSERT INTO customers(login_username,password_hash,password_recovery_hash,first_name)
        VALUES($1,$2,$3,$1) RETURNING id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name`,
@@ -120,7 +120,7 @@ router.post('/login',ownerRateLimit,async(req,res)=>{
     const {rows}=await pool.query(
       'SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name FROM customers WHERE LOWER(login_username)=LOWER($1) LIMIT 1',[username]);
     const row=rows[0];
-    if(!row||!await verifyPassword(password,row.password_hash))
+    if(!row||!await verifyCustomerSecret(password,row.password_hash))
       return res.status(401).json({error:'LOGIN_FAILED',message:'Username atau password salah.'});
     await issueSession(res,row);
     return res.json({authenticated:true,user:publicCustomer(row)});
@@ -144,13 +144,14 @@ router.post('/forgot-password',ownerRateLimit,async(req,res)=>{
       'SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name FROM customers WHERE LOWER(login_username)=LOWER($1) FOR UPDATE',
       [username]);
     const row=rows[0];
-    if(!row?.password_recovery_hash||!await verifyPassword(recoveryCode,row.password_recovery_hash)){
+    const passwordService=createCustomerPasswordService((...args)=>client.query(...args));
+    if(!row?.password_recovery_hash||!await passwordService.verify(recoveryCode,row.password_recovery_hash)){
       await client.query('ROLLBACK');
       return res.status(401).json({error:'RECOVERY_FAILED',message:'Username atau kode pemulihan tidak cocok.'});
     }
-    const passwordHash=await hashPassword(newPassword);
+    const passwordHash=await passwordService.hash(newPassword);
     const nextRecoveryCode=generateRecoveryCode();
-    const nextRecoveryHash=await hashPassword(nextRecoveryCode);
+    const nextRecoveryHash=await passwordService.hash(nextRecoveryCode);
     const {rows:updated}=await client.query(
       'UPDATE customers SET password_hash=$2,password_recovery_hash=$3,auth_updated_at=NOW() WHERE id=$1 RETURNING id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name',
       [row.id,passwordHash,nextRecoveryHash]);
@@ -174,7 +175,7 @@ router.post('/recovery-code',ownerRateLimit,async(req,res)=>{
     if(!row?.login_username||!row.password_hash)
       return res.status(409).json({error:'PASSWORD_ACCOUNT_REQUIRED',message:'Akun ini belum menggunakan username dan password.'});
     const recoveryCode=generateRecoveryCode();
-    const recoveryHash=await hashPassword(recoveryCode);
+    const recoveryHash=await hashCustomerSecret(recoveryCode);
     const updated=await pool.query(
       'UPDATE customers SET password_recovery_hash=$2,auth_updated_at=NOW() WHERE id=$1',
       [row.id,recoveryHash]);

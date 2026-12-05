@@ -1909,10 +1909,12 @@ test('Customer accounts support password auth and optional Telegram linking with
   const app=readFileSync(new URL('../backend/app.js',import.meta.url),'utf8');
   assert.match(customerRoute,/router\.post\('\/register'/);
   assert.match(customerRoute,/router\.post\('\/login'/);
-  const passwordHash=readFileSync(new URL('../backend/utils/passwordHash.js',import.meta.url),'utf8');
-  assert.ok(customerRoute.includes("import { hashPassword, verifyPassword } from '../utils/passwordHash.js'"));
-  assert.match(passwordHash,/PASSWORD_HASH_ITERATIONS = 310000/);
-  assert.ok(passwordHash.includes('pbkdf2(password, salt, iterations, KEY_LENGTH_BYTES, DIGEST'));
+  const passwordHash=readFileSync(new URL('../backend/utils/customerPassword.js',import.meta.url),'utf8');
+  const bcryptMigration=readFileSync(new URL('../database/migrations/035_customer_password_hash_bcrypt.sql',import.meta.url),'utf8');
+  assert.ok(customerRoute.includes("import { hashCustomerSecret, verifyCustomerSecret, createCustomerPasswordService } from '../utils/customerPassword.js'"));
+  assert.match(passwordHash,/gen_salt\('bf',\s*\$2::integer\)/);
+  assert.match(passwordHash,/digest\('VAULT_CORE_PASSWORD_V1:/);
+  assert.match(bcryptMigration,/CREATE EXTENSION IF NOT EXISTS pgcrypto/i);
   assert.match(customerRoute,/router\.get\('\/oidc\/start'/);
   assert.match(customerRoute,/linkingId/);
   assert.match(customerRoute,/async function linkTelegramCustomer/);
@@ -1944,7 +1946,7 @@ test('password recovery uses one-time hashed recovery codes', () => {
   assert.match(route,/router\.post\('\/recovery-code'/);
   assert.match(route,/password_recovery_hash/);
   assert.match(route,/generateRecoveryCode/);
-  assert.match(route,/verifyPassword\(recoveryCode,row\.password_recovery_hash\)/);
+  assert.match(route,/passwordService\.verify\(recoveryCode,row\.password_recovery_hash\)/);
   assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
   assert.match(account,/Lupa password\?/);
   assert.match(account,/Kode Pemulihan/);
@@ -1974,12 +1976,31 @@ test('customer registration requires username length 5, password length 6 and ma
   assert.match(account,/password!==confirmPassword/);
 });
 
-test('customer password hashing uses Worker-compatible Node crypto PBKDF2 and verifies the 310000-iteration hash', async () => {
+test('customer password hashing uses PostgreSQL pgcrypto bcrypt and verifies legacy 100000-iteration hashes', async () => {
+  const { createCustomerPasswordService } = await import('../backend/utils/customerPassword.js');
   const { hashPassword, verifyPassword, PASSWORD_HASH_ITERATIONS } = await import('../backend/utils/passwordHash.js');
-  assert.equal(PASSWORD_HASH_ITERATIONS, 310000);
-  const encoded = await hashPassword('VaultCore-Test-Password-2026');
-  assert.match(encoded, /^pbkdf2\$310000\$/);
-  assert.equal(await verifyPassword('VaultCore-Test-Password-2026', encoded), true);
-  assert.equal(await verifyPassword('Different-Password-2026', encoded), false);
-  assert.equal(await verifyPassword('VaultCore-Test-Password-2026', 'pbkdf2$999999$invalid$invalid'), false);
+  const expectedPassword = 'VaultCore-Test-Password-2026';
+  const encoded = '$2a$12$' + '.'.repeat(53);
+  const calls = [];
+  const service = createCustomerPasswordService(async (sql, values) => {
+    calls.push({ sql, values });
+    if (sql.includes('gen_salt')) return { rows: [{ encoded }] };
+    if (sql.includes('AS valid')) return { rows: [{ valid: values[0] === expectedPassword }] };
+    throw new Error('Unexpected password hash query');
+  });
+
+  assert.equal(await service.hash(expectedPassword), encoded);
+  assert.equal(await service.verify(expectedPassword, encoded), true);
+  assert.equal(await service.verify('Different-Password-2026', encoded), false);
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].values[0], expectedPassword);
+  assert.equal(calls[0].values[1], 12);
+  assert.match(calls[0].sql,/crypt/);
+  assert.match(calls[0].sql,/digest/);
+
+  assert.equal(PASSWORD_HASH_ITERATIONS, 100000);
+  const legacyEncoded = await hashPassword('VaultCore-Legacy-Password-2026');
+  assert.equal(await verifyPassword('VaultCore-Legacy-Password-2026', legacyEncoded), true);
+  assert.equal(await verifyPassword('Wrong-Legacy-Password', legacyEncoded), false);
+  assert.equal(await verifyPassword('VaultCore-Test-Password-2026', 'pbkdf2$310000$invalid$invalid'), false);
 });
