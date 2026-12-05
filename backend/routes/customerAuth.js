@@ -63,6 +63,40 @@ async function syncTelegramCustomer(user){
   return rows[0];
 }
 
+async function linkTelegramCustomer(customerId,user){
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    const {rows}=await client.query(
+      'SELECT id,telegram_user_id,login_username,password_hash FROM customers WHERE id=$1 OR telegram_user_id=$2 ORDER BY id FOR UPDATE',
+      [String(customerId),String(user.id)]);
+    const target=rows.find(row=>String(row.id)===String(customerId));
+    if(!target) throw new Error('CUSTOMER_ACCOUNT_NOT_FOUND');
+    if(target.telegram_user_id&&String(target.telegram_user_id)!==String(user.id))
+      throw new Error('CUSTOMER_ACCOUNT_ALREADY_LINKED');
+    const duplicate=rows.find(row=>String(row.id)!==String(customerId)&&String(row.telegram_user_id||'')===String(user.id));
+    if(duplicate){
+      if(duplicate.login_username||duplicate.password_hash)
+        throw new Error('TELEGRAM_ACCOUNT_ALREADY_LINKED');
+      await client.query('UPDATE orders SET customer_id=$2 WHERE customer_id=$1',[duplicate.id,target.id]);
+      await client.query('UPDATE order_warranty_claims SET customer_id=$2 WHERE customer_id=$1',[duplicate.id,target.id]);
+      await client.query('UPDATE vault_core_secret_payloads SET customer_id=$2 WHERE customer_id=$1',[duplicate.id,target.id]);
+      await client.query('DELETE FROM customers WHERE id=$1',[duplicate.id]);
+    }
+    const {rows:linkedRows}=await client.query(
+      'UPDATE customers SET telegram_user_id=$1,username=$2,first_name=$3,auth_updated_at=NOW() WHERE id=$4 AND (telegram_user_id IS NULL OR telegram_user_id=$1) RETURNING id,telegram_user_id,username,login_username,first_name',
+      [String(user.id),user.username??null,user.first_name??'',String(customerId)]);
+    if(!linkedRows[0]) throw new Error('TELEGRAM_ACCOUNT_ALREADY_LINKED');
+    await client.query('COMMIT');
+    return linkedRows[0];
+  }catch(error){
+    await client.query('ROLLBACK');
+    throw error;
+  }finally{
+    client.release();
+  }
+}
+
 router.post('/register',ownerRateLimit,async(req,res)=>{
   const username=String(req.body?.username||'').trim();
   const password=req.body?.password;
@@ -177,13 +211,7 @@ router.get('/oidc/callback',ownerRateLimit,async(req,res)=>{
     const linkingId=decodeURIComponent(cookies.vault_customer_oidc_link||'');
     let row;
     if(linkingId){
-      const result=await pool.query(
-        `UPDATE customers SET telegram_user_id=$1,username=$2,first_name=$3,auth_updated_at=NOW()
-         WHERE id=$4 AND (telegram_user_id IS NULL OR telegram_user_id=$1)
-         RETURNING id,telegram_user_id,username,login_username,first_name`,
-        [String(user.id),user.username??null,user.first_name??'',linkingId]);
-      if(!result.rows[0]) return fail(new Error('TELEGRAM_ACCOUNT_ALREADY_LINKED'));
-      row=result.rows[0];
+      row=await linkTelegramCustomer(linkingId,user);
     }else row=await syncTelegramCustomer(user);
     await issueSession(res,row);
     res.append('Set-Cookie',clearOidcCookies());

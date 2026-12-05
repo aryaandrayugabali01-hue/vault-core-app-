@@ -34,9 +34,17 @@ app.get('/health', async (_req, res) => {
 });
 app.get('/api/session', apiRateLimit, requireTelegramUser, async (req, res) => {
   try {
-    const userId = String(req.telegramUser.id);
-    const isOwner = await isOwnerTelegramUser(userId);
-    return res.json({ userId, username: req.telegramUser.username ?? null, firstName: req.telegramUser.first_name ?? '', isOwner, authMethod: req.customerAuthMethod ?? 'telegram-mini-app' });
+    const telegramUser = req.telegramUser;
+    const userId = telegramUser?.id ? String(telegramUser.id) : null;
+    const isOwner = userId ? await isOwnerTelegramUser(userId) : false;
+    return res.json({
+      userId,
+      customerId: req.customer?.id ? String(req.customer.id) : null,
+      username: telegramUser?.username ?? req.customer?.login_username ?? req.customer?.username ?? null,
+      firstName: telegramUser?.first_name ?? req.customer?.first_name ?? '',
+      isOwner,
+      authMethod: req.customerAuthMethod ?? 'telegram-mini-app'
+    });
   } catch (error) {
     console.error('[session-check]', error.message);
     return res.status(503).json({ error: 'SESSION_CHECK_UNAVAILABLE' });
