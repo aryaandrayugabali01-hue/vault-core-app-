@@ -588,7 +588,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             <div><button type="button" onClick={()=>setQuantity(item.productId,item.quantity-1)}>−</button><b>{item.quantity}</b><button type="button" onClick={()=>setQuantity(item.productId,item.quantity+1)}>+</button></div>
           </div>)}
           <div className="vc4-total"><span>Total</span><strong>{fmtIdr(totalIdr)}</strong></div>
-          <button className="vc4-primary" type="button" disabled={!cart.length||buying} onClick={checkout}>{buying?'Menyiapkan QRIS…':'Buat QRIS Dinamis'}</button>
+          <button className="vc4-primary" type="button" disabled={!cart.length||buying} onClick={checkout}>{buying?'Menyiapkan QRIS…':'BAYAR'}</button>
         </section>
       </div>}
 
