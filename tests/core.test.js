@@ -182,7 +182,7 @@ test('Customer web OIDC and Mini App authentication resolve into the same custom
   assert.match(customerRoute, /Path=\/api\/customer-auth/);
   assert.match(customerRoute, /Domain=\.vaultcore\.biz\.id/);
   assert.match(customerRoute, /target\.searchParams\.set\('next',\s*safePath\)/);
-  assert.match(customerRoute, /new URL\(returnPath, FRONTEND_ACCOUNT_URL\)/);
+  assert.match(customerRoute, /new URL\(returnPath,\s*FRONTEND_ACCOUNT_URL\)/);
   assert.match(sessionMiddleware, /vault_customer_session/);
   assert.match(telegramMiddleware, /readCustomerSession/);
   assert.match(telegramMiddleware, /validateTelegramInitData/);
@@ -1908,10 +1908,10 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(customerRoute,/router\.get\('\/oidc\/start'/);
   assert.match(customerRoute,/linkingId/);
   assert.match(customerRoute,/async function linkTelegramCustomer/);
-  assert.match(customerRoute,/UPDATE orders SET customer_id=\\$2 WHERE customer_id=\\$1/);
-  assert.match(customerRoute,/UPDATE order_warranty_claims SET customer_id=\\$2 WHERE customer_id=\\$1/);
-  assert.match(customerRoute,/UPDATE vault_core_secret_payloads SET customer_id=\\$2 WHERE customer_id=\\$1/);
-  assert.match(customerRoute,/DELETE FROM customers WHERE id=\\$1/);
+  assert.ok(customerRoute.includes('UPDATE orders SET customer_id=$2 WHERE customer_id=$1'));
+  assert.ok(customerRoute.includes('UPDATE order_warranty_claims SET customer_id=$2 WHERE customer_id=$1'));
+  assert.ok(customerRoute.includes('UPDATE vault_core_secret_payloads SET customer_id=$2 WHERE customer_id=$1'));
+  assert.ok(customerRoute.includes('DELETE FROM customers WHERE id=$1'));
   assert.match(migration,/ALTER COLUMN telegram_user_id DROP NOT NULL/);
   assert.match(migration,/customers_login_username_unique/);
   assert.match(session,/customerId/);
