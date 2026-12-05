@@ -601,6 +601,8 @@ test('website QRIS checkout uses the customer cookie while Mini App Stars remain
   assert.match(session, /WHERE id=\$1 LIMIT 1/);
   assert.match(page, /fetch\(API \+ '\/api\/website\/orders\/mine'/);
   assert.match(page, /Masuk ke akun VAULT CORE/);
+  assert.match(page, /setCartError\(message\)/);
+  assert.match(page, /className="vc4-error" role="alert"/);
   assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\)/);
   assert.match(orders, /paymentMode\s*=\s*'TELEGRAM_STARS'/);
   assert.match(orders, /sendStarsInvoice/);
