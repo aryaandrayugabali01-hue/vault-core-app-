@@ -22,7 +22,7 @@ function baseUrl() {
 function safeProviderMessage(value) {
   return String(value || 'Dipayuk rejected the request.')
     .replace(/([?&]apikey=)[^&\s]+/gi, '$1[redacted]')
-    .replace(/(authorization\s*[:=]\\s*)[^,;\\s]+/gi, '$1[redacted]')
+    .replace(/authorization[^,; ]*/gi, 'authorization [redacted]')
     .slice(0,240);
 }
 
