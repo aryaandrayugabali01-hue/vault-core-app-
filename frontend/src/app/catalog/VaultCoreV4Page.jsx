@@ -618,6 +618,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             {item.category==='Jasa Joki'&&!item.customerInputs&&<small className="vc4-joki-input-note">Data pesanan Joki ditampilkan setelah dilengkapi.</small>}
             </div>)}
             <footer>{order.payment_provider==='DIPAYUK_QRIS'?fmtIdr(order.total_idr):fmt(order.total_xtr)+' XTR'} · {new Date(order.created_at).toLocaleString('id-ID')}</footer>
+            {order.payment_provider==='DIPAYUK_QRIS'&&order.status==='FULFILLING'&&<small className="vc4-joki-input-note">Pembayaran QRIS sudah terverifikasi. Proses penyerahan dipantau melalui akun website ini. Telegram tidak diperlukan.</small>}
             {order.payment_provider==='DIPAYUK_QRIS'&&order.status==='PENDING_PAYMENT'&&<button className="vc4-resume-qris" type="button" onClick={()=>resumeQrisPayment(order.order_number)}>Lanjutkan pembayaran QRIS</button>}
           </article>)}
         </section>
