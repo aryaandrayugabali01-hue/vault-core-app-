@@ -1892,3 +1892,29 @@ test('Telegram Mini App loads the Golden Dark theme and accessible animated hero
   assert.ok(sw.includes("vault-core-miniapp-v19"));
   assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore.jpg'"));
 });
+
+
+test('Customer accounts support password auth and optional Telegram linking without changing Mini App identity', () => {
+  const customerRoute=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
+  const migration=readFileSync(new URL('../database/migrations/033_customer_password_and_optional_telegram.sql',import.meta.url),'utf8');
+  const session=readFileSync(new URL('../backend/middleware/customerSession.js',import.meta.url),'utf8');
+  const telegramAuth=readFileSync(new URL('../backend/middleware/telegramAuth.js',import.meta.url),'utf8');
+  const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
+  const websiteOrders=readFileSync(new URL('../backend/routes/websiteOrders.js',import.meta.url),'utf8');
+  assert.match(customerRoute,/router\.post\('\/register'/);
+  assert.match(customerRoute,/router\.post\('\/login'/);
+  assert.match(customerRoute,/PBKDF2/);
+  assert.match(customerRoute,/router\.get\('\/oidc\/start'/);
+  assert.match(customerRoute,/linkingId/);
+  assert.match(migration,/ALTER COLUMN telegram_user_id DROP NOT NULL/);
+  assert.match(migration,/customers_login_username_unique/);
+  assert.match(session,/customerId/);
+  assert.match(telegramAuth,/validateTelegramInitData/);
+  assert.match(telegramAuth,/WHERE id=\$1 LIMIT 1/);
+  assert.match(account,/Buat Akun/);
+  assert.match(account,/Masuk \/ Daftar dengan Telegram/);
+  assert.match(account,/Tautkan Akun Telegram/);
+  assert.match(websiteOrders,/TELEGRAM_LINK_REQUIRED/);
+  const miniApp=readFileSync(new URL('../frontend/public/miniapp/app.js',import.meta.url),'utf8');
+  assert.match(miniApp,/validate|initData|x-telegram-init-data/);
+});
