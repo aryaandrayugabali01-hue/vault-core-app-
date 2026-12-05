@@ -1910,9 +1910,9 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(customerRoute,/router\.post\('\/register'/);
   assert.match(customerRoute,/router\.post\('\/login'/);
   const passwordHash=readFileSync(new URL('../backend/utils/passwordHash.js',import.meta.url),'utf8');
-  assert.match(customerRoute,/import \\{ hashPassword, verifyPassword \\} from '\.\.\/utils\/passwordHash\.js'/);
+  assert.ok(customerRoute.includes("import { hashPassword, verifyPassword } from '../utils/passwordHash.js'"));
   assert.match(passwordHash,/PASSWORD_HASH_ITERATIONS = 310000/);
-  assert.match(passwordHash,/pbkdf2\\(password, salt, iterations, KEY_LENGTH_BYTES, DIGEST/);
+  assert.ok(passwordHash.includes('pbkdf2(password, salt, iterations, KEY_LENGTH_BYTES, DIGEST'));
   assert.match(customerRoute,/router\.get\('\/oidc\/start'/);
   assert.match(customerRoute,/linkingId/);
   assert.match(customerRoute,/async function linkTelegramCustomer/);
