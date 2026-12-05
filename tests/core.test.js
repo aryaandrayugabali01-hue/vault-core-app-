@@ -1924,7 +1924,7 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(account,/Buat Akun/);
   assert.match(account,/Masuk \/ Daftar dengan Telegram/);
   assert.match(account,/Tautkan Akun Telegram/);
-  assert.match(websiteOrders,/TELEGRAM_LINK_REQUIRED/);
+  assert.doesNotMatch(websiteOrders,/TELEGRAM_LINK_REQUIRED|TELEGRAM_BOT_START_REQUIRED/);
   const miniApp=readFileSync(new URL('../frontend/public/miniapp/app.js',import.meta.url),'utf8');
   assert.match(miniApp,/validate|initData|x-telegram-init-data/);
 });
