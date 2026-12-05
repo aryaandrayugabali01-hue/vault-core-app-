@@ -176,7 +176,7 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
     const providerCode = String(error?.code || error?.name || 'INVOICE_CREATE_FAILED').slice(0,100);
     if (paymentMode === 'DIPAYUK_QRIS') {
       const diagnostic = {
-        orderNumber,
+        orderNumber: order?.order_number || 'UNKNOWN',
         code: providerCode,
         httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null,
         providerStatus: error?.providerStatus || null,
@@ -204,7 +204,7 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
       );
       await cleanup.query('COMMIT');
     } catch (cleanupError) {
-      console.error('[invoice-failure-cleanup]', orderNumber, String(cleanupError?.message || 'cleanup failed').slice(0,200));
+      console.error('[invoice-failure-cleanup]', order?.order_number || 'UNKNOWN', String(cleanupError?.message || 'cleanup failed').slice(0,200));
       await cleanup.query('ROLLBACK');
     }
     finally { cleanup.release(); }
