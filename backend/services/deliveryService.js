@@ -15,7 +15,7 @@ export function canReconcileDelivery(orderStatus) {
 
 export async function deliverPaidOrder(orderNumber) {
   const { rows: orderRows } = await pool.query(
-    `SELECT o.id, o.order_number, c.telegram_user_id
+    `SELECT o.id, o.order_number, o.payment_provider, c.telegram_user_id
      FROM orders o JOIN customers c ON c.id = o.customer_id
      WHERE o.order_number = $1 AND o.status IN ('PAID','FULFILLING')`,
     [orderNumber]
@@ -128,6 +128,17 @@ export async function deliverPaidOrder(orderNumber) {
       [item.delivery_id, order.id]
     );
     if (!claim.rowCount) continue;
+
+    if (order.payment_provider === 'DIPAYUK_QRIS') {
+      await pool.query(
+        `UPDATE deliveries SET status='REVIEW_REQUIRED',
+           last_error='WEBSITE_CUSTOMER_FULFILLMENT_REQUIRED: QRIS order is visible in the signed-in website account; Owner must complete the listed handover and reconcile delivery.'
+         WHERE id=$1 AND status='READY'`,
+        [item.delivery_id]
+      );
+      reviewRequired++;
+      continue;
+    }
 
     if (isOwnerManualFulfillmentSource(item.source_reference) || item.fulfillment_type === 'GAME_ACCOUNT_TRANSFER') {
       try {

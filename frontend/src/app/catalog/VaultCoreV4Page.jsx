@@ -147,7 +147,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       cache:'no-store'
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.message || 'Masuk dengan Telegram untuk melihat riwayat transaksi.');
+    if (!response.ok) throw new Error(data.message || 'Masuk ke akun VAULT CORE untuk melihat riwayat transaksi.');
     setOrders(data.orders || []);
     return data.orders || [];
   },[]);
@@ -344,7 +344,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     let activeCustomer = customer;
     if (!activeCustomer) activeCustomer = await loadCustomer().catch(() => null);
     if (!activeCustomer) {
-      setNotice('Masuk dengan Telegram terlebih dahulu untuk menyimpan pesanan atas nama Anda.');
+      setNotice('Masuk ke akun VAULT CORE untuk menyimpan pesanan atas nama Anda.');
       window.location.assign(customerLoginHref());
       return;
     }

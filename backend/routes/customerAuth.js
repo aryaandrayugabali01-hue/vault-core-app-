@@ -24,6 +24,11 @@ function clearOidcCookies(){ return OIDC_COOKIE_NAMES.map(name=>oidcCookie(name,
 function sessionFromRequest(req){ return readCustomerSession(req.headers.cookie); }
 function validUsername(value){ return typeof value==='string' && /^[a-zA-Z0-9_]{4,24}$/.test(value); }
 function validPassword(value){ return typeof value==='string' && value.length>=10 && value.length<=128; }
+function generateRecoveryCode(){ return randomBytes(16).toString('hex').toUpperCase(); }
+function normalizeRecoveryCode(value){
+  const code=typeof value==='string'?value.toUpperCase().replace(/[\\s-]/g,''):'';
+  return /^[A-F0-9]{32}$/.test(code)?code:null;
+}
 async function hashPassword(password){
   const salt=randomBytes(16);
   const key=await globalThis.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
@@ -44,7 +49,8 @@ async function verifyPassword(password,encoded){
 }
 function publicCustomer(row){
   return {id:String(row.id),telegramLinked:Boolean(row.telegram_user_id),telegramUserId:row.telegram_user_id?String(row.telegram_user_id):null,
-    username:row.login_username||row.username||null,first_name:row.first_name||''};
+    username:row.login_username||row.username||null,first_name:row.first_name||'',
+    hasPassword:Boolean(row.password_hash),hasRecoveryCode:Boolean(row.password_recovery_hash)};
 }
 async function issueSession(res,row){
   const token=createCustomerSession({id:row.telegram_user_id?String(row.telegram_user_id):String(row.id),
@@ -104,12 +110,14 @@ router.post('/register',ownerRateLimit,async(req,res)=>{
   if(!validPassword(password)) return res.status(400).json({error:'INVALID_PASSWORD',message:'Password harus 10–128 karakter.'});
   try{
     const passwordHash=await hashPassword(password);
+    const recoveryCode=generateRecoveryCode();
+    const recoveryHash=await hashPassword(recoveryCode);
     const {rows}=await pool.query(
-      `INSERT INTO customers(login_username,password_hash,first_name)
-       VALUES($1,$2,$1) RETURNING id,telegram_user_id,username,login_username,first_name`,
-      [username,passwordHash]);
+      `INSERT INTO customers(login_username,password_hash,password_recovery_hash,first_name)
+       VALUES($1,$2,$3,$1) RETURNING id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name`,
+      [username,passwordHash,recoveryHash]);
     await issueSession(res,rows[0]);
-    return res.status(201).json({authenticated:true,user:publicCustomer(rows[0])});
+    return res.status(201).json({authenticated:true,user:publicCustomer(rows[0]),recoveryCode});
   }catch(error){
     if(error.code==='23505') return res.status(409).json({error:'USERNAME_TAKEN',message:'Username sudah digunakan.'});
     console.error('[customer-register]',error.message);
@@ -124,7 +132,7 @@ router.post('/login',ownerRateLimit,async(req,res)=>{
     return res.status(400).json({error:'INVALID_CREDENTIALS',message:'Username atau password tidak valid.'});
   try{
     const {rows}=await pool.query(
-      'SELECT id,telegram_user_id,username,login_username,password_hash,first_name FROM customers WHERE LOWER(login_username)=LOWER($1) LIMIT 1',[username]);
+      'SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name FROM customers WHERE LOWER(login_username)=LOWER($1) LIMIT 1',[username]);
     const row=rows[0];
     if(!row||!await verifyPassword(password,row.password_hash))
       return res.status(401).json({error:'LOGIN_FAILED',message:'Username atau password salah.'});
@@ -133,6 +141,62 @@ router.post('/login',ownerRateLimit,async(req,res)=>{
   }catch(error){
     console.error('[customer-login]',error.message);
     return res.status(503).json({error:'LOGIN_UNAVAILABLE',message:'Login belum dapat diproses.'});
+  }
+});
+
+
+router.post('/forgot-password',ownerRateLimit,async(req,res)=>{
+  const username=String(req.body?.username||'').trim();
+  const recoveryCode=normalizeRecoveryCode(req.body?.recoveryCode);
+  const newPassword=req.body?.newPassword;
+  if(!validUsername(username)||!recoveryCode||!validPassword(newPassword))
+    return res.status(400).json({error:'INVALID_RECOVERY_INPUT',message:'Username, kode pemulihan, atau password baru tidak valid.'});
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    const {rows}=await client.query(
+      'SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name FROM customers WHERE LOWER(login_username)=LOWER($1) FOR UPDATE',
+      [username]);
+    const row=rows[0];
+    if(!row?.password_recovery_hash||!await verifyPassword(recoveryCode,row.password_recovery_hash)){
+      await client.query('ROLLBACK');
+      return res.status(401).json({error:'RECOVERY_FAILED',message:'Username atau kode pemulihan tidak cocok.'});
+    }
+    const passwordHash=await hashPassword(newPassword);
+    const nextRecoveryCode=generateRecoveryCode();
+    const nextRecoveryHash=await hashPassword(nextRecoveryCode);
+    const {rows:updated}=await client.query(
+      'UPDATE customers SET password_hash=$2,password_recovery_hash=$3,auth_updated_at=NOW() WHERE id=$1 RETURNING id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name',
+      [row.id,passwordHash,nextRecoveryHash]);
+    await client.query('COMMIT');
+    await issueSession(res,updated[0]);
+    return res.json({authenticated:true,user:publicCustomer(updated[0]),recoveryCode:nextRecoveryCode});
+  }catch(error){
+    try{await client.query('ROLLBACK');}catch{}
+    console.error('[customer-password-recovery]',error.message);
+    return res.status(503).json({error:'RECOVERY_UNAVAILABLE',message:'Pemulihan password belum dapat diproses.'});
+  }finally{client.release();}
+});
+
+router.post('/recovery-code',ownerRateLimit,async(req,res)=>{
+  const session=sessionFromRequest(req);
+  if(!session)return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED'});
+  try{
+    const {rows}=await pool.query(
+      'SELECT id,login_username,password_hash FROM customers WHERE id=$1 LIMIT 1',[session.customerId]);
+    const row=rows[0];
+    if(!row?.login_username||!row.password_hash)
+      return res.status(409).json({error:'PASSWORD_ACCOUNT_REQUIRED',message:'Akun ini belum menggunakan username dan password.'});
+    const recoveryCode=generateRecoveryCode();
+    const recoveryHash=await hashPassword(recoveryCode);
+    const updated=await pool.query(
+      'UPDATE customers SET password_recovery_hash=$2,auth_updated_at=NOW() WHERE id=$1',
+      [row.id,recoveryHash]);
+    if(updated.rowCount!==1)throw new Error('RECOVERY_CODE_SAVE_FAILED');
+    return res.json({recoveryCode});
+  }catch(error){
+    console.error('[customer-recovery-code]',error.message);
+    return res.status(503).json({error:'RECOVERY_CODE_UNAVAILABLE',message:'Kode pemulihan belum dapat dibuat.'});
   }
 });
 
@@ -147,7 +211,7 @@ router.get('/session',async(req,res)=>{
     const session=sessionFromRequest(req);
     if(!session) return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED'});
     const {rows}=await pool.query(
-      `SELECT id,telegram_user_id,username,login_username,first_name
+      `SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name
        FROM customers WHERE id=$1 LIMIT 1`,[session.customerId||session.id]);
     if(!rows[0]) return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED'});
     const ownerRows=rows[0].telegram_user_id
