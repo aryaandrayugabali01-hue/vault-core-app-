@@ -1909,7 +1909,10 @@ test('Customer accounts support password auth and optional Telegram linking with
   const app=readFileSync(new URL('../backend/app.js',import.meta.url),'utf8');
   assert.match(customerRoute,/router\.post\('\/register'/);
   assert.match(customerRoute,/router\.post\('\/login'/);
-  assert.match(customerRoute,/PBKDF2/);
+  const passwordHash=readFileSync(new URL('../backend/utils/passwordHash.js',import.meta.url),'utf8');
+  assert.match(customerRoute,/import \\{ hashPassword, verifyPassword \\} from '\.\.\/utils\/passwordHash\.js'/);
+  assert.match(passwordHash,/PASSWORD_HASH_ITERATIONS = 310000/);
+  assert.match(passwordHash,/pbkdf2\\(password, salt, iterations, KEY_LENGTH_BYTES, DIGEST/);
   assert.match(customerRoute,/router\.get\('\/oidc\/start'/);
   assert.match(customerRoute,/linkingId/);
   assert.match(customerRoute,/async function linkTelegramCustomer/);
@@ -1975,7 +1978,7 @@ test('customer password hashing uses Worker-compatible Node crypto PBKDF2 and ve
   const { hashPassword, verifyPassword, PASSWORD_HASH_ITERATIONS } = await import('../backend/utils/passwordHash.js');
   assert.equal(PASSWORD_HASH_ITERATIONS, 310000);
   const encoded = await hashPassword('VaultCore-Test-Password-2026');
-  assert.match(encoded, /^pbkdf2\\$310000\\$/);
+  assert.match(encoded, /^pbkdf2\$310000\$/);
   assert.equal(await verifyPassword('VaultCore-Test-Password-2026', encoded), true);
   assert.equal(await verifyPassword('Different-Password-2026', encoded), false);
   assert.equal(await verifyPassword('VaultCore-Test-Password-2026', 'pbkdf2$999999$invalid$invalid'), false);
