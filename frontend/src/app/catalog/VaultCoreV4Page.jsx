@@ -141,7 +141,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
   const loadOrders = useCallback(async () => {
     const initData = getInitData();
-    const response = await fetch(API + '/api/orders/mine',{
+    const response = await fetch(API + '/api/website/orders/mine',{
       headers: initData ? {'x-telegram-init-data':initData} : {},
       credentials:'include',
       cache:'no-store'
