@@ -512,22 +512,25 @@ test('website v4 customer catalog displays the fixed official IDR price', () => 
   assert.doesNotMatch(page, /formatIdrRange|price_min_idr|price_max_idr|Referensi pasar/i);
 });
 
-test('website checkout requires a reachable bot chat while Mini App Stars remains unchanged', () => {
+test('website QRIS checkout uses the customer cookie while Mini App Stars remains Telegram-authenticated', () => {
   const website = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../backend/app.js', import.meta.url), 'utf8');
+  const session = readFileSync(new URL('../backend/middleware/customerSession.js', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
-  assert.doesNotMatch(website, /telegramCall|getChat|TELEGRAM_LINK_REQUIRED|TELEGRAM_BOT_START_REQUIRED/);
-  assert.match(app, /app\.use\('\/api\/website', apiRateLimit, checkoutRateLimit, requireTelegramUser, websiteOrdersRoutes\)/);
+  assert.match(website, /router\.get\('\/orders\/mine',getMyOrders\)/);
+  assert.match(app, /app\.use\('\/api\/website', apiRateLimit, checkoutRateLimit, requireCustomerSession, websiteOrdersRoutes\)/);
+  assert.match(session, /req\.customer=\{/);
+  assert.match(session, /WHERE id=\$1 LIMIT 1/);
+  assert.match(page, /fetch\(API \+ '\/api\/website\/orders\/mine'/);
   assert.match(page, /Masuk ke akun VAULT CORE/);
   assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\)/);
   assert.match(orders, /paymentMode\s*=\s*'TELEGRAM_STARS'/);
   assert.match(orders, /sendStarsInvoice/);
   assert.match(miniApp, /beginCheckout/);
 });
-
 test('website can restore a pending QRIS invoice after closing the payment dialog or reloading', () => {
   const route = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
   const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
@@ -1958,7 +1961,8 @@ test('customer registration requires username length 5, password length 6 and ma
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
   assert.match(route,/validRegistrationUsername\(username\)/);
   assert.match(route,/\{5,24\}/);
-  assert.match(route,/password\.length>=6/);
+  assert.match(route,/function validPassword\(value\)/);
+  assert.match(route,/value\.length>=6/);
   assert.match(route,/confirmPassword/);
   assert.match(route,/PASSWORD_CONFIRMATION_MISMATCH/);
   assert.match(account,/minLength=\{mode==='register'\?5:4\}/);
