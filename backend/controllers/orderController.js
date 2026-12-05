@@ -181,7 +181,7 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
         httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null,
         providerStatus: error?.providerStatus || null,
         message: String(error?.providerMessage || error?.message || 'Unknown provider error')
-          .replace(/([?&]apikey=)[^&\\s]+/gi, '$1[redacted]')
+          .replace(/([?&]apikey=)[^&\s]+/gi, '$1[redacted]')
           .slice(0,240)
       };
       console.error('[website-qris-invoice-create]', JSON.stringify(diagnostic));
