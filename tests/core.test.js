@@ -249,7 +249,10 @@ test('storefront click targets and Mini App actions resolve to working routes or
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const premiumCss = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
-  assert.match(home, /href=\{WEB_ROUTES\.orders\} className="vc-home-notification"/);
+  assert.match(home, /href=\{WEB_ROUTES\.orders\} icon="bell" label="My Orders"/);
+  assert.match(home, /<CustomerStoreHeader>/);
+  assert.match(navigation, /export function CustomerStoreHeader/);
+  assert.match(navigation, /customer-header-action/);
   assert.match(home, /className="vc-home-activity" href=\{WEB_ROUTES\.orders\}/);
   assert.match(catalog, /id="catalog-footer-buy-guide"/);
   assert.match(navigation, /WEB_ROUTES\.support/);
@@ -281,6 +284,7 @@ test('Owner dashboard has no stale product-form effect references', () => {
 test('v5 Mini App brand artwork and existing v4 catalog/Owner assets remain available', () => {
   const catalogRoute = readFileSync(new URL('../frontend/src/app/catalog/page.jsx', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   const owner = readFileSync(new URL('../frontend/src/app/admin/page.jsx', import.meta.url), 'utf8');
   const ownerV4 = readFileSync(new URL('../frontend/src/app/admin/v4/page.jsx', import.meta.url), 'utf8');
   const marketplace = readFileSync(new URL('../frontend/src/lib/marketplace.js', import.meta.url), 'utf8');
@@ -288,7 +292,7 @@ test('v5 Mini App brand artwork and existing v4 catalog/Owner assets remain avai
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   assert.ok(catalogRoute.includes("from './VaultCoreV4Page'"));
   assert.ok(catalogRoute.includes('return <VaultCoreV4Catalog />;'));
-  assert.ok(catalog.includes('/assets/01-brand/vaultcore-horizontal.svg'));
+  assert.ok(navigation.includes('/assets/01-brand/vaultcore-horizontal.svg'));
   assert.ok(catalog.includes('GAME_ART[MARKET_GAME_CODE[code]]'));
   assert.ok(catalog.includes('GAME_ART[MARKET_GAME_CODE[product.game_code]]'));
   assert.ok(owner.includes("from '../../lib/marketplace.js'"));
@@ -1306,7 +1310,8 @@ test('Owner SKU lifecycle saves one safe form and publishes eligible stock witho
   assert.ok(ownerV4.includes('Dashboard Owner'));
   assert.ok(layout.includes('<StoreChrome />'));
   for (const label of ['Beranda','Produk','Bantuan','Akun']) assert.ok(navigation.includes(label));
-  assert.ok(catalog.includes('className="vc4-nav"'));
+  assert.ok(catalog.includes('<CustomerStoreHeader>'));
+  assert.ok(navigation.includes('className="dashboard-topbar customer-store-header"'));
   assert.ok(catalog.includes('className="vc4-main"'));
   assert.ok(catalogStyles.includes('body:has(.vc4-shell) .store-bottom-nav-shell'));
   assert.ok(catalogStyles.includes('backdrop-filter:saturate(180%) blur(18px)'));
@@ -1352,7 +1357,7 @@ test('v4 product details wrap long specifications and refresh inventory from the
 test('v4 product detail keeps the approved dark Vault Core catalog palette', () => {
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../frontend/src/app/catalog/page.css', import.meta.url), 'utf8');
-  assert.ok(page.includes('vc4-nav'));
+  assert.ok(page.includes('<CustomerStoreHeader>'));
   assert.ok(page.includes('vc4-product-tile-art'));
   assert.ok(page.includes('vc4-product-grid'));
   assert.ok(page.includes('vc4-product-gold'));

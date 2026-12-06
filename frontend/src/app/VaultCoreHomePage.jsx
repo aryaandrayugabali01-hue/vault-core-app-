@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { WEB_ROUTES, catalogHref } from '../lib/routes.js';
+import { CustomerStoreHeader, CustomerHeaderAction } from '../components/store-navigation.jsx';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const GAME_CARDS = [
@@ -142,24 +143,13 @@ export default function VaultCoreHomePage() {
 
   return (
     <main className="vc-home home-v3">
-      <header className="vc-home-header">
-        <a href={WEB_ROUTES.home} className="vc-home-brand" aria-label="VAULT CORE Home">
-          <img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE"/>
-        </a>
-        <div className="vc-home-header-actions">
-          <a href={WEB_ROUTES.catalog} className="vc-home-search-shortcut" aria-label="Cari produk">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
-          </a>
-          <a href={WEB_ROUTES.orders} className="vc-home-notification" aria-label="My Orders">
-            <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-          </a>
-          <a href={WEB_ROUTES.account} className="vc-home-profile" aria-label="Profile">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"/></svg>
-          </a>
-        </div>
-      </header>
+      <CustomerStoreHeader>
+        <CustomerHeaderAction href="#home-search" icon="search" label="Cari produk"/>
+        <CustomerHeaderAction href={WEB_ROUTES.orders} icon="bell" label="My Orders"/>
+        <CustomerHeaderAction href={WEB_ROUTES.account} icon="user" label="Profile"/>
+      </CustomerStoreHeader>
 
-      <form className="vc-home-search home-search" action={WEB_ROUTES.catalog} method="get" role="search">
+      <form id="home-search" className="vc-home-search home-search" action={WEB_ROUTES.catalog} method="get" role="search">
         <span aria-hidden="true">⌕</span>
         <input type="search" name="q" placeholder="Cari akun game atau layanan joki..." aria-label="Cari produk" autoComplete="off"/>
         <button type="submit" aria-label="Cari">›</button>

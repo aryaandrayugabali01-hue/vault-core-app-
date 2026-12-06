@@ -21,6 +21,30 @@ function NavigationIcon({ name }) {
 
 export { NavigationIcon };
 
+export function CustomerStoreHeader({ children }) {
+  return <header className="dashboard-topbar customer-store-header">
+    <a className="dashboard-brand" href={WEB_ROUTES.home} aria-label="VAULT CORE Beranda">
+      <img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE Digital Store"/>
+    </a>
+    <div className="dashboard-header-actions customer-store-header-actions">{children}</div>
+  </header>;
+}
+
+export function CustomerHeaderAction({ href, onClick, label, icon, badge }) {
+  const content = <>
+    <NavigationIcon name={icon}/>
+    {badge !== undefined && <span className="customer-header-action-badge">{badge}</span>}
+  </>;
+  const shared = {
+    className: "customer-header-action",
+    "aria-label": label,
+    title: label
+  };
+  return href
+    ? <a {...shared} href={href}>{content}</a>
+    : <button {...shared} type="button" onClick={onClick}>{content}</button>;
+}
+
 export function StoreHeader({ searchValue, onSearchChange, searchPlaceholder = 'Cari akun game, hero, skin, bundle...', centerLabel, rightSlot, onSearchSubmit }) {
   return <header className="dashboard-topbar">
     <a className="dashboard-brand" href={WEB_ROUTES.home} aria-label="VAULT CORE Beranda">
