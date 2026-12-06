@@ -1,5 +1,5 @@
 // Shell-only cache. API requests and dynamic product data always use the network.
-const CACHE_NAME = 'vault-core-miniapp-v19';
+const CACHE_NAME = 'vault-core-miniapp-v20';
 const SHELL = [
   '/miniapp/index.html',
   '/miniapp/app.css',
@@ -10,7 +10,6 @@ const SHELL = [
   '/assets/01-brand/vaultcore-mark.svg',
   '/assets/01-brand/vaultcore-horizontal.svg',
   '/assets/02-hero/hero-vaultcore-loop.webp',
-  '/assets/02-hero/hero-vaultcore.jpg',
   '/game-icons/mlbb.webp',
   '/game-icons/free-fire.webp',
   '/game-icons/roblox.webp',

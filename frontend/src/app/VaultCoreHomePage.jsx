@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { WEB_ROUTES, catalogHref } from '../lib/routes.js';
 import { CustomerStoreHeader, CustomerHeaderAction } from '../components/store-navigation.jsx';
 
@@ -19,6 +19,33 @@ const ART_BY_CODE = {
   GI:'/game-icons/genshin-impact.webp',
   GENSHIN:'/game-icons/genshin-impact.webp'
 };
+const HOME_PROMO_SLIDES = [
+  {
+    eyebrow:'PAPAN PROMO · VAULT CORE',
+    title:'Temukan akun game',
+    highlight:'pilihanmu.',
+    description:'Jelajahi akun game dan layanan joki dari empat game pilihan.',
+    cta:'Jelajahi Store',
+    href:WEB_ROUTES.catalog
+  },
+  {
+    eyebrow:'KATALOG AKUN · 4 GAME',
+    title:'Cari akun sesuai',
+    highlight:'kebutuhanmu.',
+    description:'Bandingkan spesifikasi dan ketersediaan produk sebelum memesan.',
+    cta:'Lihat Pilihan Akun',
+    href:catalogHref({ group:'Akun' })
+  },
+  {
+    eyebrow:'PEMBELIAN MUDAH',
+    title:'Pilih. Periksa.',
+    highlight:'Bayar.',
+    description:'Periksa detail produk, lalu lanjutkan pembayaran melalui QRIS dinamis.',
+    cta:'Cara Pembelian',
+    href:WEB_ROUTES.catalogBuyGuide
+  }
+];
+
 const formatXtr = (value) => Number(value || 0).toLocaleString('id-ID');
 const formatIdr = (value) => 'Rp' + Number(value || 0).toLocaleString('id-ID');
 function getHomeProductAvailability(product) {
@@ -110,6 +137,9 @@ export default function VaultCoreHomePage() {
   const [variants,setVariants] = useState([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
+  const [activePromoSlide,setActivePromoSlide] = useState(0);
+  const promoTouchStartX = useRef(null);
+  const activePromo = HOME_PROMO_SLIDES[activePromoSlide] || HOME_PROMO_SLIDES[0];
 
   useEffect(() => {
     let alive = true;
@@ -123,6 +153,14 @@ export default function VaultCoreHomePage() {
       .catch((cause) => { if (alive) setError(cause.message || "Katalog belum dapat dimuat."); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
+  },[]);
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return undefined;
+    const timer = window.setInterval(() => {
+      setActivePromoSlide((current) => (current + 1) % HOME_PROMO_SLIDES.length);
+    },6000);
+    return () => window.clearInterval(timer);
   },[]);
 
   const services = useMemo(
@@ -155,22 +193,62 @@ export default function VaultCoreHomePage() {
         <button type="submit" aria-label="Cari">›</button>
       </form>
 
-      <section className="home-promo promo-board" aria-label="Papan promo VAULT CORE">
-        <div className="home-promo-copy vc-home-promo-copy">
-          <small><i/>PAPAN PROMO · VAULT CORE</small>
-          <h1>Temukan akun game <em>&amp; layanan joki</em></h1>
-          <p>Telusuri katalog empat game pilihan.</p>
-          <div className="home-promo-tags">
-            <span>AKUN GAME</span><span>JOKI</span><span>4 GAME</span>
-          </div>
-          <a href={WEB_ROUTES.catalog}>Jelajahi Store <b>↗</b></a>
+      <section
+        className="home-promo promo-board vc-home-hero-carousel"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Promosi VAULT CORE"
+        aria-live="off"
+        onTouchStart={(event) => { promoTouchStartX.current = event.touches?.[0]?.clientX ?? null; }}
+        onTouchEnd={(event) => {
+          const start = promoTouchStartX.current;
+          const end = event.changedTouches?.[0]?.clientX;
+          promoTouchStartX.current = null;
+          if (start === null || end === undefined || Math.abs(end - start) < 42) return;
+          setActivePromoSlide((current) => (current + (end < start ? 1 : HOME_PROMO_SLIDES.length - 1)) % HOME_PROMO_SLIDES.length);
+        }}
+      >
+        <img
+          className="vc-home-hero-background"
+          src="/assets/02-hero/hero-vaultcore-loop.webp"
+          alt=""
+          aria-hidden="true"
+          fetchPriority="high"
+          decoding="async"
+          draggable="false"
+        />
+        <div className="vc-home-hero-shade" aria-hidden="true"/>
+        <div className="home-promo-copy vc-home-promo-copy vc-home-hero-copy" key={activePromoSlide}>
+          <small><i/>{activePromo.eyebrow}</small>
+          <h1>{activePromo.title} <em>{activePromo.highlight}</em></h1>
+          <p>{activePromo.description}</p>
+          <a href={activePromo.href}>{activePromo.cta} <b>↗</b></a>
         </div>
-        <div className="vc-home-promo-visual" aria-hidden="true">
-          <picture>
-            <source media="(prefers-reduced-motion: no-preference)" srcSet="/assets/02-hero/hero-vaultcore-loop.webp" type="image/webp"/>
-            <img src="/assets/02-hero/hero-vaultcore.jpg" alt=""/>
-          </picture>
-          <span>VAULT CORE · DIGITAL STORE</span>
+        <div className="vc-home-hero-controls" aria-label="Navigasi promosi">
+          <button
+            className="vc-home-hero-arrow"
+            type="button"
+            aria-label="Slide sebelumnya"
+            onClick={() => setActivePromoSlide((current) => (current + HOME_PROMO_SLIDES.length - 1) % HOME_PROMO_SLIDES.length)}
+          >‹</button>
+          <div className="vc-home-hero-dots" role="group" aria-label="Pilih slide promosi">
+            {HOME_PROMO_SLIDES.map((slide,index) => (
+              <button
+                key={slide.eyebrow}
+                type="button"
+                className={index === activePromoSlide ? 'is-active' : ''}
+                aria-label={'Tampilkan slide ' + (index + 1)}
+                aria-pressed={index === activePromoSlide}
+                onClick={() => setActivePromoSlide(index)}
+              />
+            ))}
+          </div>
+          <button
+            className="vc-home-hero-arrow"
+            type="button"
+            aria-label="Slide berikutnya"
+            onClick={() => setActivePromoSlide((current) => (current + 1) % HOME_PROMO_SLIDES.length)}
+          >›</button>
         </div>
       </section>
 
