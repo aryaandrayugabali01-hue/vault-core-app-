@@ -2515,6 +2515,7 @@ body {
   max-width:330px;
   padding:21px 20px 58px!important;
   background:transparent!important;
+  animation:vc-home-hero-text-in .32s ease both;
 }
 .home-v3 .vc-home-hero-copy>small {
   display:flex;
@@ -2629,9 +2630,6 @@ body {
   width:19px;
   background:#A3FF2E;
   box-shadow:0 0 9px rgba(163,255,46,.34);
-}
-.home-v3 .vc-home-hero-copy {
-  animation:vc-home-hero-text-in .32s ease both;
 }
 @keyframes vc-home-hero-text-in {
   from {opacity:0;transform:translateY(6px)}
