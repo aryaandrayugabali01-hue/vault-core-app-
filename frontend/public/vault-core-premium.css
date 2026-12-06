@@ -2630,9 +2630,7 @@ body {
   background:#A3FF2E;
   box-shadow:0 0 9px rgba(163,255,46,.34);
 }
-.home-v3 .vc-home-hero-copy h1,
-.home-v3 .vc-home-hero-copy p,
-.home-v3 .vc-home-hero-copy>a {
+.home-v3 .vc-home-hero-copy {
   animation:vc-home-hero-text-in .32s ease both;
 }
 @keyframes vc-home-hero-text-in {
@@ -2655,9 +2653,7 @@ body {
 }
 @media(prefers-reduced-motion:reduce) {
   .home-v3 .vc-home-hero-background {visibility:hidden}
-  .home-v3 .vc-home-hero-copy h1,
-  .home-v3 .vc-home-hero-copy p,
-  .home-v3 .vc-home-hero-copy>a {animation:none}
+  .home-v3 .vc-home-hero-copy {animation:none}
   .home-v3 .vc-home-hero-dots button {transition:none}
 }
 
@@ -2795,7 +2791,7 @@ body {
   .vc-mobile-app .vc-miniapp-home-slide {width:88%;padding-right:10px;padding-left:12px}
   .vc-mobile-app .vc-miniapp-home-slide h1 {font-size:21px}
   .vc-mobile-app .vc-miniapp-home-slide p {font-size:9px}
-  .vc-mobile-app .vc-miniapp-home-hero {background-position:center,68% center,center}
+  .vc-mobile-app .vc-miniapp-home-hero {background-position:68% center}
 }
 @media(prefers-reduced-motion:reduce) {
   .vc-mobile-app .vc-miniapp-home-hero {background-image:linear-gradient(90deg,rgba(3,10,8,.96),rgba(3,10,8,.72))}
