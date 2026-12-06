@@ -21,7 +21,10 @@ function configureEnvironment(env) {
     'APP_ENCRYPTION_KEY',
     'FRONTEND_ORIGIN',
     'SUPPORT_CONTACT',
-    'DATABASE_CONNECTION_MODE'
+    'DATABASE_CONNECTION_MODE',
+    'DIPAYUK_API_KEY',
+    'DIPAYUK_API_BASE_URL',
+    'DIPAYUK_CALLBACK_URL'
   ];
   for (const name of names) {
     if (typeof env[name] === 'string') process.env[name] = env[name];
