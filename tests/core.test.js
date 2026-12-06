@@ -430,6 +430,20 @@ test('Dipayuk invoice failure diagnostics use the created order reference withou
   assert.doesNotMatch(catchBlock, /\borderNumber\b\s*,/);
 });
 
+test('Dipayuk checkout keeps the IDR total in scope and maps payment secrets into the API Worker', () => {
+  const controller = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
+  const start = controller.indexOf('export async function createOrder');
+  const end = controller.indexOf('export async function getMyOrders', start);
+  const source = controller.slice(start, end);
+  assert.match(source, /let order;\\s+let totalIdr = 0;\\s+try \\{/);
+  assert.match(source, /createDipayukInvoice\\(\\{\\s*amount:totalIdr/);
+
+  const worker = readFileSync(new URL('../cloudflare/vault-core-api.js', import.meta.url), 'utf8');
+  assert.match(worker, /'DIPAYUK_API_KEY'/);
+  assert.match(worker, /'DIPAYUK_API_BASE_URL'/);
+  assert.match(worker, /'DIPAYUK_CALLBACK_URL'/);
+});
+
 test('Dipayuk settlement rejects cross-order invoice reuse and unverifiable status amounts', () => {
   const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
   assert.match(controller, /WHERE transactions\.order_id=EXCLUDED\.order_id/);
