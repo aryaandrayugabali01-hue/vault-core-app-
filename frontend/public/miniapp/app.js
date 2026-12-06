@@ -774,6 +774,19 @@ function copyText(value) {
   } catch (_) {}
   return Promise.resolve(fallback());
 }
+let homePromoTouchStartX = null;
+function handleHomePromoTouchStart(event) {
+  if (!event.target.closest('.vc-miniapp-home-hero')) return;
+  homePromoTouchStartX = event.touches && event.touches.length ? event.touches[0].clientX : null;
+}
+function handleHomePromoTouchEnd(event) {
+  const start = homePromoTouchStartX;
+  homePromoTouchStartX = null;
+  if (start === null || !event.target.closest('.vc-miniapp-home-hero')) return;
+  const end = event.changedTouches && event.changedTouches.length ? event.changedTouches[0].clientX : start;
+  const delta = end - start;
+  if (Math.abs(delta) >= 42) stepHomePromo(delta < 0 ? 1 : -1);
+}
 function handleClick(event) {
   const promoStep = event.target.closest('[data-home-promo-step]');
   if (promoStep) { stepHomePromo(promoStep.getAttribute('data-home-promo-step')); return; }
@@ -923,6 +936,8 @@ function init() {
   }
   document.addEventListener('click',handleClick);
   document.addEventListener('input',handleInput);
+  document.addEventListener('touchstart',handleHomePromoTouchStart,{passive:true});
+  document.addEventListener('touchend',handleHomePromoTouchEnd,{passive:true});
   if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
     window.setInterval(() => {
       if ($('.vc-miniapp-home-hero')) stepHomePromo(1);
