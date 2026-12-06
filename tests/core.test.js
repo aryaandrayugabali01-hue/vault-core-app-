@@ -1934,39 +1934,51 @@ test('Legacy Joki credential endpoint remains closed while safe customer fields 
 });
 
 
-test('website and Mini App expose the approved animated promotional hero', () => {
+test('website and Mini App use one animated background with text-only promo slides', () => {
   const golden = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const webHome = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../frontend/public/miniapp/sw.js', import.meta.url), 'utf8');
-  assert.ok(webHome.includes('vc-home-promo-visual'));
-  assert.ok(webHome.includes('PAPAN PROMO'));
-  assert.ok(mini.includes('vc-miniapp-promo-visual'));
-  assert.ok(mini.includes('hero-vaultcore-loop.webp'));
-  assert.ok(mini.includes('hero-vaultcore.jpg'));
-  assert.doesNotMatch(mini, /promoBoardArt|home-promo-board-grid/);
+  assert.ok(webHome.includes('vc-home-hero-carousel'));
+  assert.ok(webHome.includes('vc-home-hero-background'));
+  assert.ok(webHome.includes('HOME_PROMO_SLIDES'));
+  assert.ok(webHome.includes('aria-roledescription="carousel"'));
+  assert.doesNotMatch(webHome, /vc-home-promo-visual|hero-vaultcore\.jpg|<picture/);
+  assert.ok(mini.includes('vc-miniapp-home-hero'));
+  assert.ok(mini.includes('homePromoMarkup()'));
+  assert.ok(mini.includes('data-home-promo-slide'));
+  assert.ok(mini.includes('data-home-promo-panel'));
+  assert.doesNotMatch(mini, /vc-miniapp-promo-visual|hero-vaultcore\.jpg|<picture/);
   assert.ok(premium.includes('--vc-green:#a8f06a'));
   assert.ok(premium.includes('.home-promo.promo-board{'));
+  assert.ok(premium.includes('.home-v3 .vc-home-hero-background'));
+  assert.ok(premium.includes("url('/assets/02-hero/hero-vaultcore-loop.webp')"));
   assert.ok(golden.includes('--green:#b7ff35'));
   assert.ok(golden.includes('.home-promo.promo-board'));
   assert.ok(golden.includes('.admin-shell'));
   assert.ok(golden.includes('.vco-shell'));
   assert.ok(sw.includes("'/vault-core-premium.css'"));
   assert.doesNotMatch(sw, /golden-theme\.css/);
-  assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore.jpg'"));
+  assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore-loop.webp'"));
+  assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
+  assert.ok(sw.includes('vault-core-miniapp-v20'));
   assert.doesNotMatch(webHome + mini, /Diskon hingga|Diskon 50%|harga coret/);
 });
 
-test('Golden Dark storefront theme keeps the animated loop visible in the hero', () => {
+test('Home hero uses one looping WebP background and a text-only carousel', () => {
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const theme = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
-  assert.match(home, /className="vc-home-promo-visual"/);
-  assert.ok(home.includes('srcSet="/assets/02-hero/hero-vaultcore-loop.webp"'));
-  assert.ok(home.includes('src="/assets/02-hero/hero-vaultcore.jpg"'));
-  assert.ok(home.includes('prefers-reduced-motion: no-preference'));
-  assert.doesNotMatch(home, /vc-home-promo-board/);
+  assert.match(home, /className="home-promo promo-board vc-home-hero-carousel"/);
+  assert.match(home, /className="vc-home-hero-background"/);
+  assert.ok(home.includes('src="/assets/02-hero/hero-vaultcore-loop.webp"'));
+  assert.ok(home.includes('HOME_PROMO_SLIDES'));
+  assert.ok(home.includes('setActivePromoSlide'));
+  assert.ok(home.includes('aria-label="Pilih slide promosi"'));
+  assert.doesNotMatch(home, /vc-home-promo-visual|hero-vaultcore\.jpg|<picture/);
+  assert.ok(theme.includes('.home-v3 .home-promo.vc-home-hero-carousel'));
+  assert.ok(theme.includes('.home-v3 .vc-home-hero-background'));
   assert.match(theme, /--vc-bg:\s*#100e08/i);
   assert.match(theme, /--vc-green:\s*#b7ff35/i);
   assert.match(theme, /--vc-gold:\s*#f5c542/i);
@@ -1975,8 +1987,7 @@ test('Golden Dark storefront theme keeps the animated loop visible in the hero',
   assert.doesNotMatch(layout, /golden-theme\.css/);
 });
 
-
-test('Telegram Mini App loads the Golden Dark theme and accessible animated hero assets', () => {
+test('Telegram Mini App loads the same text-only animated hero carousel', () => {
   const html = readFileSync(new URL('../frontend/public/miniapp/index.html', import.meta.url), 'utf8');
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const theme = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
@@ -1984,18 +1995,22 @@ test('Telegram Mini App loads the Golden Dark theme and accessible animated hero
   assert.ok(html.includes('href="/vault-core-premium.css"'));
   assert.doesNotMatch(html, /golden-theme\.css/);
   assert.ok(html.includes('content="#100e08"'));
-  assert.ok(mini.includes('class="vc-miniapp-promo-visual"'));
-  assert.ok(mini.includes('srcset="/assets/02-hero/hero-vaultcore-loop.webp"'));
-  assert.ok(mini.includes('src="/assets/02-hero/hero-vaultcore.jpg"'));
-  assert.ok(theme.includes('.vc-miniapp-promo-visual'));
-  assert.ok(theme.includes('.home-promo.promo-board'));
+  assert.ok(html.includes('app.js?v=20'));
+  assert.ok(mini.includes('vc-miniapp-home-hero'));
+  assert.ok(mini.includes('HOME_PROMO_SLIDES'));
+  assert.ok(mini.includes('data-home-promo-panel'));
+  assert.ok(mini.includes('handleHomePromoTouchStart'));
+  assert.doesNotMatch(mini, /vc-miniapp-promo-visual|hero-vaultcore\.jpg|<picture/);
+  assert.ok(theme.includes('.vc-mobile-app .vc-miniapp-home-hero'));
+  assert.ok(theme.includes("url('/assets/02-hero/hero-vaultcore-loop.webp')"));
+  assert.ok(theme.includes('.vc-miniapp-home-dots'));
   assert.ok(theme.includes('--bg:#100e08'));
   assert.ok(theme.includes('--green:#b7ff35'));
   assert.ok(theme.includes('.hero {'));
-  assert.ok(sw.includes("vault-core-miniapp-v19"));
-  assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore.jpg'"));
+  assert.ok(sw.includes("vault-core-miniapp-v20"));
+  assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore-loop.webp'"));
+  assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
 });
-
 
 test('Customer accounts support password auth and optional Telegram linking without changing Mini App identity', () => {
   const customerRoute=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
