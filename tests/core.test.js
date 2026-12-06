@@ -1571,7 +1571,7 @@ test('Mini App exposes all backend product groups and game routes with a retryab
   assert.ok(app.includes("state.catalogGame = storeGame.getAttribute('data-store-game')"));
   assert.ok(styles.includes('.store-group-tabs{display:flex;gap:5px;overflow-x:auto;'));
   assert.ok(styles.includes('.store-group-tabs button{flex:1 0 auto;min-width:66px;'));
-  assert.ok(sw.includes("vault-core-miniapp-v20"));
+  assert.ok(sw.includes("vault-core-miniapp-v21"));
 });
 
 test('Mini App product detail provides working Share, persistent Favorite and two backend-related products', () => {
@@ -1995,13 +1995,17 @@ test('Telegram Mini App loads the same text-only animated hero carousel', () => 
   assert.ok(html.includes('href="/vault-core-premium.css"'));
   assert.doesNotMatch(html, /golden-theme\.css/);
   assert.ok(html.includes('content="#100e08"'));
-  assert.ok(html.includes('app.js?v=20'));
+  assert.ok(html.includes('<div id="app" class="vc-mobile-app">'));
+  assert.ok(html.includes('app.js?v=21'));
   assert.ok(mini.includes('vc-miniapp-home-hero'));
   assert.ok(mini.includes('HOME_PROMO_SLIDES'));
   assert.ok(mini.includes('data-home-promo-panel'));
   assert.ok(mini.includes('handleHomePromoTouchStart'));
   assert.doesNotMatch(mini, /vc-miniapp-promo-visual|hero-vaultcore\.jpg|<picture/);
   assert.ok(theme.includes('.vc-mobile-app .vc-miniapp-home-hero'));
+  assert.match(theme, /\.home-v3 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:226px!important/);
+  assert.match(theme, /\.vc-mobile-app \.vc-miniapp-home-hero\s*\{[^}]*height:226px!important/);
+  assert.match(theme, /-webkit-line-clamp:2/);
   assert.ok(theme.includes("url('/assets/02-hero/hero-vaultcore-loop.webp')"));
   assert.ok(theme.includes('.vc-miniapp-home-dots'));
   assert.ok(theme.includes('--bg:#100e08'));
