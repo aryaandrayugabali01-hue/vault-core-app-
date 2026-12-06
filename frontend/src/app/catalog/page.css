@@ -511,3 +511,35 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
 @media(max-width:420px){.vc4-qris-image-wrap{min-height:230px;width:min(100%,280px)}.vc4-qris-image-wrap img{max-width:250px;max-height:250px}}
 
 .vc4-resume-qris{display:inline-flex;align-items:center;justify-content:center;margin:10px 0 2px;padding:9px 13px;border:1px solid rgba(177,217,91,.32);border-radius:10px;background:rgba(177,217,91,.10);color:#c6eb7a;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+
+
+/* Order history dialog: leave a dedicated visible lane for the persistent bottom navigation. */
+@media(max-width:760px) {
+  .vc-mobile-app .vc4-orders-overlay {
+    align-items:flex-start!important;
+    justify-content:center!important;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(104px + env(safe-area-inset-bottom,0px))!important;
+    overflow:hidden!important;
+  }
+  .vc-mobile-app .vc4-orders {
+    width:100%!important;
+    max-width:520px!important;
+    max-height:calc(100dvh - 132px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+    margin:auto 0!important;
+    padding:22px 16px!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    border-radius:17px!important;
+  }
+  .vc-mobile-app .vc4-orders h2 {
+    margin:8px 0 16px!important;
+    font-size:25px!important;
+  }
+  .vc-mobile-app .vc4-order {
+    margin:0 0 9px!important;
+    padding:12px!important;
+    border:1px solid rgba(168,85,247,.24)!important;
+    border-radius:13px!important;
+    background:#16161E!important;
+  }
+}
