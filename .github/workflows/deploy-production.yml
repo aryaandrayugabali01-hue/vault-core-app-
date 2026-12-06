@@ -71,6 +71,22 @@ jobs:
           test -s "$public_dir/03-categories/category-free-fire.png"
           test -s "$public_dir/03-categories/category-genshin.png"
           test -s "$public_dir/04-tiers/tier-platinum.png"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const hero = fs.readFileSync('frontend/public/assets/02-hero/hero-vaultcore-loop.webp');
+          const markerCount = (marker) => {
+            let count = 0;
+            for (let offset = 12; offset <= hero.length - 4; offset += 1) {
+              if (hero.toString('ascii', offset, offset + 4) === marker) count += 1;
+            }
+            return count;
+          };
+          if (hero.toString('ascii', 0, 4) !== 'RIFF' || hero.toString('ascii', 8, 12) !== 'WEBP'
+            || markerCount('ANIM') !== 1 || markerCount('ANMF') < 2) {
+            throw new Error('Hero background must be an animated WebP with multiple frames.');
+          }
+          console.log('Animated hero background verified:', markerCount('ANMF'), 'frames');
+          NODE
           cat "$public_dir/README.md"
           cat "$public_dir/asset-manifest.json"
       - name: Extract MLBB product images from the committed catalogue source
