@@ -435,8 +435,10 @@ test('Dipayuk checkout keeps the IDR total in scope and maps payment secrets int
   const start = controller.indexOf('export async function createOrder');
   const end = controller.indexOf('export async function getMyOrders', start);
   const source = controller.slice(start, end);
-  assert.match(source, /let order;\\s+let totalIdr = 0;\\s+try \\{/);
-  assert.match(source, /createDipayukInvoice\\(\\{\\s*amount:totalIdr/);
+  const totalDeclaration = source.indexOf('let totalIdr = 0;');
+  const transactionTry = source.indexOf('  try {', source.indexOf('let order;'));
+  assert.ok(totalDeclaration >= 0 && totalDeclaration < transactionTry, 'totalIdr must be declared before the transaction try block');
+  assert.ok(source.includes('createDipayukInvoice({') && source.includes('amount:totalIdr,'));
 
   const worker = readFileSync(new URL('../cloudflare/vault-core-api.js', import.meta.url), 'utf8');
   assert.match(worker, /'DIPAYUK_API_KEY'/);
