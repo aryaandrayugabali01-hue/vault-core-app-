@@ -156,7 +156,7 @@ export default function VaultCoreHomePage() {
   },[]);
 
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return undefined;
     const timer = window.setInterval(() => {
       setActivePromoSlide((current) => (current + 1) % HOME_PROMO_SLIDES.length);
     },6000);
