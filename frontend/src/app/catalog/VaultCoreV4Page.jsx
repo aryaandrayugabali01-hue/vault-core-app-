@@ -461,21 +461,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           </div>
         </section>
 
-        <section className={"vc4-featured-hero vc4-featured-hero-compact " + (featuredProduct ? "has-product" : "no-product")} aria-label="Sorotan katalog">
-          <div className="vc4-featured-copy">
-            <div className="vc4-featured-kicker"><span>VAULT CORE PICKS</span><span className="vc4-featured-live">KATALOG AKTIF</span></div>
-            <h2>{featuredProduct ? featuredProduct.name : 'Temukan akun game pilihanmu.'}</h2>
-            <p>{featuredProduct ? `${featuredProduct.game} · ${featuredProduct.variant_name} · Detail dan stok diperbarui dari katalog.` : 'Jelajahi produk game dengan detail dan status ketersediaan yang bersumber dari katalog.'}</p>
-            {featuredProduct && <div className="vc4-featured-price"><small>HARGA SAAT INI</small><PriceDisplay product={featuredProduct}/></div>}
-            <div className="vc4-featured-actions">
-              {featuredProduct && <button type="button" onClick={() => setSelected({variant_id:featuredProduct.variant_id,product:featuredProduct})}>Lihat detail produk <span>↗</span></button>}
-            </div>
-          </div>
-          <div className="vc4-featured-art" aria-hidden="true">
-            <img src={GAME_ART[MARKET_GAME_CODE[featuredProduct?.game_code]] || GAME_ART.MLBB} alt="" loading="lazy"/>
-          </div>
-        </section>
-
         <section className="vc4-search-row" aria-label="Cari produk">
           <NavigationIcon name="search"/>
           <input id="catalog-search" type="search" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Cari akun game atau layanan joki…" aria-label="Cari produk atau varian" autoComplete="off"/>
@@ -495,6 +480,21 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           {['ALL',...availableGroups].map((item) => <button type="button" key={item} className={group===item?'active':''} onClick={() => setGroup(item)}>
             {item==='ALL'?'Semua jenis':item==='Jasa Joki'?'Joki':item}
           </button>)}
+        </section>
+
+        <section className={"vc4-featured-hero vc4-featured-hero-compact " + (featuredProduct ? "has-product" : "no-product")} aria-label="Sorotan katalog">
+          <div className="vc4-featured-copy">
+            <div className="vc4-featured-kicker"><span>VAULT CORE PICKS</span><span className="vc4-featured-live">KATALOG AKTIF</span></div>
+            <h2>{featuredProduct ? featuredProduct.name : 'Temukan akun game pilihanmu.'}</h2>
+            <p>{featuredProduct ? `${featuredProduct.game} · ${featuredProduct.variant_name} · Detail dan stok diperbarui dari katalog.` : 'Jelajahi produk game dengan detail dan status ketersediaan yang bersumber dari katalog.'}</p>
+            {featuredProduct && <div className="vc4-featured-price"><small>HARGA SAAT INI</small><PriceDisplay product={featuredProduct}/></div>}
+            <div className="vc4-featured-actions">
+              {featuredProduct && <button type="button" onClick={() => setSelected({variant_id:featuredProduct.variant_id,product:featuredProduct})}>Lihat detail produk <span>↗</span></button>}
+            </div>
+          </div>
+          <div className="vc4-featured-art" aria-hidden="true">
+            <img src={GAME_ART[MARKET_GAME_CODE[featuredProduct?.game_code]] || GAME_ART.MLBB} alt="" loading="lazy"/>
+          </div>
         </section>
 
         {game==='MLBB' && group==='Akun' && <section className="vc4-mlbb-filters">
