@@ -16,6 +16,7 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
 
   const client = await pool.connect();
   let order;
+  let totalIdr = 0;
   try {
     await client.query('BEGIN');
     await releaseExpiredPendingOrders(client);
@@ -37,7 +38,6 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
     const productById = new Map(products.map((product)=>[Number(product.id),product]));
     const reservedLines = [];
     let totalXtr = 0;
-    let totalIdr = 0;
     let totalCostXtr = 0;
 
     for (const item of cartItems) {
