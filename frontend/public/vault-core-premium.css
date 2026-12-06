@@ -1459,6 +1459,8 @@ body {
   min-height:48px;
   padding-inline:2px;
   gap:9px;
+  background:rgba(11,11,15,.96)!important;
+  border-bottom-color:rgba(168,85,247,.22)!important;
 }
 .home-v3 .vc-home-brand img {width:164px;max-height:38px;object-fit:contain}
 .home-v3 .vc-home-header-actions {gap:7px}
