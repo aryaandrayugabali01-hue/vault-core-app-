@@ -67,15 +67,16 @@ const HOME_PROMO_SLIDES = [
     highlight:'kebutuhanmu.',
     description:'Bandingkan spesifikasi dan ketersediaan produk sebelum memesan.',
     cta:'Lihat Pilihan Akun',
-    route:APP_ROUTES.catalog + '?group=Akun'
+    route:APP_ROUTES.catalog,
+    group:'Akun'
   },
   {
     eyebrow:'PEMBELIAN MUDAH',
     title:'Pilih. Periksa.',
     highlight:'Bayar.',
     description:'Periksa detail produk, lalu lanjutkan pembayaran melalui QRIS dinamis.',
-    cta:'Cara Pembelian',
-    route:APP_ROUTES.catalog + '#catalog-footer-buy-guide'
+    cta:'Jelajahi Store',
+    route:APP_ROUTES.catalog
   }
 ];
 const go = (path) => { location.hash = '#' + (path.startsWith('/') ? path : '/' + path); };
@@ -212,7 +213,8 @@ function homePromoMarkup() {
       '<small><i></i>' + esc(slide.eyebrow) + '</small>' +
       '<h1>' + esc(slide.title) + ' <em>' + esc(slide.highlight) + '</em></h1>' +
       '<p>' + esc(slide.description) + '</p>' +
-      '<button class="hero-cta" type="button" data-go="' + esc(slide.route) + '">' + esc(slide.cta) + ' <b>↗</b></button>' +
+      '<button class="hero-cta" type="button" data-home-promo-go="' + esc(slide.route) + '"' +
+      (slide.group ? ' data-home-promo-group="' + esc(slide.group) + '"' : '') + '>' + esc(slide.cta) + ' <b>↗</b></button>' +
       '</div>';
   }).join('');
   const dots = HOME_PROMO_SLIDES.map((slide,index) =>
@@ -788,6 +790,14 @@ function handleHomePromoTouchEnd(event) {
   if (Math.abs(delta) >= 42) stepHomePromo(delta < 0 ? 1 : -1);
 }
 function handleClick(event) {
+  const promoGo = event.target.closest('[data-home-promo-go]');
+  if (promoGo) {
+    state.catalogGroup = promoGo.getAttribute('data-home-promo-group') || 'ALL';
+    state.catalogGame = 'ALL';
+    state.search = '';
+    go(promoGo.getAttribute('data-home-promo-go') || APP_ROUTES.catalog);
+    return;
+  }
   const promoStep = event.target.closest('[data-home-promo-step]');
   if (promoStep) { stepHomePromo(promoStep.getAttribute('data-home-promo-step')); return; }
   const promoSlide = event.target.closest('[data-home-promo-slide]');
