@@ -65,7 +65,7 @@ function ProductCard({ product }) {
   return (
     <a href={href} className={"product-card" + (gold ? " tier-gold" : "")}>
       <div className="product-art">
-        <img src={product.image_url || ART_BY_CODE[product.game_code] || '/game-icons/mlbb.webp'} alt="" loading="lazy"/>
+        <img className={product.image_url ? "is-product-image" : "is-game-icon"} src={product.image_url || ART_BY_CODE[product.game_code] || '/game-icons/mlbb.webp'} alt="" loading="lazy"/>
       </div>
       <span className={"product-availability-dot" + availabilityClass}><i/>{statusLabel}</span>
       {gold && <span className="tier-gold-label">GOLD · BEST VALUE</span>}
