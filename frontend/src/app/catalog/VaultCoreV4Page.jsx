@@ -468,7 +468,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           </div>
         </section>
 
-        <section className="vc4-featured-hero" aria-label="Sorotan katalog">
+        <section className={"vc4-featured-hero " + (featuredProduct ? "has-product" : "no-product")} aria-label="Sorotan katalog">
           <div className="vc4-featured-copy">
             <div className="vc4-featured-kicker"><span>VAULT CORE PICKS</span><span className="vc4-featured-live">KATALOG AKTIF</span></div>
             <h2>{featuredProduct ? featuredProduct.name : 'Temukan akun game pilihanmu.'}</h2>
@@ -537,7 +537,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                       return <article className="vc4-product-tile" key={product.id}>
                         <button type="button" className="vc4-product-tile-main" onClick={()=>setSelected({variant_id:Number(product.variant_id),product})} aria-label={'Detail '+product.name}>
                           <span className="vc4-product-tile-art">
-                            <img src={product.image_url||GAME_ART[MARKET_GAME_CODE[product.game_code]]||GAME_ART.MLBB} alt="" loading="lazy"/>
+                            <img className={product.image_url ? "is-product-image" : "is-game-icon"} src={product.image_url||GAME_ART[MARKET_GAME_CODE[product.game_code]]||GAME_ART.MLBB} alt="" loading="lazy"/>
                             <span className={'vc4-stock-indicator '+statusClass}><i/>{statusLabel}</span>
                             {String(product.tier||'').toUpperCase()==='GOLD'&&<span className="vc4-product-gold">GOLD · BEST VALUE</span>}
                           </span>
