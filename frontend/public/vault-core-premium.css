@@ -2858,7 +2858,7 @@ body {
 }
 .vc-mobile-app .vc-miniapp-home-slide h1 {-webkit-line-clamp:2}
 .vc-mobile-app .vc-miniapp-home-slide p {-webkit-line-clamp:2}
-@media(max-width:360px) {
+@media(max-width:380px) {
   .vc-mobile-app .vc-miniapp-home-hero {
     height:214px!important;
     min-height:214px!important;
