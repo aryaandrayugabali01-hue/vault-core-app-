@@ -2015,3 +2015,17 @@ body {
 @media(prefers-reduced-motion:reduce) {
   .home-v3 *,#app *, .vc4-shell * {animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
 }
+
+
+/* Persistent customer bottom navigation must remain accessible above order dialogs. */
+.vc-mobile-app .store-bottom-nav-shell {
+  z-index:140!important;
+  border-top-color:rgba(168,85,247,.28)!important;
+  background:rgba(11,11,15,.97)!important;
+  box-shadow:0 -8px 24px rgba(0,0,0,.24);
+}
+.vc-mobile-app .dashboard-bottom-nav:not(.dashboard-bottom-nav-embedded) {
+  border-color:transparent!important;
+  background:linear-gradient(180deg,#191923,#101016) padding-box,
+    linear-gradient(110deg,#7C3AED,#A855F7,#7C3AED) border-box!important;
+}

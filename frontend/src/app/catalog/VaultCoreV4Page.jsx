@@ -611,7 +611,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         </section>
       </div>}
 
-      {ordersOpen && <div className="vc4-overlay" onClick={()=>setOrdersOpen(false)}>
+      {ordersOpen && <div className="vc4-overlay vc4-orders-overlay" onClick={()=>setOrdersOpen(false)}>
         <section className="vc4-dialog vc4-orders" role="dialog" aria-modal="true" aria-label="Pesanan" onClick={(e)=>e.stopPropagation()}>
           <button className="vc4-close" type="button" onClick={()=>setOrdersOpen(false)}>×</button>
           <span className="vc4-eyebrow">AKUN PEMBELI</span><h2>Pesanan.</h2>
