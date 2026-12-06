@@ -7,7 +7,7 @@ const inTelegram = Boolean(tg && tg.initData);
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 const money = new Intl.NumberFormat('id-ID');
-const state = { variants: [], products: [], loaded: false, loadError: '', orderFilter: 'all', orderRows: [], catalogGroup:'ALL', catalogGame:'ALL', search:'', customerInputs:{} };
+const state = { variants: [], products: [], loaded: false, loadError: '', orderFilter: 'all', orderRows: [], catalogGroup:'ALL', catalogGame:'ALL', search:'', customerInputs:{}, homePromoIndex:0 };
 let creatingOrder = false;
 let lastInvoice = null;
 let renderId = 0;
@@ -52,6 +52,32 @@ const APP_ROUTES = Object.freeze({
   product:(id) => '/product/' + encodeURIComponent(id),
   done:(orderNumber) => '/done/' + encodeURIComponent(orderNumber)
 });
+const HOME_PROMO_SLIDES = [
+  {
+    eyebrow:'PAPAN PROMO · VAULT CORE',
+    title:'Temukan akun game',
+    highlight:'pilihanmu.',
+    description:'Jelajahi akun game dan layanan joki dari empat game pilihan.',
+    cta:'Jelajahi Store',
+    route:APP_ROUTES.catalog
+  },
+  {
+    eyebrow:'KATALOG AKUN · 4 GAME',
+    title:'Cari akun sesuai',
+    highlight:'kebutuhanmu.',
+    description:'Bandingkan spesifikasi dan ketersediaan produk sebelum memesan.',
+    cta:'Lihat Pilihan Akun',
+    route:APP_ROUTES.catalog + '?group=Akun'
+  },
+  {
+    eyebrow:'PEMBELIAN MUDAH',
+    title:'Pilih. Periksa.',
+    highlight:'Bayar.',
+    description:'Periksa detail produk, lalu lanjutkan pembayaran melalui QRIS dinamis.',
+    cta:'Cara Pembelian',
+    route:APP_ROUTES.catalog + '#catalog-footer-buy-guide'
+  }
+];
 const go = (path) => { location.hash = '#' + (path.startsWith('/') ? path : '/' + path); };
 const routeParts = () => (location.hash || '#/home').slice(1).split('/').filter(Boolean).map((part) => decodeURIComponent(part));
 const gameOf = (code) => GAMES[code] || {name:String(code || 'Game'),short:'Game',art:'/assets/03-categories/category-other.png'};
@@ -157,6 +183,51 @@ function toast(message) {
   document.body.append(node);
   window.setTimeout(() => node.remove(), 3200);
 }
+function setHomePromoSlide(index) {
+  const count = HOME_PROMO_SLIDES.length;
+  state.homePromoIndex = ((Number(index) || 0) % count + count) % count;
+  const hero = $('.vc-miniapp-home-hero');
+  if (!hero) return;
+  hero.querySelectorAll('[data-home-promo-panel]').forEach((panel) => {
+    const active = Number(panel.getAttribute('data-home-promo-panel')) === state.homePromoIndex;
+    panel.hidden = !active;
+    panel.setAttribute('aria-hidden',String(!active));
+    panel.classList.toggle('is-active',active);
+  });
+  hero.querySelectorAll('[data-home-promo-slide]').forEach((button) => {
+    const active = Number(button.getAttribute('data-home-promo-slide')) === state.homePromoIndex;
+    button.classList.toggle('is-active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+}
+function stepHomePromo(direction) {
+  setHomePromoSlide(state.homePromoIndex + Number(direction || 1));
+}
+function homePromoMarkup() {
+  const activeIndex = state.homePromoIndex % HOME_PROMO_SLIDES.length;
+  const panels = HOME_PROMO_SLIDES.map((slide,index) => {
+    const active = index === activeIndex;
+    return '<div class="vc-miniapp-home-slide' + (active ? ' is-active' : '') + '" data-home-promo-panel="' + index + '"' +
+      (active ? '' : ' hidden') + ' aria-hidden="' + String(!active) + '">' +
+      '<small><i></i>' + esc(slide.eyebrow) + '</small>' +
+      '<h1>' + esc(slide.title) + ' <em>' + esc(slide.highlight) + '</em></h1>' +
+      '<p>' + esc(slide.description) + '</p>' +
+      '<button class="hero-cta" type="button" data-go="' + esc(slide.route) + '">' + esc(slide.cta) + ' <b>↗</b></button>' +
+      '</div>';
+  }).join('');
+  const dots = HOME_PROMO_SLIDES.map((slide,index) =>
+    '<button type="button" class="vc-miniapp-home-dot' + (index === activeIndex ? ' is-active' : '') + '" data-home-promo-slide="' + index +
+    '" aria-label="Tampilkan slide ' + (index + 1) + '" aria-pressed="' + String(index === activeIndex) + '"></button>'
+  ).join('');
+  return '<section class="home-promo promo-board vc-miniapp-home-hero" role="region" aria-roledescription="carousel" aria-label="Promosi VAULT CORE" aria-live="off">' +
+    '<div class="vc-miniapp-home-slides">' + panels + '</div>' +
+    '<div class="vc-miniapp-home-controls">' +
+    '<button type="button" class="vc-miniapp-home-arrow" data-home-promo-step="-1" aria-label="Slide sebelumnya">‹</button>' +
+    '<div class="vc-miniapp-home-dots" role="group" aria-label="Pilih slide promosi">' + dots + '</div>' +
+    '<button type="button" class="vc-miniapp-home-arrow" data-home-promo-step="1" aria-label="Slide berikutnya">›</button>' +
+    '</div></section>';
+}
+
 function setPage(markup, active, hideNav) {
   if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   const view = $('#view');
@@ -286,7 +357,7 @@ function home() {
     headerHome() +
     '<main class="home-v3">' +
       '<form class="search home-search" id="home-search-form">' + icon('search') + '<input id="home-search" type="search" value="' + esc(state.search || '') + '" placeholder="Cari akun game atau layanan joki..." autocomplete="off"><button type="submit" aria-label="Cari produk">' + icon('next') + '</button></form>' +
-      '<section class="home-promo promo-board"><div class="home-promo-copy"><small><i></i>PAPAN PROMO · VAULT CORE</small><h1>Temukan akun game <em>& layanan joki</em></h1><p>Telusuri katalog empat game pilihan.</p><div class="home-promo-tags"><span>AKUN GAME</span><span>JOKI</span><span>4 GAME</span></div><button type="button" data-go="' + APP_ROUTES.catalog + '">Jelajahi Store <b>↗</b></button></div><div class="vc-miniapp-promo-visual" aria-hidden="true"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="/assets/02-hero/hero-vaultcore-loop.webp" type="image/webp"><img src="/assets/02-hero/hero-vaultcore.jpg" alt=""></picture><span>VAULT CORE · DIGITAL STORE</span></div></section>' +
+      homePromoMarkup() +
       '<div class="section-head"><h2>Kategori Game</h2><button type="button" data-go="' + APP_ROUTES.catalog + '">Lihat Semua ›</button></div>' +
       '<section class="games home-games">' + gameTiles + '</section>' +
       '<div class="home-group-tabs"><button type="button" class="on" data-store-group="ALL">Semua</button><button type="button" data-store-group="Akun">Akun</button><button type="button" data-store-group="Jasa Joki">Joki</button></div>' +
@@ -704,6 +775,10 @@ function copyText(value) {
   return Promise.resolve(fallback());
 }
 function handleClick(event) {
+  const promoStep = event.target.closest('[data-home-promo-step]');
+  if (promoStep) { stepHomePromo(promoStep.getAttribute('data-home-promo-step')); return; }
+  const promoSlide = event.target.closest('[data-home-promo-slide]');
+  if (promoSlide) { setHomePromoSlide(promoSlide.getAttribute('data-home-promo-slide')); return; }
   const storeGame = event.target.closest('[data-store-game]');
   if (storeGame) {
     state.catalogGame = storeGame.getAttribute('data-store-game') || 'ALL';
@@ -848,6 +923,11 @@ function init() {
   }
   document.addEventListener('click',handleClick);
   document.addEventListener('input',handleInput);
+  if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    window.setInterval(() => {
+      if ($('.vc-miniapp-home-hero')) stepHomePromo(1);
+    },6000);
+  }
   document.addEventListener('submit',handleSubmit);
   window.addEventListener('hashchange',render);
   const splash = $('#splash');
