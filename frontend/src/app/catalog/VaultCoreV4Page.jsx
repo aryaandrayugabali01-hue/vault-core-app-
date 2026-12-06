@@ -6,6 +6,7 @@ import './page.css';
 import { GAME_ART } from '../../lib/marketplace.js';
 import { getCustomerVisibleProductAttributes } from '../../lib/product-attributes.js';
 import { WEB_ROUTES, customerLoginHref } from '../../lib/routes.js';
+import { CustomerStoreHeader, CustomerHeaderAction, NavigationIcon } from '../../components/store-navigation.jsx';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const GROUPS = ['Akun','Jasa Joki','Item In-Game','Produk Lainnya'];
@@ -444,20 +445,12 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
   return (
     <div className="vc4-shell">
-      <header className="vc4-nav">
-        <a href={WEB_ROUTES.home} className="vc4-brand" aria-label="VAULT CORE Beranda">
-          <img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE"/>
-        </a>
-        <nav className="vc4-nav-links" aria-label="Kategori game">
-          <button type="button" className={game==='ALL'?'active':''} onClick={() => setGame('ALL')}>Semua</button>
-          {Object.entries(GAME_NAMES).map(([code,label]) => <button type="button" key={code} className={game===code?'active':''} onClick={() => setGame(code)}>{label}</button>)}
-        </nav>
-        <div className="vc4-nav-actions">
-          <a className="vc4-account-link" href={WEB_ROUTES.account}>{customer ? 'Akun' : 'Masuk'}</a>
-          <button type="button" onClick={showOrders}>Pesanan</button>
-          <button type="button" className="vc4-cart-button" onClick={() => setCartOpen(true)}>Keranjang <span>{cart.reduce((n,item)=>n+item.quantity,0)}</span></button>
-        </div>
-      </header>
+      <CustomerStoreHeader>
+        <CustomerHeaderAction href="#catalog-search" icon="search" label="Cari produk"/>
+        <CustomerHeaderAction href={WEB_ROUTES.orders} icon="bell" label="Riwayat pesanan"/>
+        <CustomerHeaderAction href={WEB_ROUTES.account} icon="user" label={customer ? 'Profil akun' : 'Masuk akun'}/>
+        <CustomerHeaderAction onClick={() => setCartOpen(true)} icon="cart" label="Keranjang" badge={cart.reduce((n,item)=>n+item.quantity,0)}/>
+      </CustomerStoreHeader>
 
       <main className="vc4-main">
         <section className="vc4-page-head">
@@ -468,7 +461,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           </div>
         </section>
 
-        <section className={"vc4-featured-hero " + (featuredProduct ? "has-product" : "no-product")} aria-label="Sorotan katalog">
+        <section className={"vc4-featured-hero vc4-featured-hero-compact " + (featuredProduct ? "has-product" : "no-product")} aria-label="Sorotan katalog">
           <div className="vc4-featured-copy">
             <div className="vc4-featured-kicker"><span>VAULT CORE PICKS</span><span className="vc4-featured-live">KATALOG AKTIF</span></div>
             <h2>{featuredProduct ? featuredProduct.name : 'Temukan akun game pilihanmu.'}</h2>
@@ -476,7 +469,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             {featuredProduct && <div className="vc4-featured-price"><small>HARGA SAAT INI</small><PriceDisplay product={featuredProduct}/></div>}
             <div className="vc4-featured-actions">
               {featuredProduct && <button type="button" onClick={() => setSelected({variant_id:featuredProduct.variant_id,product:featuredProduct})}>Lihat detail produk <span>↗</span></button>}
-              <a href="#game-catalog">Jelajahi semua game <span>↓</span></a>
             </div>
           </div>
           <div className="vc4-featured-art" aria-hidden="true">
@@ -484,13 +476,10 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           </div>
         </section>
 
-        <section className="vc4-purchase-journey" id="catalog-footer-buy-guide" aria-label="Alur pembelian">
-          <div className="vc4-journey-heading"><span>MUDAH & TERARAH</span><strong>Alur pembelian</strong></div>
-          <ol>
-            <li><span>01</span><div><strong>Pilih game</strong><small>Tentukan kategori dan akun</small></div></li>
-            <li><span>02</span><div><strong>Periksa detail</strong><small>Cek spesifikasi dan ketentuan</small></div></li>
-            <li><span>03</span><div><strong>Bayar dengan QRIS</strong><small>Pindai kode QRIS dinamis</small></div></li>
-          </ol>
+        <section className="vc4-search-row" aria-label="Cari produk">
+          <NavigationIcon name="search"/>
+          <input id="catalog-search" type="search" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Cari akun game atau layanan joki…" aria-label="Cari produk atau varian" autoComplete="off"/>
+          {search && <button type="button" onClick={()=>setSearch('')} aria-label="Hapus pencarian">×</button>}
         </section>
 
         <section className="vc4-game-row" id="game-catalog" aria-label="Pilih game">
@@ -506,7 +495,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           {['ALL',...availableGroups].map((item) => <button type="button" key={item} className={group===item?'active':''} onClick={() => setGroup(item)}>
             {item==='ALL'?'Semua jenis':item==='Jasa Joki'?'Joki':item}
           </button>)}
-          <input type="search" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Cari produk atau varian…" aria-label="Cari produk atau varian"/>
         </section>
 
         {game==='MLBB' && group==='Akun' && <section className="vc4-mlbb-filters">
@@ -556,6 +544,15 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                   </div>
                 : <div className="vc4-empty"><h2>Produk tidak ditemukan.</h2><p>Ubah game, jenis produk, atau kata pencarian.</p></div>}
             </section>}
+        <section className="vc4-purchase-journey" id="catalog-footer-buy-guide" aria-label="Alur pembelian">
+          <div className="vc4-journey-heading"><span>MUDAH & TERARAH</span><strong>Alur pembelian</strong></div>
+          <ol>
+            <li><span>01</span><div><strong>Pilih game</strong><small>Tentukan kategori dan akun</small></div></li>
+            <li><span>02</span><div><strong>Periksa detail</strong><small>Cek spesifikasi dan ketentuan</small></div></li>
+            <li><span>03</span><div><strong>Bayar dengan QRIS</strong><small>Pindai kode QRIS dinamis</small></div></li>
+          </ol>
+        </section>
+
         <footer className="vc4-footer">
           <p>Website dan Telegram Mini App menggunakan katalog, akun pelanggan, dan backend VAULT CORE yang sama.</p>
           <p>Status pembayaran ditetapkan oleh backend setelah verifikasi resmi sesuai kanal transaksi. Telegram Mini App tetap menggunakan invoice resmi Telegram Stars (XTR). Data Joki hanya berupa identitas game dan parameter pengerjaan; password, OTP, dan kredensial autentikasi tidak diminta.</p>
