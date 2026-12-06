@@ -2794,3 +2794,79 @@ body {
 @media(prefers-reduced-motion:reduce) {
   .vc-mobile-app .vc-miniapp-home-hero {background-image:linear-gradient(90deg,rgba(3,10,8,.96),rgba(3,10,8,.72))}
 }
+
+
+/* Fixed hero geometry: every promotion slide uses the same frame regardless of copy length. */
+.home-v3 .home-promo.vc-home-hero-carousel {
+  height:226px!important;
+  min-height:226px!important;
+  max-height:226px!important;
+  box-sizing:border-box!important;
+}
+.home-v3 .vc-home-hero-copy {
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  box-sizing:border-box!important;
+  overflow:hidden;
+  align-content:center;
+}
+.home-v3 .vc-home-hero-copy h1 {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+.home-v3 .vc-home-hero-copy p {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+@media(max-width:380px) {
+  .home-v3 .home-promo.vc-home-hero-carousel {
+    height:214px!important;
+    min-height:214px!important;
+    max-height:214px!important;
+  }
+}
+
+/* The Mini App has the same fixed-height frame and text limits as the website hero. */
+.vc-mobile-app .vc-miniapp-home-hero {
+  height:226px!important;
+  min-height:226px!important;
+  max-height:226px!important;
+  box-sizing:border-box!important;
+}
+.vc-mobile-app .vc-miniapp-home-slides {
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+}
+.vc-mobile-app .vc-miniapp-home-slide {
+  height:226px!important;
+  min-height:226px!important;
+  max-height:226px!important;
+  box-sizing:border-box!important;
+  overflow:hidden;
+}
+.vc-mobile-app .vc-miniapp-home-slide h1,
+.vc-mobile-app .vc-miniapp-home-slide p {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.vc-mobile-app .vc-miniapp-home-slide h1 {-webkit-line-clamp:2}
+.vc-mobile-app .vc-miniapp-home-slide p {-webkit-line-clamp:2}
+@media(max-width:360px) {
+  .vc-mobile-app .vc-miniapp-home-hero {
+    height:214px!important;
+    min-height:214px!important;
+    max-height:214px!important;
+  }
+  .vc-mobile-app .vc-miniapp-home-slide {
+    height:214px!important;
+    min-height:214px!important;
+    max-height:214px!important;
+  }
+}
