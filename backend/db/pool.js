@@ -67,6 +67,11 @@ export function createDatabaseAdapter({
         await context.client.connect();
       } catch (error) {
         context.error = error;
+        // Log only non-sensitive diagnostics; never emit connection strings or credentials.
+        console.error('DATABASE_REQUEST_CONTEXT_CONNECT_FAILED', {
+          name: error?.name || 'Error',
+          code: error?.code || 'UNKNOWN'
+        });
       }
       return next();
     });
