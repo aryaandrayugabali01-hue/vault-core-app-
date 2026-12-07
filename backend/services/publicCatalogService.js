@@ -77,6 +77,12 @@ export function toPublicCatalogProduct(sku) {
     availability_mode:sku?.availability_mode ?? 'READY',
     indent_deadline_days:sku?.indent_deadline_days ?? null,
     customer_input_fields:sanitizeCustomerInputFields(sku?.customer_input_fields),
+    marketplace_category_id:sku?.marketplace_category_id == null ? null : Number(sku.marketplace_category_id),
+    marketplace_category_slug:sku?.marketplace_category_slug ?? null,
+    marketplace_category_name:sku?.marketplace_category_name ?? null,
+    marketplace_category_description:sku?.marketplace_category_description ?? '',
+    marketplace_category_icon:sku?.marketplace_category_icon ?? null,
+    purchase_guide:Array.isArray(sku?.purchase_guide) ? sku.purchase_guide : [],
     display_stock:resolveDisplayStock({actualStock:actual,mode:sku?.display_stock_mode,override:sku?.display_stock_override}) === 1 ? 1 : null,
     is_purchaseable:Number.isSafeInteger(price) && price>1,
     is_available:actual>0
@@ -135,6 +141,7 @@ const PUBLIC_VARIANTS_SQL = `
            WHERE p.variant_id=v.variant_id
              AND p.status='ACTIVE' AND COALESCE(p.is_test,FALSE)=FALSE
              AND p.sale_price_xtr>1
+             AND (p.marketplace_category_id IS NULL OR mc.id IS NOT NULL)
              AND (
                (v.kategori_produk='Akun' AND p.fulfillment_type='GAME_ACCOUNT_TRANSFER')
                OR (v.kategori_produk='Jasa Joki' AND p.fulfillment_type='SERVICE_INSTRUCTIONS')
@@ -150,8 +157,13 @@ const STANDALONE_PRODUCTS_SQL = `
   SELECT p.id,p.game_category,p.name,p.description,p.tier,p.sale_price_xtr,p.sale_price_idr,p.image_url,p.image_gallery,
          p.attributes,p.customer_terms,p.fulfillment_eta,p.availability_mode,p.indent_deadline_days,
          p.customer_input_fields,p.display_stock_mode,p.display_stock_override,
+         mc.id AS marketplace_category_id,mc.slug AS marketplace_category_slug,
+         mc.name AS marketplace_category_name,mc.description AS marketplace_category_description,
+         mc.icon AS marketplace_category_icon,mc.purchase_guide,
          stock.available_stock AS actual_stock
   FROM products p
+  LEFT JOIN marketplace_categories mc
+    ON mc.id=p.marketplace_category_id AND mc.is_active=TRUE
   CROSS JOIN LATERAL (
     SELECT COUNT(*)::int AS available_stock
     FROM inventory_items i
@@ -162,6 +174,7 @@ const STANDALONE_PRODUCTS_SQL = `
   WHERE p.variant_id IS NULL AND p.status='ACTIVE'
     AND COALESCE(p.is_test,FALSE)=FALSE AND p.sale_price_xtr>1
     AND p.fulfillment_type IN ('GAME_ACCOUNT_TRANSFER','SERVICE_INSTRUCTIONS','GIFT_CODE','REDEEM_CODE','VOUCHER_CODE','LICENSE_KEY','DIGITAL_FILE')
+    AND (p.marketplace_category_id IS NULL OR mc.id IS NOT NULL)
     AND stock.available_stock>0
   ORDER BY p.created_at DESC,p.id DESC
 `;
@@ -189,7 +202,7 @@ export async function getPublicCatalogVariants(db = pool) {
     variant_id:-Number(product.id),
     game_code:gameCodes[product.game_category] || product.game_category,
     game:gameLabels[product.game_category] || product.game_category,
-    category:'Produk Lainnya',
+    category:product.marketplace_category_name || 'Produk Lainnya',
     name:product.name,
     order_ready:true,
     skus:[toPublicCatalogProduct(product)]
