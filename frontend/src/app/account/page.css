@@ -4,9 +4,10 @@
   width:100%;
   min-height:calc(100dvh - 76px);
   display:flex;
-  align-items:flex-start;
-  justify-content:center;
-  padding:24px 14px calc(116px + env(safe-area-inset-bottom,0px));
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  padding:0 0 calc(116px + env(safe-area-inset-bottom,0px));
   background:
     radial-gradient(ellipse at 50% 0%,rgba(124,58,237,.14),transparent 42%),
     #0B0B0F;
@@ -273,10 +274,71 @@ button.customer-account-secondary {
 @media(max-width:520px) {
   .customer-account-page {
     min-height:calc(100dvh - 56px);
-    padding:18px 12px calc(116px + env(safe-area-inset-bottom,0px));
+    padding:0 0 calc(116px + env(safe-area-inset-bottom,0px));
   }
   .customer-account-card {padding:21px 16px;gap:13px;border-radius:19px}
   .customer-account-brand img {width:146px;max-height:34px}
   .customer-account-intro {font-size:11px;line-height:1.6}
   .customer-account-identity {gap:11px;padding:11px}
+}
+
+
+.customer-account-content{width:min(100%,430px);display:grid;gap:15px;padding:20px 14px 0}
+.customer-account-page-heading{display:grid;gap:6px;padding:0 3px}
+.customer-account-page-heading .customer-account-kicker{text-align:left}
+.customer-account-page-heading h1{margin:0;color:#F4F3FA;font-size:28px;line-height:1.12;letter-spacing:-.045em;text-align:left}
+.customer-account-page-heading p{margin:0;color:#A7A5B5;font-size:12px;line-height:1.55;text-align:left}
+.customer-account-card{width:100%;gap:17px}
+.customer-profile-auth-heading{display:grid;gap:6px}
+.customer-profile-auth-heading h2{margin:0;color:#F4F3FA;font-size:19px;line-height:1.25;letter-spacing:-.025em}
+.customer-profile-auth-heading p{margin:0;color:#A7A5B5;font-size:12px;line-height:1.55}
+.customer-account-status-loading{color:#C084FC}
+.customer-profile-identity{display:flex;align-items:center;gap:12px;min-width:0;padding:14px;border:1px solid rgba(168,85,247,.22);border-radius:16px;background:linear-gradient(145deg,rgba(124,58,237,.12),rgba(255,255,255,.025))}
+.customer-profile-avatar{display:grid;width:54px;height:54px;flex:0 0 54px;place-items:center;border:1px solid rgba(192,132,252,.45);border-radius:17px;background:linear-gradient(145deg,#7C3AED,#A855F7);color:#fff;font-size:22px;font-weight:900;box-shadow:0 7px 19px rgba(124,58,237,.18)}
+.customer-profile-identity-copy{display:grid;gap:4px;min-width:0;flex:1}
+.customer-profile-identity-copy strong{color:#F4F3FA;font-size:15px;overflow-wrap:anywhere}
+.customer-profile-identity-copy small{color:#A7A5B5;font-size:11px;overflow-wrap:anywhere}
+.customer-profile-active-badge,.customer-profile-state{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:23px;padding:4px 8px;border:1px solid rgba(163,255,46,.22);border-radius:999px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:9px;font-weight:850;white-space:nowrap}
+.customer-profile-section{display:grid;gap:11px;padding-top:16px;border-top:1px solid rgba(168,85,247,.17)}
+.customer-profile-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.customer-profile-section-heading h2{margin:0;color:#F4F3FA;font-size:14px;font-weight:850}
+.customer-profile-section-heading>span{color:#8E8A9B;font-size:9px;font-weight:850;letter-spacing:.12em}
+.customer-profile-information{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.customer-profile-information>div{display:grid;gap:5px;min-width:0;padding:11px;border:1px solid rgba(168,85,247,.15);border-radius:12px;background:rgba(255,255,255,.025)}
+.customer-profile-information small{color:#8F8B9C;font-size:10px}
+.customer-profile-information strong{color:#F4F3FA;font-size:12px;overflow-wrap:anywhere}
+.customer-profile-list{display:grid;gap:8px}
+.customer-profile-row,.customer-profile-menu-item{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid rgba(168,85,247,.15);border-radius:13px;background:rgba(255,255,255,.025);text-decoration:none}
+.customer-profile-row-icon{display:grid;width:36px;height:36px;flex:0 0 36px;place-items:center;border:1px solid rgba(168,85,247,.2);border-radius:11px;background:rgba(124,58,237,.10);color:#C084FC}
+.customer-profile-row-icon svg{width:18px;height:18px}
+.customer-profile-row-copy{display:grid;gap:4px;min-width:0;flex:1}
+.customer-profile-row-copy strong{color:#F4F3FA;font-size:12px;font-weight:850}
+.customer-profile-row-copy small{color:#9692A3;font-size:10px;line-height:1.45}
+.customer-profile-state{min-height:22px;padding:4px 7px;border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.04);color:#B7B4C5;font-size:8px}
+.customer-profile-state.is-success{border-color:rgba(163,255,46,.22);background:rgba(163,255,46,.08);color:#C7F69A}
+.customer-profile-inline-action{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 9px;border:1px solid rgba(168,85,247,.35);border-radius:9px;background:rgba(124,58,237,.12);color:#D8B4FE;font-size:10px;font-weight:850;text-decoration:none;white-space:nowrap}
+.customer-profile-menu-item>svg{width:16px;height:16px;flex:0 0 16px;color:#8F8B9C}
+.customer-profile-menu-item:active{border-color:rgba(168,85,247,.38);background:rgba(124,58,237,.08)}
+.customer-profile-recovery-action{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0 0;border-top:1px solid rgba(168,85,247,.12)}
+.customer-profile-recovery-action>div{display:grid;gap:4px;min-width:0}
+.customer-profile-recovery-action strong{color:#F4F3FA;font-size:11px}
+.customer-profile-recovery-action small{color:#9692A3;font-size:10px;line-height:1.4}
+.customer-profile-recovery-action button,.customer-account-recovery button{min-height:34px;padding:6px 10px;border:1px solid rgba(168,85,247,.32);border-radius:9px;background:rgba(124,58,237,.12);color:#D8B4FE;font-size:10px;font-weight:850;white-space:nowrap}
+.customer-account-recovery{text-align:left}
+.customer-account-recovery strong{color:#D8B4FE}
+.customer-account-recovery p{text-align:left}
+.customer-account-recovery code{text-align:center}
+.customer-account-recovery button{width:100%;color:#C7F69A;border-color:rgba(163,255,46,.3);background:rgba(163,255,46,.08)}
+.customer-profile-logout{width:100%;min-height:44px;padding:10px 14px;border:1px solid rgba(255,105,120,.24);border-radius:11px;background:rgba(255,76,96,.07);color:#FF9AAA;font-size:12px;font-weight:850}
+.customer-profile-logout:disabled{opacity:.55;cursor:wait}
+.customer-account-unavailable{display:grid;gap:10px}
+.customer-account-unavailable p{margin:0;color:#B7B4C5;font-size:12px;line-height:1.5}
+.customer-profile-inline-action:focus-visible,.customer-profile-menu-item:focus-visible,.customer-profile-recovery-action button:focus-visible,.customer-profile-logout:focus-visible{outline:2px solid #A855F7;outline-offset:3px}
+@media(max-width:380px){
+  .customer-account-content{padding:16px 11px 0;gap:13px}
+  .customer-account-card{padding:19px 14px;gap:15px}
+  .customer-profile-information{grid-template-columns:minmax(0,1fr)}
+  .customer-profile-identity{padding:12px;gap:9px}
+  .customer-profile-avatar{width:48px;height:48px;flex-basis:48px}
+  .customer-profile-inline-action{padding:6px 7px;font-size:9px}
 }
