@@ -333,7 +333,7 @@ test('storefront click targets and Mini App actions resolve to working routes or
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const premiumCss = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
-  assert.match(home, /href=\{WEB_ROUTES\.orders\} icon="bell" label="My Orders"/);
+  assert.match(home, /href=\{WEB_ROUTES\.orders\} icon="bell" label="Riwayat pesanan"/);
   assert.match(home, /<CustomerStoreHeader>/);
   assert.match(navigation, /export function CustomerStoreHeader/);
   assert.match(navigation, /customer-header-action/);
@@ -1428,7 +1428,7 @@ test('Owner SKU lifecycle saves one safe form and publishes eligible stock witho
   assert.ok(layout.includes('<StoreChrome />'));
   for (const label of ['Beranda','Produk','Bantuan','Akun']) assert.ok(navigation.includes(label));
   assert.ok(catalog.includes('<CustomerStoreHeader>'));
-  assert.ok(navigation.includes('className="dashboard-topbar customer-store-header"'));
+  assert.match(navigation, /className=\{'dashboard-topbar customer-store-header'/);
   assert.ok(catalog.includes('className="vc4-main"'));
   assert.ok(catalogStyles.includes('body:has(.vc4-shell) .store-bottom-nav-shell'));
   assert.ok(catalogStyles.includes('backdrop-filter:saturate(180%) blur(18px)'));
