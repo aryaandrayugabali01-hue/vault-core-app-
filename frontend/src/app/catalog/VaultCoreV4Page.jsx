@@ -9,7 +9,7 @@ import { WEB_ROUTES, customerLoginHref } from '../../lib/routes.js';
 import { CustomerStoreHeader, CustomerHeaderAction, NavigationIcon } from '../../components/store-navigation.jsx';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
-const GROUPS = ['Akun','Jasa Joki','Item In-Game','Produk Lainnya'];
+const GROUPS = ['Akun','Jasa Joki','Skin','Gift Hero','Gift Item','Item In-Game','Produk Lainnya'];
 const GAME_NAMES = { MLBB:'Mobile Legends', FF:'Free Fire', ROBLOX:'Roblox', GI:'Genshin Impact' };
 const MARKET_GAME_CODE = { MLBB:'MLBB', FF:'FREE_FIRE', ROBLOX:'ROBLOX', GI:'GENSHIN' };
 const STATUS = {
@@ -307,9 +307,19 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     return true;
   }),[flatProducts,game,group,search,filters]);
 
-  const availableGroups = useMemo(() => GROUPS.filter((category) =>
-    flatProducts.some((product) => product.group === category)
-  ),[flatProducts]);
+  const availableGroups = useMemo(() => {
+    const present = GROUPS.filter((category) =>
+      flatProducts.some((product) => product.group === category)
+    );
+    if (game !== 'MLBB') return present.filter((category) =>
+      !['Skin','Gift Hero','Gift Item'].includes(category)
+    );
+    const mlbbTabs = ['Akun','Skin','Gift Hero','Gift Item'];
+    return [
+      ...mlbbTabs,
+      ...present.filter((category) => !mlbbTabs.includes(category))
+    ];
+  },[flatProducts,game]);
 
   const addToCart = (product) => {
     const fields=Array.isArray(product.customer_input_fields)?product.customer_input_fields:[];
@@ -514,7 +524,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         {loading
           ? <div className="vc4-product-skeleton-grid" aria-label="Memuat produk">{Array.from({length:4},(_,i)=><div className="vc4-product-skeleton" key={i}><b className="vc4-skeleton-art"/><i className="vc4-skeleton-line"/><i className="vc4-skeleton-line short"/></div>)}</div>
           : <section className="vc4-products-section">
-              <div className="vc4-products-heading"><div><span>STORE · KATALOG AKTIF</span><h2>{group==='ALL'?'Produk tersedia':group==='Jasa Joki'?'Layanan Joki':group==='Item In-Game'?'Item In-Game':group==='Produk Lainnya'?'Produk Lainnya':'Akun game'}</h2></div><small>{visibleProducts.length} produk</small></div>
+              <div className="vc4-products-heading"><div><span>STORE · KATALOG AKTIF</span><h2>{group==='ALL'?'Produk tersedia':group==='Jasa Joki'?'Layanan Joki':group==='Item In-Game'?'Item In-Game':group==='Produk Lainnya'?'Produk Lainnya':['Skin','Gift Hero','Gift Item'].includes(group)?group:'Akun game'}</h2></div><small>{visibleProducts.length} produk</small></div>
               {visibleProducts.length>0
                 ? <div className="vc4-product-grid">
                     {visibleProducts.map((product)=>{
