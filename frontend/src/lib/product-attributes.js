@@ -37,12 +37,13 @@ const HIDDEN_CUSTOMER_PRODUCT_ATTRIBUTE_KEYS = new Set([
   'subcategory','subkategori','deliverymethod','metodepenyerahan','handovermethod','transfermethod',
   'xtrprice','pricenote','priceminidr','pricemaxidr','pricecurrency',
   'costpricenote','costpricestatus','costpricextr','fulfillmentmode','fulfillmenttype',
+  'stockmodel','salesenabled','fulfillmentstatus','inventorymodel',
   'ownerattestationref','authorizationevidencestatus','authorizationevidencereference',
   'rightsbasis','publisherplatform','officialtermsurl','chainoftitle','reviewstatus','reviewnotes',
   'reviewertelegramuserid','validuntil'
 ]);
 const HIDDEN_CUSTOMER_ATTRIBUTE_PREFIXES = [
-  'xtrconversion','ownerattestation','authorizationevidence','costprice','rightsreview','stocksource','stocksource'
+  'xtrconversion','ownerattestation','authorizationevidence','costprice','rightsreview','stocksource'
 ];
 export function getCustomerVisibleProductAttributes(attributes) {
   if (!attributes || typeof attributes !== 'object' || Array.isArray(attributes)) return [];
