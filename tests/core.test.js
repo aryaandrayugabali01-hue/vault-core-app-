@@ -204,7 +204,8 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.match(account, /throw new Error\(data\.message/);
   assert.match(account, /nextPath \? '\?next=' \+ encodeURIComponent\(nextPath\)/);
   assert.match(account, /href=\{destination\}/);
-  assert.match(account, /href=\{WEB_ROUTES\.orders\}[\\s\\S]*?Riwayat pesanan/);
+  assert.ok(account.includes('href={WEB_ROUTES.orders}'));
+  assert.ok(account.includes('Riwayat pesanan'));
   assert.match(account, /Kelola informasi, keamanan, dan aktivitas akun Anda/);
   assert.match(account, /Riwayat pesanan/);
   assert.match(account, /Keamanan & akun terhubung/);
@@ -334,7 +335,7 @@ test('storefront click targets and Mini App actions resolve to working routes or
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const premiumCss = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   assert.match(home, /href=\{WEB_ROUTES\.orders\} icon="bell" label="Riwayat pesanan"/);
-  assert.match(home, /<CustomerStoreHeader searchSlot=\\{/);
+  assert.ok(home.includes('<CustomerStoreHeader searchSlot={'));
   assert.match(navigation, /export function CustomerStoreHeader/);
   assert.match(navigation, /customer-header-action/);
   assert.match(home, /className="vc-home-activity" href=\{WEB_ROUTES\.orders\}/);
@@ -2168,7 +2169,8 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(app,/customerId: req\.customer\?\.id/);
   assert.match(account,/Buat Akun/);
   assert.match(account,/Lanjutkan dengan Telegram/);
-  assert.match(account,/Tautkan Akun Telegram/);
+  assert.ok(account.includes('href={linkTelegramUrl}'));
+  assert.match(account,/Hubungkan/);
   assert.doesNotMatch(websiteOrders,/TELEGRAM_LINK_REQUIRED|TELEGRAM_BOT_START_REQUIRED/);
   const miniApp=readFileSync(new URL('../frontend/public/miniapp/app.js',import.meta.url),'utf8');
   assert.match(miniApp,/validate|initData|x-telegram-init-data/);
