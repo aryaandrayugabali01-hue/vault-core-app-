@@ -1510,7 +1510,9 @@ test('Apple v4 mobile product detail preserves SKU price, attributes, terms and 
   assert.ok(page.includes('vc4-details'));
   assert.ok(page.includes('vc4-product-terms'));
   assert.ok(page.includes('vc4-security-guide'));
-  assert.ok(page.includes('Tambah ke keranjang'));
+  assert.ok(page.includes('Lanjut ke Checkout'));
+  assert.ok(page.includes('if(addToCart(selected.product))setCartOpen(true)'));
+  assert.ok(page.includes('return false;'));
   assert.ok(page.includes('BAYAR'));
   assert.ok(page.includes('vc4-qris-payment'));
   assert.ok(page.includes('Periksa Status Pembayaran'));
