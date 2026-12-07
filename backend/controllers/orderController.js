@@ -174,15 +174,28 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
     return res.status(201).json({orderNumber:order.order_number,totalXtr:Number(order.total_xtr),invoiceUrl});
   } catch (error) {
     const providerCode = String(error?.code || error?.name || 'INVOICE_CREATE_FAILED').slice(0,100);
+    const safeProviderMessage = String(error?.providerMessage || error?.message || 'Unknown provider error')
+      .replace(/([?&]apikey=)[^&\\s]+/gi, '$1[redacted]')
+      .replace(/(api[-_ ]?key\\s*[:=]\\s*)[^\\s,;]+/gi, '$1[redacted]')
+      .replace(/[\\r\\n\\t]+/g, ' ')
+      .slice(0,180);
+    const safeProviderStatus = String(error?.providerStatus || '')
+      .replace(/(api[-_ ]?key\\s*[:=]\\s*)[^\\s,;]+/gi, '$1[redacted]')
+      .replace(/[\\r\\n\\t]+/g, ' ')
+      .slice(0,80);
+    const deliveryFailureDetail = paymentMode === 'DIPAYUK_QRIS'
+      ? ['Invoice creation failed', 'code=' + providerCode,
+         Number.isInteger(error?.httpStatus) ? 'http=' + error.httpStatus : '',
+         safeProviderStatus ? 'provider=' + safeProviderStatus : '',
+         'detail=' + safeProviderMessage].filter(Boolean).join('; ').slice(0,420)
+      : 'Invoice creation failed; reservation released.';
     if (paymentMode === 'DIPAYUK_QRIS') {
       const diagnostic = {
         orderNumber: order?.order_number || 'UNKNOWN',
         code: providerCode,
         httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null,
-        providerStatus: error?.providerStatus || null,
-        message: String(error?.providerMessage || error?.message || 'Unknown provider error')
-          .replace(/([?&]apikey=)[^&\s]+/gi, '$1[redacted]')
-          .slice(0,240)
+        providerStatus: safeProviderStatus || null,
+        message: safeProviderMessage
       };
       console.error('[website-qris-invoice-create]', JSON.stringify(diagnostic));
     } else {
@@ -193,9 +206,9 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
       await cleanup.query('BEGIN');
       await cleanup.query(`UPDATE orders SET status='FAILED' WHERE id=$1 AND status='PENDING_PAYMENT'`,[order.id]);
       await cleanup.query(
-        `UPDATE deliveries SET status='REVOKED',last_error='Invoice creation failed; reservation released.'
+        `UPDATE deliveries SET status='REVOKED',last_error=$2
          WHERE order_id=$1 AND status IN ('PENDING','READY','FAILED','REVIEW_REQUIRED')`,
-        [order.id]
+        [order.id,deliveryFailureDetail]
       );
       await cleanup.query(
         `UPDATE inventory_items SET status='AVAILABLE',reserved_order_id=NULL,reserved_until=NULL
