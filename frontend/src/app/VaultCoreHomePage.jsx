@@ -218,7 +218,7 @@ export default function VaultCoreHomePage() {
           draggable="false"
         />
         <div className="vc-home-hero-shade" aria-hidden="true"/>
-        <div className="home-promo-copy vc-home-promo-copy vc-home-hero-copy" key={activePromoSlide}>
+        <div className="vc-home-promo-copy vc-home-hero-copy" key={activePromoSlide}>
           <small><i/>{activePromo.eyebrow}</small>
           <h1>{activePromo.title} <em>{activePromo.highlight}</em></h1>
           <p>{activePromo.description}</p>
