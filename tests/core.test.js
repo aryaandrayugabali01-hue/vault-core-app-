@@ -253,6 +253,41 @@ test('public catalog copy removes stale buyer-doubt text and keeps core SKU fact
   assert.deepEqual(publicProduct.purchase_guide,[{title:'Periksa detail produk'}]);
 });
 
+test('customer-facing product attributes hide stock model and sales control flags', () => {
+  const visible = getCustomerVisibleProductAttributes({
+    win_rate:'49%',
+    main_hero:'Miya',
+    stock_model:'OWNER_MANUAL_FULFILLMENT',
+    sales_enabled:true,
+    total_skins:130,
+    total_heroes:79,
+    linked_account:'Moonton',
+    linked_platforms:'Google Play, Facebook, TikTok',
+    platform_support:'Android dan iOS'
+  });
+  assert.deepEqual(visible,[
+    ['win_rate','49%'],
+    ['main_hero','Miya'],
+    ['total_skins',130],
+    ['total_heroes',79],
+    ['linked_account','Moonton'],
+    ['linked_platforms','Google Play, Facebook, TikTok'],
+    ['platform_support','Android dan iOS']
+  ]);
+});
+
+test('V4 product detail keeps purchase action visible outside the scrollable specifications', () => {
+  const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../frontend/src/app/catalog/page.css', import.meta.url), 'utf8');
+  assert.match(page,/vc4-detail-overlay/);
+  assert.match(page,/className="vc4-detail-scroll"/);
+  assert.match(page,/className="vc4-detail-buybar"/);
+  assert.match(css,/\.vc4-detail-dialog\{[^}]*overflow:hidden\}/);
+  assert.match(css,/\.vc4-detail-scroll\{[^}]*overflow-y:auto/);
+  assert.match(css,/\.vc4-detail-buybar\{[^}]*flex:0 0 auto/);
+  assert.match(css,/\.vc4-detail-overlay\{[^}]*88px[^}]*safe-area-inset-bottom/);
+});
+
 test('public catalog excludes products assigned to disabled marketplace categories', () => {
   const service = readFileSync(new URL('../backend/services/publicCatalogService.js', import.meta.url), 'utf8');
   assert.match(service, /AND \(p\.marketplace_category_id IS NULL OR mc\.id IS NOT NULL\)/);
