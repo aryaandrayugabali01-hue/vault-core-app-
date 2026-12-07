@@ -235,12 +235,56 @@ test('public catalog copy removes stale buyer-doubt text and keeps core SKU fact
     description:source,
     customer_terms:'Pemenuhan manual oleh Owner setelah pembayaran XTR terverifikasi. Produk diserahkan melalui metode yang tercantum untuk SKU ini.',
     fulfillment_eta:'Penyerahan manual oleh VAULT CORE setelah pembayaran Telegram Stars terverifikasi.',
-    attributes:{unbind_terms:'Dapat dilepas setelah 30 hari',season_note:'Rank turun saat reset season',linked_platforms:'Google Play, Facebook, TikTok'}
+    attributes:{unbind_terms:'Dapat dilepas setelah 30 hari',season_note:'Rank turun saat reset season',linked_platforms:'Google Play, Facebook, TikTok'},
+    marketplace_category_id:17,
+    marketplace_category_slug:'mlbb-gift-item',
+    marketplace_category_name:'Gift Item',
+    marketplace_category_description:'Kategori hadiah item MLBB.',
+    marketplace_category_icon:'◇',
+    purchase_guide:[{title:'Periksa detail produk'}]
   });
   assert.doesNotMatch(publicProduct.description, /30 hari|reset season/i);
   assert.equal(publicProduct.customer_terms, '');
   assert.equal(publicProduct.fulfillment_eta, '');
   assert.deepEqual(publicProduct.attributes, {linked_platforms:'Google Play, Facebook, TikTok'});
+  assert.equal(publicProduct.marketplace_category_id,17);
+  assert.equal(publicProduct.marketplace_category_slug,'mlbb-gift-item');
+  assert.equal(publicProduct.marketplace_category_name,'Gift Item');
+  assert.deepEqual(publicProduct.purchase_guide,[{title:'Periksa detail produk'}]);
+});
+
+test('public catalog excludes products assigned to disabled marketplace categories', () => {
+  const service = readFileSync(new URL('../backend/services/publicCatalogService.js', import.meta.url), 'utf8');
+  assert.match(service, /AND \(p\.marketplace_category_id IS NULL OR mc\.id IS NOT NULL\)/);
+  assert.match(service, /LEFT JOIN marketplace_categories mc\s+ON mc\.id=p\.marketplace_category_id AND mc\.is_active=TRUE/);
+  const product = toPublicCatalogProduct({
+    id:17,sale_price_xtr:25,actual_stock:1,
+    marketplace_category_id:17,marketplace_category_slug:'mlbb-gift-item',
+    marketplace_category_name:'Gift Item'
+  });
+  const legacy = toLegacyCatalogResponse([{
+    variant_id:-17,game_code:'MLBB',game:'Mobile Legends',category:'Gift Item',
+    name:'Gift Item',skus:[product]
+  }]);
+  assert.equal(legacy.products[0].variant_category,'Gift Item');
+  assert.equal(legacy.categories[0].slug,'mlbb-gift-item');
+});
+
+test('storefront hero height is fixed and catalogue footer follows the content', () => {
+  const css = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  assert.match(css, /\.home-v3 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:226px!important/s);
+  assert.match(css, /\.home-v3 \.vc-home-hero-copy h1\s*\{[^}]*-webkit-line-clamp:2/s);
+  assert.match(css, /\.home-v3 \.vc-home-hero-copy p\s*\{[^}]*-webkit-line-clamp:2/s);
+  assert.match(css, /\.vc-mobile-app \.vc4-shell\s*\{\s*min-height:0!important/s);
+  assert.match(css, /\.vc-mobile-app \.vc-miniapp-home-hero\s*\{[^}]*height:226px!important/s);
+});
+
+test('QRIS invoice failures preserve redacted provider diagnostics for Owner review', () => {
+  const controller = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
+  assert.match(controller, /safeProviderMessage/);
+  assert.match(controller, /replace\(\/\(api\[-_ \]\?key/);
+  assert.match(controller, /deliveryFailureDetail/);
+  assert.match(controller, /UPDATE deliveries SET status='REVOKED',last_error=\$2/);
 });
 
 test('storefront click targets and Mini App actions resolve to working routes or handlers', () => {
