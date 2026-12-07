@@ -1269,6 +1269,8 @@ test('public catalog DTO is an allowlist and never exposes SKU, cost, handover i
   assert.deepEqual(Object.keys(product),[
     'id','name','description','tier','sale_price_xtr','sale_price_idr','image_url','image_gallery','attributes',
     'customer_terms','fulfillment_eta','availability_mode','indent_deadline_days','customer_input_fields',
+    'marketplace_category_id','marketplace_category_slug','marketplace_category_name',
+    'marketplace_category_description','marketplace_category_icon','purchase_guide',
     'display_stock','is_purchaseable','is_available'
   ]);
   assert.equal(product.tier,'SERVICE');
