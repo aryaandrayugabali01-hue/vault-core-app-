@@ -1516,7 +1516,8 @@ test('Apple v4 mobile product detail preserves SKU price, attributes, terms and 
   assert.ok(page.includes('Periksa Status Pembayaran'));
   assert.ok(styles.includes('@media(max-width:760px)'));
   assert.ok(styles.includes('grid-template-columns:1fr'));
-  assert.ok(styles.includes('.vc4-detail-buybar{position:sticky'));
+  assert.ok(styles.includes('.vc4-detail-scroll{flex:1 1 auto;min-height:0;overflow-y:auto'));
+  assert.ok(styles.includes('.vc4-detail-buybar{position:relative;z-index:3;flex:0 0 auto'));
 });
 
 test('v4 customer catalog footer follows XTR, account-security and Telegram payment rules', () => {
