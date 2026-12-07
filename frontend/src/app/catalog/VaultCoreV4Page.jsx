@@ -569,24 +569,30 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         </footer>
       </main>
 
-      {selected && <div className="vc4-overlay" role="presentation" onClick={()=>setSelected(null)}>
+      {selected && <div className="vc4-overlay vc4-detail-overlay" role="presentation" onClick={()=>setSelected(null)}>
         <section className="vc4-dialog vc4-detail-dialog" role="dialog" aria-modal="true" aria-label="Detail produk" onClick={(e)=>e.stopPropagation()}>
-          <button className="vc4-close" type="button" onClick={()=>setSelected(null)}>×</button>
-          <span className="vc4-eyebrow">{activeVariant?.game} · {activeVariant?.category}</span>
-          <h2>{activeVariant?.name}</h2>
-          {selected.product ? <>
-            <h3>{selected.product.name}</h3>
-            <div className="vc4-product-status">{getProductAvailability(selected.product)}</div>
-            {String(selected.product.tier || '').toUpperCase()==='GOLD' && <div className="vc4-detail-tier-gold">✦ GOLD · BEST VALUE</div>}
-            {Array.isArray(selected.product.image_gallery)&&selected.product.image_gallery.length>0&&<div className="vc4-gallery">{selected.product.image_gallery.map((url,index)=><img key={url+index} src={url} alt={selected.product.name+' '+(index+1)} loading="lazy"/>)}</div>}
-            <p>{selected.product.description}</p>
-            {selected.product.customer_terms && <section className="vc4-product-terms"><h3>Ketentuan produk</h3><p>{selected.product.customer_terms}</p></section>}
-            {selected.product.availability_mode === 'INDENT' && <p className="vc4-eta">Tenggat INDENT: maksimal {selected.product.indent_deadline_days} hari kalender setelah pembayaran.</p>}{selected.product.fulfillment_eta && <p className="vc4-eta">Estimasi pemenuhan: {selected.product.fulfillment_eta}</p>}
-            {selected.product.group === 'Akun' && <section className="vc4-security-guide"><h3>Keamanan Akun</h3><ol><li>Periksa detail akun dan kesesuaian spesifikasi sebelum konfirmasi.</li><li>Ganti kata sandi setelah menerima akses akun.</li><li>Aktifkan verifikasi dua langkah pada akun yang mendukung.</li><li>Pastikan email dan metode pemulihan berada dalam kendali pembeli.</li></ol><p>Garansi mengikuti ketentuan yang ditetapkan pada detail produk.</p></section>}
-            <section className="vc4-listing-specs"><h4>Spesifikasi Produk</h4><div className="vc4-details">{safeAttrs(selected.product.attributes).map(([key,value])=><div key={key}><span>{key.replaceAll('_',' ').replace(/\b[a-z]/g,letter=>letter.toUpperCase())}</span><strong>{String(value)}</strong></div>)}</div></section>
-            {Array.isArray(selected.product.customer_input_fields)&&selected.product.customer_input_fields.length>0&&<section className="vc4-customer-inputs"><h4>Data untuk Pesanan</h4><p>Isi data game dan target pengerjaan sesuai petunjuk produk.</p>{selected.product.customer_input_fields.map((field)=>{const values=customerInputs[selected.product.id]||{};return <label key={field.label}>{field.label}{field.required&&<span> · Wajib</span>}{field.type==='textarea'?<textarea maxLength={field.maxLength||240} value={values[field.label]||''} onChange={(event)=>updateCustomerInput(selected.product.id,field.label,event.target.value)}/>:<input type={field.type==='number'?'number':'text'} inputMode={field.type==='number'?'numeric':'text'} maxLength={field.type==='number'?undefined:(field.maxLength||240)} value={values[field.label]||''} onChange={(event)=>updateCustomerInput(selected.product.id,field.label,event.target.value)}/>}</label>})}</section>}
-            <div className="vc4-detail-buybar"><PriceDisplay product={selected.product}/><button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_purchaseable} onClick={()=>addToCart(selected.product)}>{selected.product.is_available&&selected.product.is_purchaseable?'Tambah ke keranjang':'Tidak tersedia'}</button></div>
-          </> : <p>Produk belum tersedia pada varian ini.</p>}
+          <button className="vc4-close" type="button" onClick={()=>setSelected(null)} aria-label="Tutup detail produk">×</button>
+          <div className="vc4-detail-scroll">
+            <span className="vc4-eyebrow">{activeVariant?.game} · {activeVariant?.category}</span>
+            <h2>{activeVariant?.name}</h2>
+            {selected.product ? <>
+              <h3>{selected.product.name}</h3>
+              <div className="vc4-product-status">{getProductAvailability(selected.product)}</div>
+              {String(selected.product.tier || '').toUpperCase()==='GOLD' && <div className="vc4-detail-tier-gold">✦ GOLD · BEST VALUE</div>}
+              {Array.isArray(selected.product.image_gallery)&&selected.product.image_gallery.length>0&&<div className="vc4-gallery">{selected.product.image_gallery.map((url,index)=><img key={url+index} src={url} alt={selected.product.name+' '+(index+1)} loading="lazy"/>)}</div>}
+              <p>{selected.product.description}</p>
+              {selected.product.customer_terms && <section className="vc4-product-terms"><h3>Ketentuan produk</h3><p>{selected.product.customer_terms}</p></section>}
+              {selected.product.availability_mode === 'INDENT' && <p className="vc4-eta">Tenggat INDENT: maksimal {selected.product.indent_deadline_days} hari kalender setelah pembayaran.</p>}
+              {selected.product.fulfillment_eta && <p className="vc4-eta">Estimasi pemenuhan: {selected.product.fulfillment_eta}</p>}
+              {selected.product.group === 'Akun' && <section className="vc4-security-guide"><h3>Keamanan Akun</h3><ol><li>Periksa detail akun dan kesesuaian spesifikasi sebelum konfirmasi.</li><li>Ganti kata sandi setelah menerima akses akun.</li><li>Aktifkan verifikasi dua langkah pada akun yang mendukung.</li><li>Pastikan email dan metode pemulihan berada dalam kendali pembeli.</li></ol><p>Garansi mengikuti ketentuan yang ditetapkan pada detail produk.</p></section>}
+              <section className="vc4-listing-specs"><h4>Spesifikasi Produk</h4><div className="vc4-details">{safeAttrs(selected.product.attributes).map(([key,value])=><div key={key}><span>{key.replaceAll('_',' ').replace(/\b[a-z]/g,letter=>letter.toUpperCase())}</span><strong>{String(value)}</strong></div>)}</div></section>
+              {Array.isArray(selected.product.customer_input_fields)&&selected.product.customer_input_fields.length>0&&<section className="vc4-customer-inputs"><h4>Data untuk Pesanan</h4><p>Isi data game dan target pengerjaan sesuai petunjuk produk.</p>{selected.product.customer_input_fields.map((field)=>{const values=customerInputs[selected.product.id]||{};return <label key={field.label}>{field.label}{field.required&&<span> · Wajib</span>}{field.type==='textarea'?<textarea maxLength={field.maxLength||240} value={values[field.label]||''} onChange={(event)=>updateCustomerInput(selected.product.id,field.label,event.target.value)}/>:<input type={field.type==='number'?'number':'text'} inputMode={field.type==='number'?'numeric':'text'} maxLength={field.type==='number'?undefined:(field.maxLength||240)} value={values[field.label]||''} onChange={(event)=>updateCustomerInput(selected.product.id,field.label,event.target.value)}/>}</label>})}</section>}
+            </> : <p>Produk belum tersedia pada varian ini.</p>}
+          </div>
+          {selected.product && <div className="vc4-detail-buybar">
+            <PriceDisplay product={selected.product}/>
+            <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_purchaseable} onClick={()=>addToCart(selected.product)}>{selected.product.is_available&&selected.product.is_purchaseable?'Tambah ke keranjang':'Tidak tersedia'}</button>
+          </div>}
         </section>
       </div>}
 
