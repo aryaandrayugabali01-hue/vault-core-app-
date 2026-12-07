@@ -325,7 +325,8 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     const fields=Array.isArray(product.customer_input_fields)?product.customer_input_fields:[];
     const values=customerInputs[product.id]||{};
     const missing=fields.find((field)=>field.required&&!String(values[field.label]||'').trim());
-    if(missing){setSelected({variant_id:Number(product.variant_id),product});setNotice('Lengkapi data "'+missing.label+'" sebelum melanjutkan.');return;}
+    if(missing){setSelected({variant_id:Number(product.variant_id),product});setNotice('Lengkapi data "'+missing.label+'" sebelum melanjutkan.');return false;}
+    if(!cart.some((item)=>item.productId===product.id)&&cart.length>=10){setNotice('Keranjang maksimal 10 produk.');return false;}
     setCart((current)=>{
       const found=current.find((item)=>item.productId===product.id);
       if(found)return current.map((item)=>item.productId===product.id?{...item,quantity:Math.min(5,item.quantity+1),customerInput:values}:item);
@@ -334,6 +335,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     });
     setNotice(product.name+' ditambahkan ke keranjang.');
     setSelected(null);
+    return true;
   };
 
   const updateCustomerInput = (productId,label,value) => {
@@ -591,7 +593,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           </div>
           {selected.product && <div className="vc4-detail-buybar">
             <PriceDisplay product={selected.product}/>
-            <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_purchaseable} onClick={()=>addToCart(selected.product)}>{selected.product.is_available&&selected.product.is_purchaseable?'Tambah ke keranjang':'Tidak tersedia'}</button>
+            <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_purchaseable} onClick={()=>{if(addToCart(selected.product))setCartOpen(true);}} aria-label="Lanjut ke checkout">{selected.product.is_available&&selected.product.is_purchaseable?'Lanjut ke Checkout':'Tidak tersedia'}</button>
           </div>}
         </section>
       </div>}
