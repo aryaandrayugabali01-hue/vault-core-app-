@@ -181,17 +181,16 @@ export default function VaultCoreHomePage() {
 
   return (
     <main className="vc-home home-v3">
-      <CustomerStoreHeader>
-        <CustomerHeaderAction href="#home-search" icon="search" label="Cari produk"/>
-        <CustomerHeaderAction href={WEB_ROUTES.orders} icon="bell" label="My Orders"/>
-        <CustomerHeaderAction href={WEB_ROUTES.account} icon="user" label="Profile"/>
+      <CustomerStoreHeader searchSlot={
+        <form id="home-search" className="vc-home-search home-search customer-store-header-search" action={WEB_ROUTES.catalog} method="get" role="search">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" name="q" placeholder="Cari produk..." aria-label="Cari akun game atau layanan joki" autoComplete="off"/>
+          <button type="submit" aria-label="Cari">›</button>
+        </form>
+      }>
+        <CustomerHeaderAction href={WEB_ROUTES.orders} icon="bell" label="Riwayat pesanan"/>
+        <CustomerHeaderAction href={WEB_ROUTES.account} icon="user" label="Profil akun"/>
       </CustomerStoreHeader>
-
-      <form id="home-search" className="vc-home-search home-search" action={WEB_ROUTES.catalog} method="get" role="search">
-        <span aria-hidden="true">⌕</span>
-        <input type="search" name="q" placeholder="Cari akun game atau layanan joki..." aria-label="Cari produk" autoComplete="off"/>
-        <button type="submit" aria-label="Cari">›</button>
-      </form>
 
       <section
         className="home-promo promo-board vc-home-hero-carousel"
