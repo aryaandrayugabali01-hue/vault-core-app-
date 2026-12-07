@@ -486,7 +486,7 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
 .vc4-detail-buybar{position:relative;z-index:3;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px -20px 0;padding:13px 20px calc(13px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(143,190,145,.16);background:rgba(7,13,9,.98);backdrop-filter:blur(16px)}
 .vc4-detail-buybar .vc4-price-stack{min-width:0;flex:1}
 .vc4-detail-buybar .vc4-price-stack>strong{font-size:20px}
-.vc4-detail-buybar .vc4-primary{flex:0 0 auto;width:auto;min-width:150px;min-height:43px;margin:0;padding:0 18px;white-space:nowrap}
+.vc4-detail-buybar .vc4-primary{flex:0 0 auto;width:auto;min-width:166px;min-height:43px;margin:0;padding:0 18px;white-space:nowrap}
 @media(max-width:760px){
   .vc4-product-grid,.vc4-product-skeleton-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .vc4-product-tile{border-radius:14px}
@@ -499,7 +499,7 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
   .vc4-detail-scroll{padding-bottom:14px}
   .vc4-detail-buybar{margin:12px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
   .vc4-detail-buybar .vc4-price-stack>strong{font-size:18px}
-  .vc4-detail-buybar .vc4-primary{min-width:132px}
+  .vc4-detail-buybar .vc4-primary{min-width:156px}
 }
 
 
