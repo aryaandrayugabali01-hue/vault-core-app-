@@ -1653,7 +1653,7 @@ test('product detail converts escaped backend newlines into readable sections an
   const app = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../frontend/public/miniapp/app.css', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../frontend/public/miniapp/sw.js', import.meta.url), 'utf8');
-  assert.ok(sw.includes('vault-core-miniapp-v20'));
+  assert.ok(sw.includes('vault-core-miniapp-v21'));
   assert.ok(app.includes(".replace(/\\\\r\\\\n|\\\\n|\\\\r/g, '\\n')"));
   assert.ok(app.includes("renderDetailCopy(product.customer_terms)"));
   assert.ok(app.includes("details.push(renderDetailCopy(product.description))"));
@@ -1700,7 +1700,7 @@ test('mobile app assets are included in the static frontend and service worker n
   assert.ok(manifest.includes('"scope":"/miniapp/"'));
   assert.ok(sw.includes("url.pathname.startsWith('/api/')"));
   for (const asset of ['/game-icons/mlbb.webp','/game-icons/free-fire.webp','/game-icons/roblox.webp','/game-icons/genshin-impact.webp']) assert.ok(sw.includes(asset));
-  assert.ok(sw.includes("const CACHE_NAME = 'vault-core-miniapp-v20'"));
+  assert.ok(sw.includes("const CACHE_NAME = 'vault-core-miniapp-v21'"));
 });
 
 test('active CSS rules do not contain repeated declarations that can reintroduce same-rule conflicts', () => {
@@ -1962,7 +1962,7 @@ test('website and Mini App use one animated background with text-only promo slid
   assert.doesNotMatch(sw, /golden-theme\.css/);
   assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore-loop.webp'"));
   assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
-  assert.ok(sw.includes('vault-core-miniapp-v20'));
+  assert.ok(sw.includes('vault-core-miniapp-v21'));
   assert.doesNotMatch(webHome + mini, /Diskon hingga|Diskon 50%|harga coret/);
 });
 
@@ -2011,7 +2011,7 @@ test('Telegram Mini App loads the same text-only animated hero carousel', () => 
   assert.ok(theme.includes('--bg:#100e08'));
   assert.ok(theme.includes('--green:#b7ff35'));
   assert.ok(theme.includes('.hero {'));
-  assert.ok(sw.includes("vault-core-miniapp-v20"));
+  assert.ok(sw.includes("vault-core-miniapp-v21"));
   assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore-loop.webp'"));
   assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
 });
