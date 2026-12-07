@@ -593,7 +593,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           </div>
           {selected.product && <div className="vc4-detail-buybar">
             <PriceDisplay product={selected.product}/>
-            <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_purchaseable} onClick={()=>{if(addToCart(selected.product))setCartOpen(true);}} aria-label="Lanjut ke checkout">{selected.product.is_available&&selected.product.is_purchaseable?'Lanjut ke Checkout':'Tidak tersedia'}</button>
+            <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_purchaseable} onClick={()=>{if(addToCart(selected.product))setCartOpen(true);}} aria-label="Tambah ke keranjang, lanjut ke checkout">{selected.product.is_available&&selected.product.is_purchaseable?'Lanjut ke Checkout':'Tidak tersedia'}</button>
           </div>}
         </section>
       </div>}
