@@ -205,7 +205,12 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.match(account, /nextPath \? '\?next=' \+ encodeURIComponent\(nextPath\)/);
   assert.match(account, /href=\{destination\}/);
   assert.match(account, /href=\{WEB_ROUTES\.orders\}>Lihat Riwayat Pesanan<\/a>/);
-  assert.match(account, /Profil dan riwayat pesanan terhubung ke sistem VAULT CORE yang sama/);
+  assert.match(account, /Kelola informasi, keamanan, dan aktivitas akun Anda/);
+  assert.match(account, /Riwayat pesanan/);
+  assert.match(account, /Keamanan & akun terhubung/);
+  assert.match(account, /Lanjutkan dengan Telegram/);
+  assert.match(account, /Keluar dari akun/);
+  assert.doesNotMatch(account, /ID akun:/);
   assert.match(catalog, /api\/customer-auth\/session/);
   assert.match(catalog, /credentials:'include'/);
   assert.match(catalog, /window\.location\.assign\(customerLoginHref\(\)\)/);
@@ -1245,6 +1250,37 @@ test('Customer web navigation matches the Mini App Home, Katalog, Transaksi and 
   assert.match(navigation, /label: 'Profile'.*href: WEB_ROUTES\.account/);
   assert.match(catalog, /window\.location\.hash === '#transactions'/);
   assert.match(catalog, /vault-core-web-cart/);
+});
+
+
+test('Home search is embedded in the single shared header row without losing GET catalog search', () => {
+  const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  assert.match(navigation, /CustomerStoreHeader\(\{ children, searchSlot \}\)/);
+  assert.match(navigation, /searchSlot \? ' has-search' : ''/);
+  assert.match(home, /<CustomerStoreHeader searchSlot=\{/);
+  assert.match(home, /id="home-search" className="vc-home-search home-search customer-store-header-search" action=\{WEB_ROUTES\.catalog\} method="get"/);
+  assert.match(home, /name="q" placeholder="Cari produk\.\.\."/);
+  assert.match(home, /CustomerHeaderAction href=\{WEB_ROUTES\.orders\} icon="bell"/);
+  assert.match(home, /CustomerHeaderAction href=\{WEB_ROUTES\.account\} icon="user"/);
+  assert.match(styles, /\.home-v3 \.customer-store-header\.has-search\{[\s\S]*?flex-wrap:nowrap!important/);
+  assert.match(styles, /\.home-v3 \.customer-store-header\.has-search \.customer-store-header-search\{[\s\S]*?flex:1 1 0!important/);
+});
+
+test('Customer profile presents account, security, order history and logout as app-style sections', () => {
+  const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
+  assert.match(account, /<CustomerStoreHeader>/);
+  assert.match(account, /customer-profile-identity/);
+  assert.match(account, /customer-profile-section/);
+  assert.match(account, /Keamanan & akun terhubung/);
+  assert.match(account, /Lihat pesanan dan status pembelian Anda/);
+  assert.match(account, /customer-account-recovery/);
+  assert.match(account, /customer-profile-logout/);
+  assert.match(account, /api\/customer-auth\/logout/);
+  assert.match(styles, /\.customer-account-content\{/);
+  assert.match(styles, /\.customer-profile-menu-item\{/);
 });
 
 test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
