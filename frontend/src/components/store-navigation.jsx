@@ -21,11 +21,12 @@ function NavigationIcon({ name }) {
 
 export { NavigationIcon };
 
-export function CustomerStoreHeader({ children }) {
-  return <header className="dashboard-topbar customer-store-header">
+export function CustomerStoreHeader({ children, searchSlot }) {
+  return <header className={'dashboard-topbar customer-store-header' + (searchSlot ? ' has-search' : '')}>
     <a className="dashboard-brand" href={WEB_ROUTES.home} aria-label="VAULT CORE Beranda">
       <img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE Digital Store"/>
     </a>
+    {searchSlot}
     <div className="dashboard-header-actions customer-store-header-actions">{children}</div>
   </header>;
 }
