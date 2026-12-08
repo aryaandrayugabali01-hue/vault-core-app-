@@ -2,7 +2,7 @@
 
 import { useCallback,useEffect,useState } from 'react';
 import { WEB_ROUTES } from '../../lib/routes.js';
-import { CustomerStoreHeader, CustomerHeaderAction, NavigationIcon } from '../../components/store-navigation.jsx';
+import { CustomerStoreHeader, CustomerHeaderAction } from '../../components/store-navigation.jsx';
 import './page.css';
 
 const API=process.env.NEXT_PUBLIC_API_BASE_URL||'';
@@ -45,19 +45,8 @@ export default function CustomerAccountPage(){
       if(!response.ok)throw new Error(data.message||'Autentikasi gagal.');
       setPassword('');setConfirmPassword('');setRecoveryInput('');setCustomer(data.user||null);setStatus('signed-in');
       setIssuedRecoveryCode(data.recoveryCode||'');
-      setMessage(mode==='register'?'Akun berhasil dibuat. Simpan kode pemulihan sebelum melanjutkan.':mode==='recover'?'Password berhasil diperbarui. Simpan kode pemulihan baru.':'Login berhasil.');
+      setMessage(mode==='register'?'Akun berhasil dibuat. Simpan kode pemulihan yang ditampilkan di bawah ini.':mode==='recover'?'Password berhasil diperbarui. Kode pemulihan baru ditampilkan di bawah ini.':'Login berhasil.');
     }catch(error){setMessage(error.message||'Autentikasi gagal.');}
-    finally{setBusy(false);}
-  };
-  const createRecoveryCode=async()=>{
-    setBusy(true);setMessage('');setIssuedRecoveryCode('');
-    try{
-      const response=await fetch(API+'/api/customer-auth/recovery-code',{method:'POST',credentials:'include'});
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(data.message||'Kode pemulihan belum dapat dibuat.');
-      setIssuedRecoveryCode(data.recoveryCode||'');setMessage('Kode pemulihan baru dibuat. Kode sebelumnya tidak berlaku lagi.');
-      const active=await loadSession();if(active)setCustomer(active);
-    }catch(error){setMessage(error.message||'Kode pemulihan gagal dibuat.');}
     finally{setBusy(false);}
   };
   const copyRecoveryCode=async()=>{
@@ -71,7 +60,6 @@ export default function CustomerAccountPage(){
   };
   const destination=nextPath||'/catalog';
   const loginUrl=API+'/api/customer-auth/oidc/start'+(nextPath ? '?next=' + encodeURIComponent(nextPath) : '');
-  const linkTelegramUrl=API+'/api/customer-auth/oidc/start?link=1'+(nextPath?'&next='+encodeURIComponent(nextPath):'');
   const name=customer?.first_name||customer?.username||'Pelanggan VAULT CORE';
   const initials=String(name).trim().slice(0,1).toUpperCase()||'V';
   const isSignedIn=status==='signed-in'&&Boolean(customer);
@@ -86,7 +74,7 @@ export default function CustomerAccountPage(){
       <header className="customer-account-page-heading">
         <span className="customer-account-kicker">AKUN VAULT CORE</span>
         <h1>Profil</h1>
-        <p>{isSignedIn?'Kelola informasi, keamanan, dan aktivitas akun Anda.':'Masuk atau buat akun untuk mengelola profil dan melihat pesanan Anda.'}</p>
+        <p>{isSignedIn?`Selamat datang, ${name}. Akun Anda aktif.`:'Masuk atau buat akun untuk melihat dan mengelola pesanan Anda.'}</p>
       </header>
 
       <section className="customer-account-card">
@@ -140,69 +128,12 @@ export default function CustomerAccountPage(){
             <span className="customer-profile-active-badge">Aktif</span>
           </section>
 
-          <section className="customer-profile-section">
-            <div className="customer-profile-section-heading">
-              <h2>Informasi akun</h2>
-              <span>DETAIL</span>
-            </div>
-            <div className="customer-profile-information">
-              <div><small>Nama tampilan</small><strong>{name}</strong></div>
-              <div><small>Username</small><strong>{customer.username?'@'+customer.username:'Belum tersedia'}</strong></div>
-            </div>
-          </section>
-
-          <section className="customer-profile-section">
-            <div className="customer-profile-section-heading">
-              <h2>Keamanan & akun terhubung</h2>
-            </div>
-            <div className="customer-profile-list">
-              <div className="customer-profile-row">
-                <span className="customer-profile-row-icon"><NavigationIcon name="user"/></span>
-                <span className="customer-profile-row-copy"><strong>Username & password</strong><small>{customer.hasPassword?'Login dengan password aktif.':'Akun ini menggunakan metode masuk Telegram.'}</small></span>
-                <span className={'customer-profile-state'+(customer.hasPassword?' is-success':'')}>{customer.hasPassword?'Aktif':'Telegram'}</span>
-              </div>
-              <div className="customer-profile-row">
-                <span className="customer-profile-row-icon"><NavigationIcon name="bell"/></span>
-                <span className="customer-profile-row-copy"><strong>Telegram</strong><small>{customer.telegramLinked?'Telegram terhubung ke akun VAULT CORE ini.':'Hubungkan Telegram untuk memakai akun yang sama di Mini App.'}</small></span>
-                {customer.telegramLinked
-                  ? <span className="customer-profile-state is-success">Terhubung</span>
-                  : <a className="customer-profile-inline-action" href={linkTelegramUrl}>Hubungkan</a>}
-              </div>
-            </div>
-            {customer.hasPassword&&<div className="customer-profile-recovery-action">
-              <div><strong>Kode pemulihan</strong><small>{customer.hasRecoveryCode?'Kode pemulihan sudah tersedia.':'Buat kode untuk memulihkan akun jika lupa password.'}</small></div>
-              <button type="button" onClick={createRecoveryCode} disabled={busy}>{busy?'Memproses…':customer.hasRecoveryCode?'Buat kode baru':'Buat kode'}</button>
-            </div>}
-            {issuedRecoveryCode&&<section className="customer-account-recovery">
-              <strong>Kode pemulihan Anda</strong>
-              <code>{issuedRecoveryCode}</code>
-              <p>Simpan kode ini di tempat aman. Kode hanya ditampilkan saat dibuat.</p>
-              <button type="button" onClick={copyRecoveryCode}>Salin kode</button>
-            </section>}
-          </section>
-
-          <section className="customer-profile-section">
-            <div className="customer-profile-section-heading">
-              <h2>Aktivitas</h2>
-            </div>
-            <div className="customer-profile-list">
-              <a className="customer-profile-menu-item" href={WEB_ROUTES.orders}>
-                <span className="customer-profile-row-icon"><NavigationIcon name="receipt"/></span>
-                <span className="customer-profile-row-copy"><strong>Riwayat pesanan</strong><small>Lihat pesanan dan status pembelian Anda.</small></span>
-                <NavigationIcon name="chevron"/>
-              </a>
-              <a className="customer-profile-menu-item" href={WEB_ROUTES.catalog}>
-                <span className="customer-profile-row-icon"><NavigationIcon name="catalog"/></span>
-                <span className="customer-profile-row-copy"><strong>Jelajahi katalog</strong><small>Temukan akun game dan layanan yang tersedia.</small></span>
-                <NavigationIcon name="chevron"/>
-              </a>
-              {customer.isOwner&&<a className="customer-profile-menu-item" href={WEB_ROUTES.owner}>
-                <span className="customer-profile-row-icon"><NavigationIcon name="user"/></span>
-                <span className="customer-profile-row-copy"><strong>Dashboard Owner</strong><small>Kelola produk dan operasional VAULT CORE.</small></span>
-                <NavigationIcon name="chevron"/>
-              </a>}
-            </div>
-          </section>
+          {issuedRecoveryCode&&<section className="customer-account-recovery" aria-live="polite">
+            <strong>Kode pemulihan baru</strong>
+            <p>Simpan kode satu kali ini di tempat aman. Kode tidak akan ditampilkan lagi setelah halaman ditutup.</p>
+            <code>{issuedRecoveryCode}</code>
+            <button type="button" onClick={copyRecoveryCode}>Salin kode</button>
+          </section>}
 
           <a className="customer-account-primary" href={destination}>{nextPath?'Lanjutkan proses pembelian':'Lihat katalog produk'}</a>
           <button className="customer-profile-logout" type="button" onClick={logout} disabled={busy}>{busy?'Memproses…':'Keluar dari akun'}</button>
