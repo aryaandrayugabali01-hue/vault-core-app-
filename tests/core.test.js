@@ -221,9 +221,9 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.match(account, /href=\{destination\}/);
   assert.ok(account.includes('href={WEB_ROUTES.orders}'));
   assert.ok(account.includes('Riwayat pesanan'));
-  assert.match(account, /Kelola informasi, keamanan, dan aktivitas akun Anda/);
+  assert.match(account, /Akun Anda aktif/);
   assert.match(account, /Riwayat pesanan/);
-  assert.match(account, /Keamanan & akun terhubung/);
+  assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun|Aktivitas/);
   assert.match(account, /Lanjutkan dengan Telegram/);
   assert.match(account, /Keluar dari akun/);
   assert.doesNotMatch(account, /ID akun:/);
@@ -1301,19 +1301,21 @@ test('Home search is embedded in the single shared header row without losing GET
   assert.match(styles, /\.home-v3 \.customer-store-header\.has-search \.customer-store-header-search\{[\s\S]*?flex:1 1 0!important/);
 });
 
-test('Customer profile presents account, security, order history and logout as app-style sections', () => {
+test('Customer profile is concise, preserves shortcuts and does not require Telegram linking', () => {
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
   assert.match(account, /<CustomerStoreHeader>/);
   assert.match(account, /customer-profile-identity/);
-  assert.match(account, /customer-profile-section/);
-  assert.match(account, /Keamanan & akun terhubung/);
-  assert.match(account, /Lihat pesanan dan status pembelian Anda/);
+  assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.orders}'));
+  assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.catalog}'));
+  assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.owner}'));
+  assert.doesNotMatch(account, /customer-profile-section|Informasi akun|Keamanan & akun terhubung|Aktivitas/);
+  assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.match(account, /customer-account-recovery/);
   assert.match(account, /customer-profile-logout/);
   assert.match(account, /api\/customer-auth\/logout/);
   assert.match(styles, /\.customer-account-content\{/);
-  assert.match(styles, /\.customer-profile-menu-item\{/);
+  assert.match(styles, /\.customer-profile-identity\{/);
 });
 
 test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
