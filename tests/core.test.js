@@ -2210,8 +2210,9 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(app,/customerId: req\.customer\?\.id/);
   assert.match(account,/Buat Akun/);
   assert.match(account,/Lanjutkan dengan Telegram/);
-  assert.ok(account.includes('href={linkTelegramUrl}'));
-  assert.match(account,/Hubungkan/);
+  assert.doesNotMatch(account,/linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
+  assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|<h2>Aktivitas<\\/h2>/);
+  assert.doesNotMatch(account,/customer\\.telegramLinked/);
   assert.doesNotMatch(websiteOrders,/TELEGRAM_LINK_REQUIRED|TELEGRAM_BOT_START_REQUIRED/);
   const miniApp=readFileSync(new URL('../frontend/public/miniapp/app.js',import.meta.url),'utf8');
   assert.match(miniApp,/validate|initData|x-telegram-init-data/);
@@ -2230,8 +2231,10 @@ test('password recovery uses one-time hashed recovery codes', () => {
   assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
   assert.match(account,/Lupa password\?/);
   assert.match(account,/kode pemulihan/i);
-  assert.match(account,/Buat kode baru/);
+  assert.doesNotMatch(account,/Buat kode baru|createRecoveryCode/);
   assert.match(account,/data\.recoveryCode/);
+  assert.match(account,/issuedRecoveryCode&&/);
+  assert.match(account,/Salin kode/);
 });
 
 test('QRIS fulfillment does not send a required Telegram notification', () => {
