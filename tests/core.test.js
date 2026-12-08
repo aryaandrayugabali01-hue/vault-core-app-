@@ -2211,8 +2211,8 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(account,/Buat Akun/);
   assert.match(account,/Lanjutkan dengan Telegram/);
   assert.doesNotMatch(account,/linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
-  assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|<h2>Aktivitas<\\/h2>/);
-  assert.doesNotMatch(account,/customer\\.telegramLinked/);
+  assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|Aktivitas/);
+  assert.doesNotMatch(account,/telegramLinked/);
   assert.doesNotMatch(websiteOrders,/TELEGRAM_LINK_REQUIRED|TELEGRAM_BOT_START_REQUIRED/);
   const miniApp=readFileSync(new URL('../frontend/public/miniapp/app.js',import.meta.url),'utf8');
   assert.match(miniApp,/validate|initData|x-telegram-init-data/);
