@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getInitData, getTelegramWebApp } from '../../lib/telegram.js';
 import './page.css';
 import { GAME_ART } from '../../lib/marketplace.js';
@@ -12,11 +12,6 @@ const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const GROUPS = ['Akun','Jasa Joki','Skin','Gift Hero','Gift Item','Item In-Game','Produk Lainnya'];
 const GAME_NAMES = { MLBB:'Mobile Legends', FF:'Free Fire', ROBLOX:'Roblox', GI:'Genshin Impact' };
 const MARKET_GAME_CODE = { MLBB:'MLBB', FF:'FREE_FIRE', ROBLOX:'ROBLOX', GI:'GENSHIN' };
-const STATUS = {
-  PENDING_PAYMENT:'Menunggu pembayaran',PAID:'Pembayaran diterima',FULFILLING:'Sedang diproses',
-  FULFILLED:'Selesai',CANCELLED:'Dibatalkan',REFUND_PENDING:'Refund diproses',
-  REFUNDED:'Refund selesai',FAILED:'Gagal'
-};
 const RANKS = [
   'Warrior 1','Warrior 2','Warrior 3','Elite 1','Elite 2','Elite 3','Master 1','Master 2','Master 3','Master 4',
   'Grandmaster 1','Grandmaster 2','Grandmaster 3','Grandmaster 4','Grandmaster 5',
@@ -25,7 +20,6 @@ const RANKS = [
 ];
 const PROVIDERS = ['Moonton','Google','Apple','Facebook','TikTok','VK'];
 const safeAttrs = (source = {}) => getCustomerVisibleProductAttributes(source);
-const fmt = (value) => Number(value || 0).toLocaleString('id-ID');
 const fmtIdr = (value) => 'Rp' + Number(value || 0).toLocaleString('id-ID');
 const normalize = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g,'');
 function getAttr(product, keys) {
@@ -106,13 +100,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   const [qrisPayment,setQrisPayment] = useState(null);
   const [qrisChecking,setQrisChecking] = useState(false);
   const [notice,setNotice] = useState('');
-  const [ordersOpen,setOrdersOpen] = useState(false);
-  const [orders,setOrders] = useState([]);
-  const [ordersLoading,setOrdersLoading] = useState(false);
-  const [ordersError,setOrdersError] = useState('');
-  const ordersRequestRef = useRef(false);
-  const ordersOpenRef = useRef(false);
-
   const loadCatalog = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -144,19 +131,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     return data.user || null;
   },[]);
 
-  const loadOrders = useCallback(async () => {
-    const initData = getInitData();
-    const response = await fetch(API + '/api/website/orders/mine',{
-      headers: initData ? {'x-telegram-init-data':initData} : {},
-      credentials:'include',
-      cache:'no-store'
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || 'Masuk ke akun VAULT CORE untuk melihat riwayat transaksi.');
-    setOrders(data.orders || []);
-    return data.orders || [];
-  },[]);
-
   const loadPendingQris = useCallback(async (orderNumber = null) => {
     const initData=getInitData();
     const suffix=orderNumber?'?orderNumber='+encodeURIComponent(orderNumber):'';
@@ -180,16 +154,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     return restored;
   },[]);
 
-  const resumeQrisPayment = async (orderNumber) => {
-    try {
-      const payment=await loadPendingQris(orderNumber);
-      setOrdersOpen(false);
-      if(!payment)setNotice('Tagihan QRIS ini sudah tidak aktif atau telah kedaluwarsa.');
-    } catch(e) {
-      setNotice(e.message||'Tagihan QRIS belum dapat dipulihkan.');
-    }
-  };
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const queryGame = params.get('game');
@@ -206,13 +170,10 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     tg?.expand();
     loadCatalog();
     loadCustomer().then((activeCustomer)=>activeCustomer&&loadPendingQris().catch(()=>{})).catch(() => setCustomer(null));
-    const paid = () => {
-      setNotice('Telegram mengonfirmasi pembayaran. Memperbarui pesanan…');
-      if (ordersOpenRef.current) loadOrders().catch(() => {});
-    };
+    const paid = () => setNotice('Telegram mengonfirmasi pembayaran. Memperbarui pesanan…');
     window.addEventListener('vault:payment-paid',paid);
     return () => window.removeEventListener('vault:payment-paid',paid);
-  },[loadCatalog,loadOrders,loadCustomer,loadPendingQris]);
+  },[loadCatalog,loadCustomer,loadPendingQris]);
 
   const flatProducts = useMemo(() => variants.flatMap((variant) =>
     (variant.skus || []).map((sku) => ({
@@ -403,11 +364,9 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         setNotice(data.refundPending
           ? 'Pembayaran diterima setelah reservasi berakhir. Pesanan '+data.orderNumber+' masuk rekonsiliasi refund oleh Owner.'
           : 'Pembayaran QRIS terverifikasi. Pesanan '+data.orderNumber+' diteruskan ke proses pemenuhan.');
-        await loadOrders().catch(()=>{});
       }else if(data.status==='CANCELLED'){
         setQrisPayment(null);
         setNotice('Tagihan QRIS telah kedaluwarsa. Bila saldo sudah terpotong, status pembayaran tetap dapat direkonsiliasi oleh sistem.');
-        await loadOrders().catch(()=>{});
       }else{
         setNotice('Pembayaran belum terdeteksi. Status: '+(data.status||'pending')+'.');
       }
@@ -417,41 +376,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       setQrisChecking(false);
     }
   };
-
-  useEffect(() => { ordersOpenRef.current = ordersOpen; },[ordersOpen]);
-
-  const showOrders = useCallback(async () => {
-    if (ordersRequestRef.current) return;
-    ordersRequestRef.current = true;
-    setOrdersLoading(true);
-    setOrdersError('');
-    try {
-      const activeCustomer = await loadCustomer().catch(() => null);
-      if (!activeCustomer) {
-        window.location.assign(customerLoginHref());
-        return;
-      }
-      setOrdersOpen(true);
-      ordersOpenRef.current = true;
-      await loadOrders();
-    } catch(e) {
-      setOrdersOpen(true);
-      ordersOpenRef.current = true;
-      setOrdersError(e.message || 'Riwayat pesanan tidak dapat dimuat.');
-    } finally {
-      ordersRequestRef.current = false;
-      setOrdersLoading(false);
-    }
-  },[loadCustomer,loadOrders]);
-
-  useEffect(() => {
-    const openOrdersFromHash = () => {
-      if (window.location.hash === '#transactions') showOrders();
-    };
-    openOrdersFromHash();
-    window.addEventListener('hashchange',openOrdersFromHash);
-    return () => window.removeEventListener('hashchange',openOrdersFromHash);
-  },[showOrders]);
 
   const totalIdr = cart.reduce((sum,item) => sum + item.price * item.quantity,0);
   const activeVariant = selected ? (variants.find((item) => Number(item.variant_id) === selected.variant_id) || {
@@ -622,24 +546,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           <p className="vc4-qris-expiry">Selesaikan pembayaran sebelum {new Date(qrisPayment.expiresAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} WIB. Tagihan berlaku 10 menit.</p>
           <button className="vc4-primary" type="button" disabled={qrisChecking} onClick={checkQrisPayment}>{qrisChecking?'Memeriksa pembayaran…':'Periksa Status Pembayaran'}</button>
           <small>Status PAID hanya diberikan setelah verifikasi backend Dipayuk.</small>
-        </section>
-      </div>}
-
-      {ordersOpen && <div className="vc4-overlay vc4-orders-overlay" onClick={()=>setOrdersOpen(false)}>
-        <section className="vc4-dialog vc4-orders" role="dialog" aria-modal="true" aria-label="Pesanan" onClick={(e)=>e.stopPropagation()}>
-          <button className="vc4-close" type="button" onClick={()=>setOrdersOpen(false)}>×</button>
-          <span className="vc4-eyebrow">AKUN PEMBELI</span><h2>Pesanan.</h2>
-          {ordersLoading ? <p className="vc4-orders-loading">Memuat riwayat pesanan…</p> : ordersError ? <div className="vc4-orders-error" role="alert"><p>{ordersError}</p><button type="button" onClick={showOrders}>Coba lagi</button></div> : orders.length===0 ? <p className="vc4-orders-empty">Belum ada pesanan.</p> : orders.map((order)=><article className="vc4-order" key={order.order_number}>
-            <header><strong>{order.order_number}</strong><span>{STATUS[order.status]||order.status}</span></header>
-            {(order.items||[]).map((item)=><div className="vc4-order-item" key={item.orderItemId||item.name}><span>{item.name} × {item.quantity}</span>
-{item.customerInputs&&Object.keys(item.customerInputs).length>0&&<dl className="vc4-order-inputs">{Object.entries(item.customerInputs).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{String(value)}</dd></div>)}</dl>}
-            {item.fulfillmentDeadlineAt&&<small className="vc4-joki-input-note">Tenggat pemenuhan: {new Date(item.fulfillmentDeadlineAt).toLocaleString('id-ID')}</small>}
-            {item.category==='Jasa Joki'&&!item.customerInputs&&<small className="vc4-joki-input-note">Data pesanan Joki ditampilkan setelah dilengkapi.</small>}
-            </div>)}
-            <footer>{order.payment_provider==='DIPAYUK_QRIS'?fmtIdr(order.total_idr):fmt(order.total_xtr)+' XTR'} · {new Date(order.created_at).toLocaleString('id-ID')}</footer>
-            {order.payment_provider==='DIPAYUK_QRIS'&&order.status==='FULFILLING'&&<small className="vc4-joki-input-note">Pembayaran QRIS sudah terverifikasi. Proses penyerahan dipantau melalui akun website ini. Telegram tidak diperlukan.</small>}
-            {order.payment_provider==='DIPAYUK_QRIS'&&order.status==='PENDING_PAYMENT'&&<button className="vc4-resume-qris" type="button" onClick={()=>resumeQrisPayment(order.order_number)}>Lanjutkan pembayaran QRIS</button>}
-          </article>)}
         </section>
       </div>}
 

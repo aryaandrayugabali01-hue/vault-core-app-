@@ -6,7 +6,7 @@ export const WEB_ROUTES = Object.freeze({
   home: '/',
   catalog: '/catalog',
   mlbbAccountCatalog: '/catalog/mlbb-akun',
-  orders: '/catalog#transactions',
+  orders: '/orders',
   account: '/account',
   owner: '/admin',
   ownerProducts: '/admin/v4',

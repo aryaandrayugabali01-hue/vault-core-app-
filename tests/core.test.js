@@ -50,7 +50,7 @@ test('all website and Owner navigation uses the canonical route registry', () =>
   assert.equal(WEB_ROUTES.home, '/');
   assert.equal(WEB_ROUTES.catalog, '/catalog');
   assert.equal(WEB_ROUTES.mlbbAccountCatalog, '/catalog/mlbb-akun');
-  assert.equal(WEB_ROUTES.orders, '/catalog#transactions');
+  assert.equal(WEB_ROUTES.orders, '/orders');
   assert.equal(WEB_ROUTES.account, '/account');
   assert.equal(WEB_ROUTES.owner, '/admin');
   assert.equal(WEB_ROUTES.ownerProducts, '/admin/v4');
@@ -75,6 +75,21 @@ test('all website and Owner navigation uses the canonical route registry', () =>
   assert.ok(ownerNewProduct.includes('WEB_ROUTES.owner'));
   assert.ok(owner.includes('WEB_ROUTES.ownerProducts'));
 });
+test('My Orders is a dedicated persistent page with no closable modal shell', () => {
+  const route = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
+  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
+  const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
+  assert.equal(WEB_ROUTES.orders, '/orders');
+  assert.match(route, /api\/website\/orders\/mine/);
+  assert.match(route, /customerLoginHref\(WEB_ROUTES.orders\)/);
+  assert.match(route, /className="vc-orders-list"/);
+  assert.match(route, /Coba lagi/);
+  assert.doesNotMatch(route, /vc4-overlay|vc4-dialog|vc4-close|<button[^>]*>×</);
+  assert.match(navigation, /pathname\.startsWith\('\/orders'\)[\s\S]*?'transactions'/);
+  assert.match(navigation, /const isOrdersPage = pathname.startsWith\('\/orders'\)/);
+  assert.match(account, /target\.pathname==='\/orders'/);
+});
+
 test('Mini App pages use one internal hash-route registry and the same entry URL', () => {
   const app = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   for (const route of ['home','catalog','orders','profile','about','terms','privacy','refund','game','variant','product','done']) {
@@ -1252,14 +1267,19 @@ test('Owner product attributes are normalized and bounded for marketplace filter
   assert.equal(normalizeProductAttributes(Object.fromEntries(Array.from({length:25},(_,i)=>['Key'+i,'Value']))).ok, false);
 });
 
-test('Customer web navigation matches the Mini App Home, Katalog, Transaksi and Profil journey', () => {
+test('Customer web navigation opens My Orders as a dedicated page, not a catalog dialog', () => {
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const orders = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /label: 'Home'.*href: WEB_ROUTES\.home/);
   assert.match(navigation, /label: 'Store'.*href: WEB_ROUTES\.catalog/);
   assert.match(navigation, /label: 'My Orders'.*href: WEB_ROUTES\.orders/);
   assert.match(navigation, /label: 'Profile'.*href: WEB_ROUTES\.account/);
-  assert.match(catalog, /window\.location\.hash === '#transactions'/);
+  assert.match(navigation, /pathname\.startsWith\('\/orders'\)[\s\S]*?'transactions'/);
+  assert.doesNotMatch(catalog, /ordersOpen|vc4-orders-overlay|#transactions/);
+  assert.match(orders, /api\/website\/orders\/mine/);
+  assert.match(orders, /customerLoginHref\(WEB_ROUTES.orders\)/);
+  assert.match(orders, /Coba lagi/);
   assert.match(catalog, /vault-core-web-cart/);
 });
 
@@ -1580,13 +1600,8 @@ test('v4 customer catalog ends at product cards and keeps search behind the head
   assert.equal(page.includes('vc4-purchase-journey'),false);
   assert.equal(page.includes('vc4-footer'),false);
   assert.equal(page.includes('Alur pembelian'),false);
-  assert.ok(page.includes('ordersRequestRef = useRef(false)'));
-  assert.ok(page.includes('vc4-orders-error'));
-  assert.ok(page.includes('onClick={showOrders}'));
   assert.equal(page.includes('Status pembayaran ditetapkan oleh backend setelah verifikasi resmi sesuai kanal transaksi.'),false);
   assert.ok(styles.includes('.vc4-search-dialog'));
-  assert.ok(styles.includes('height:auto!important'));
-  assert.ok(styles.includes('.vc4-orders-error'));
   assert.equal(styles.includes('.vc4-purchase-journey'),false);
   assert.equal(styles.includes('.vc4-footer{'),false);
 });
@@ -2004,7 +2019,9 @@ test('shared storefront chrome hides the global footer on Owner and customer acc
   assert.ok(navigation.includes("const isOwnerPage = pathname.startsWith('/admin');"));
   assert.ok(navigation.includes("const isAccountPage = pathname === '/account' || pathname.startsWith('/account/');"));
   assert.ok(navigation.includes("const isCatalogPage = pathname.startsWith('/catalog');"));
-  assert.ok(navigation.includes("{!isOwnerPage && !isAccountPage && !isCatalogPage && <StoreFooter/>}"));
+  assert.ok(navigation.includes("const isOrdersPage = pathname.startsWith('/orders');"));
+  assert.ok(navigation.includes("{!isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}"));
+  assert.ok(navigation.includes("pathname.startsWith('/orders')"));
   assert.ok(navigation.includes('<StoreBottomNav active={active}/>'));
 });
 

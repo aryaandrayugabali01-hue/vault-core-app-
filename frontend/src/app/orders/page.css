@@ -1,0 +1,35 @@
+.vc-orders-shell{width:100%;min-height:0;color:#F4F3FA}
+.vc-orders-page{width:min(100%,430px);margin:0 auto;padding:22px 14px 28px}
+.vc-orders-heading{margin:8px 0 22px}
+.vc-orders-eyebrow{display:block;color:#C084FC;font-size:11px;font-weight:850;letter-spacing:.14em}
+.vc-orders-heading h1{margin:9px 0 6px;color:#F4F3FA;font-size:30px;font-weight:850;line-height:1.15;letter-spacing:-.045em}
+.vc-orders-heading h1 span{color:#A855F7}
+.vc-orders-heading p{margin:0;color:#9D9AAA;font-size:12px;line-height:1.55}
+.vc-orders-count{margin:0 0 12px;color:#9290A0;font-size:11px;text-align:right}
+.vc-orders-list{display:grid;gap:12px}
+.vc-order-card{min-width:0;padding:15px;border:1px solid rgba(168,85,247,.28);border-radius:17px;background:#15151D;box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+.vc-order-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.vc-order-card-head>strong{min-width:0;color:#F3F1FA;font-size:13px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.vc-order-status{flex:0 0 auto;max-width:46%;font-size:12px;font-weight:700;line-height:1.4;text-align:right}
+.vc-order-status.is-success{color:#A3FF2E}
+.vc-order-status.is-muted{color:#E5BE5B}
+.vc-order-status.is-warning{color:#FFD166}
+.vc-order-status.is-progress{color:#C084FC}
+.vc-order-card-items{display:grid;gap:8px;margin-top:13px}
+.vc-order-card-item{min-width:0;color:#E6E3ED;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.vc-order-card-item>small{display:block;margin-top:7px;color:#9B98A8;font-size:11px;line-height:1.5}
+.vc-order-inputs{display:grid;gap:5px;margin:9px 0 0;padding:10px;border-radius:10px;background:rgba(255,255,255,.035)}
+.vc-order-inputs>div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:9px}
+.vc-order-inputs dt{color:#9996A7;font-size:10px}
+.vc-order-inputs dd{margin:0;color:#E8E5F0;font-size:10px;overflow-wrap:anywhere}
+.vc-order-card-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:11px;border-top:1px solid rgba(168,85,247,.16)}
+.vc-order-card-footer strong{color:#A3FF2E;font-size:13px;font-weight:850}
+.vc-order-card-footer time{color:#9996A7;font-size:10px;font-variant-numeric:tabular-nums}
+.vc-order-card-note{margin:10px 0 0;color:#A6A3B4;font-size:11px;line-height:1.55}
+.vc-order-card-action{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin-top:12px;padding:8px 13px;border:1px solid rgba(163,255,46,.3);border-radius:11px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:11px;font-weight:750;text-decoration:none}
+.vc-orders-error,.vc-orders-state{display:grid;justify-items:start;gap:12px;padding:15px 0}
+.vc-orders-error p,.vc-orders-state p{margin:0;color:#B4B1C0;font-size:13px;line-height:1.6}
+.vc-orders-error button,.vc-orders-state a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 15px;border:1px solid rgba(168,85,247,.35);border-radius:11px;background:rgba(168,85,247,.12);color:#E9D5FF;font:inherit;font-size:12px;font-weight:750;text-decoration:none;cursor:pointer}
+.vc-orders-error button:disabled{opacity:.65;cursor:wait}
+.vc-orders-state h2{margin:0;color:#F4F3FA;font-size:18px}
+@media(min-width:700px){.vc-orders-page{padding-top:34px}.vc-orders-list{gap:14px}.vc-order-card{padding:18px}}

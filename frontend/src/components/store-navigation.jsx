@@ -129,9 +129,7 @@ export function StoreChrome() {
   useEffect(() => {
     const syncHash = () => {
       const hash = window.location.hash;
-      if (hash === '#transactions') {
-        setActiveOverride('transactions');
-      } else if (hash === '#catalog-footer-support' || hash === '#catalog-footer-buy-guide' || hash === '#catalog-footer-warranty') {
+      if (hash === '#catalog-footer-support' || hash === '#catalog-footer-buy-guide' || hash === '#catalog-footer-warranty') {
         setActiveOverride('help');
       } else if (hash === '#categories') {
         setActiveOverride('catalog');
@@ -157,14 +155,17 @@ export function StoreChrome() {
     ? 'owner'
     : pathname.startsWith('/account')
       ? 'account'
-      : activeOverride || (pathname.startsWith('/catalog') ? 'catalog' : 'dashboard');
+      : pathname.startsWith('/orders')
+        ? 'transactions'
+        : activeOverride || (pathname.startsWith('/catalog') ? 'catalog' : 'dashboard');
 
   const isOwnerPage = pathname.startsWith('/admin');
   const isAccountPage = pathname === '/account' || pathname.startsWith('/account/');
   const isCatalogPage = pathname.startsWith('/catalog');
+  const isOrdersPage = pathname.startsWith('/orders');
 
   return <>
-    {!isOwnerPage && !isAccountPage && !isCatalogPage && <StoreFooter/>}
+    {!isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>
     <div className="store-bottom-nav-shell">
       <StoreBottomNav active={active}/>
     </div>
