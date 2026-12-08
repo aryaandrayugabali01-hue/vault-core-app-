@@ -187,7 +187,7 @@ test('Customer web OIDC and Mini App authentication resolve into the same custom
   assert.match(telegramMiddleware, /readCustomerSession/);
   assert.match(telegramMiddleware, /validateTelegramInitData/);
   assert.match(app, /app\.use\('\/api\/customer-auth', apiRateLimit, customerAuthRoutes\)/);
-  assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\)/);
+  assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, requireTelegramUser, ordersRoutes\)/);
 });
 
 test('Public website serves the backend-owned customer catalog and Telegram account page', () => {
@@ -700,6 +700,7 @@ test('website v4 customer catalog displays the fixed official IDR price', () => 
 
 test('website QRIS checkout uses the customer cookie while Mini App Stars remains Telegram-authenticated', () => {
   const website = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
+  const telegramOrdersRoute = readFileSync(new URL('../backend/routes/orders.js', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../backend/app.js', import.meta.url), 'utf8');
   const session = readFileSync(new URL('../backend/middleware/customerSession.js', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
@@ -707,14 +708,17 @@ test('website QRIS checkout uses the customer cookie while Mini App Stars remain
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
   assert.match(website, /router\.get\('\/orders\/mine',getMyOrders\)/);
-  assert.match(app, /app\.use\('\/api\/website', apiRateLimit, checkoutRateLimit, requireCustomerSession, websiteOrdersRoutes\)/);
+  assert.match(website, /router\.post\('\/orders',checkoutRateLimit,/);
+  assert.match(telegramOrdersRoute, /router\.post\('\/', checkoutRateLimit, createOrder\)/);
+  assert.match(app, /app\.use\('\/api\/website', apiRateLimit, requireCustomerSession, websiteOrdersRoutes\)/);
+  assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, requireTelegramUser, ordersRoutes\)/);
   assert.match(session, /req\.customer=\{/);
   assert.match(session, /WHERE id=\$1 LIMIT 1/);
   assert.match(page, /fetch\(API \+ '\/api\/website\/orders\/mine'/);
   assert.match(page, /Masuk ke akun VAULT CORE/);
   assert.match(page, /setCartError\(message\)/);
   assert.match(page, /className="vc4-error" role="alert"/);
-  assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, checkoutRateLimit, requireTelegramUser, ordersRoutes\)/);
+  assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, requireTelegramUser, ordersRoutes\)/);
   assert.match(orders, /paymentMode\s*=\s*'TELEGRAM_STARS'/);
   assert.match(orders, /sendStarsInvoice/);
   assert.match(miniApp, /beginCheckout/);
@@ -1576,8 +1580,13 @@ test('v4 customer catalog ends at product cards and keeps search behind the head
   assert.equal(page.includes('vc4-purchase-journey'),false);
   assert.equal(page.includes('vc4-footer'),false);
   assert.equal(page.includes('Alur pembelian'),false);
+  assert.ok(page.includes('ordersRequestRef = useRef(false)'));
+  assert.ok(page.includes('vc4-orders-error'));
+  assert.ok(page.includes('onClick={showOrders}'));
   assert.equal(page.includes('Status pembayaran ditetapkan oleh backend setelah verifikasi resmi sesuai kanal transaksi.'),false);
   assert.ok(styles.includes('.vc4-search-dialog'));
+  assert.ok(styles.includes('height:auto!important'));
+  assert.ok(styles.includes('.vc4-orders-error'));
   assert.equal(styles.includes('.vc4-purchase-journey'),false);
   assert.equal(styles.includes('.vc4-footer{'),false);
 });

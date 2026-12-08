@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getInitData, getTelegramWebApp } from '../../lib/telegram.js';
 import './page.css';
 import { GAME_ART } from '../../lib/marketplace.js';
@@ -110,6 +110,8 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   const [orders,setOrders] = useState([]);
   const [ordersLoading,setOrdersLoading] = useState(false);
   const [ordersError,setOrdersError] = useState('');
+  const ordersRequestRef = useRef(false);
+  const ordersOpenRef = useRef(false);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -206,21 +208,10 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     loadCustomer().then((activeCustomer)=>activeCustomer&&loadPendingQris().catch(()=>{})).catch(() => setCustomer(null));
     const paid = () => {
       setNotice('Telegram mengonfirmasi pembayaran. Memperbarui pesanan…');
-      loadOrders().catch(() => {});
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') {
-        loadCustomer().then((activeCustomer) => { if(activeCustomer){loadOrders().catch(()=>{});loadPendingQris().catch(()=>{});} }).catch(() => {});
-      }
+      if (ordersOpenRef.current) loadOrders().catch(() => {});
     };
     window.addEventListener('vault:payment-paid',paid);
-    window.addEventListener('focus',refreshWhenVisible);
-    document.addEventListener('visibilitychange',refreshWhenVisible);
-    return () => {
-      window.removeEventListener('vault:payment-paid',paid);
-      window.removeEventListener('focus',refreshWhenVisible);
-      document.removeEventListener('visibilitychange',refreshWhenVisible);
-    };
+    return () => window.removeEventListener('vault:payment-paid',paid);
   },[loadCatalog,loadOrders,loadCustomer,loadPendingQris]);
 
   const flatProducts = useMemo(() => variants.flatMap((variant) =>
@@ -427,18 +418,30 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     }
   };
 
+  useEffect(() => { ordersOpenRef.current = ordersOpen; },[ordersOpen]);
+
   const showOrders = useCallback(async () => {
-    const activeCustomer = await loadCustomer().catch(() => null);
-    if (!activeCustomer) {
-      window.location.assign(customerLoginHref());
-      return;
-    }
-    setOrdersOpen(true);
+    if (ordersRequestRef.current) return;
+    ordersRequestRef.current = true;
     setOrdersLoading(true);
     setOrdersError('');
-    try { await loadOrders(); }
-    catch(e) { setOrdersError(e.message || 'Riwayat pesanan tidak dapat dimuat.'); }
-    finally { setOrdersLoading(false); }
+    try {
+      const activeCustomer = await loadCustomer().catch(() => null);
+      if (!activeCustomer) {
+        window.location.assign(customerLoginHref());
+        return;
+      }
+      setOrdersOpen(true);
+      ordersOpenRef.current = true;
+      await loadOrders();
+    } catch(e) {
+      setOrdersOpen(true);
+      ordersOpenRef.current = true;
+      setOrdersError(e.message || 'Riwayat pesanan tidak dapat dimuat.');
+    } finally {
+      ordersRequestRef.current = false;
+      setOrdersLoading(false);
+    }
   },[loadCustomer,loadOrders]);
 
   useEffect(() => {
@@ -626,7 +629,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         <section className="vc4-dialog vc4-orders" role="dialog" aria-modal="true" aria-label="Pesanan" onClick={(e)=>e.stopPropagation()}>
           <button className="vc4-close" type="button" onClick={()=>setOrdersOpen(false)}>×</button>
           <span className="vc4-eyebrow">AKUN PEMBELI</span><h2>Pesanan.</h2>
-          {ordersLoading ? <p>Memuat pesanan…</p> : ordersError ? <p className="vc4-error-text">{ordersError}</p> : orders.length===0 ? <p>Belum ada pesanan.</p> : orders.map((order)=><article className="vc4-order" key={order.order_number}>
+          {ordersLoading ? <p className="vc4-orders-loading">Memuat riwayat pesanan…</p> : ordersError ? <div className="vc4-orders-error" role="alert"><p>{ordersError}</p><button type="button" onClick={showOrders}>Coba lagi</button></div> : orders.length===0 ? <p className="vc4-orders-empty">Belum ada pesanan.</p> : orders.map((order)=><article className="vc4-order" key={order.order_number}>
             <header><strong>{order.order_number}</strong><span>{STATUS[order.status]||order.status}</span></header>
             {(order.items||[]).map((item)=><div className="vc4-order-item" key={item.orderItemId||item.name}><span>{item.name} × {item.quantity}</span>
 {item.customerInputs&&Object.keys(item.customerInputs).length>0&&<dl className="vc4-order-inputs">{Object.entries(item.customerInputs).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{String(value)}</dd></div>)}</dl>}

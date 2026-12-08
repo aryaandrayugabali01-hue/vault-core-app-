@@ -2180,61 +2180,6 @@ body {
   line-height:1.5!important;
 }
 
-/* Dedicated full-width search, separated from product-type filters. */
-.vc-mobile-app .vc4-search-row {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  width:100%;
-  min-height:46px;
-  margin:0 0 13px;
-  padding:0 12px;
-  border:1px solid rgba(168,85,247,.34);
-  border-radius:13px;
-  background:#16161E;
-  color:#A7A5B5;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
-}
-.vc-mobile-app .vc4-search-row>svg {
-  width:19px;
-  height:19px;
-  flex:0 0 19px;
-  color:#C084FC;
-}
-.vc-mobile-app .vc4-search-row input {
-  width:100%;
-  min-width:0;
-  min-height:44px;
-  flex:1;
-  padding:0;
-  border:0!important;
-  outline:0;
-  background:transparent!important;
-  color:#F4F3FA!important;
-  font:inherit;
-  font-size:12px;
-  box-shadow:none!important;
-}
-.vc-mobile-app .vc4-search-row input::placeholder {color:#777486}
-.vc-mobile-app .vc4-search-row:focus-within {
-  border-color:#A855F7;
-  box-shadow:0 0 0 3px rgba(168,85,247,.10);
-}
-.vc-mobile-app .vc4-search-row button {
-  display:grid;
-  width:28px;
-  height:28px;
-  flex:0 0 28px;
-  place-items:center;
-  border:0;
-  border-radius:8px;
-  background:#252536;
-  color:#DCCBFF;
-  font-size:19px;
-  cursor:pointer;
-}
-#catalog-search {scroll-margin-top:74px}
-
 /* One game selector only: a compact row of the four supported games. */
 .vc-mobile-app .vc4-game-row {
   display:grid!important;
