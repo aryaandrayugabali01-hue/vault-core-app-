@@ -720,6 +720,7 @@ test('website QRIS checkout uses the customer cookie while Mini App Stars remain
   const session = readFileSync(new URL('../backend/middleware/customerSession.js', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const ordersPage = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
   assert.match(website, /router\.get\('\/orders\/mine',getMyOrders\)/);
@@ -729,7 +730,7 @@ test('website QRIS checkout uses the customer cookie while Mini App Stars remain
   assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, requireTelegramUser, ordersRoutes\)/);
   assert.match(session, /req\.customer=\{/);
   assert.match(session, /WHERE id=\$1 LIMIT 1/);
-  assert.match(page, /fetch\(API \+ '\/api\/website\/orders\/mine'/);
+  assert.match(ordersPage, /fetch\(API \+ '\/api\/website\/orders\/mine'/);
   assert.match(page, /Masuk ke akun VAULT CORE/);
   assert.match(page, /setCartError\(message\)/);
   assert.match(page, /className="vc4-error" role="alert"/);
@@ -742,12 +743,13 @@ test('website can restore a pending QRIS invoice after closing the payment dialo
   const route = readFileSync(new URL('../backend/routes/websiteOrders.js', import.meta.url), 'utf8');
   const controller = readFileSync(new URL('../backend/controllers/websitePaymentController.js', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const ordersPage = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   assert.match(route, /router\.get\('\/orders\/pending'/);
   assert.match(controller, /getPendingWebsiteDipayukOrder/);
   assert.match(controller, /payment_qr_image IS NOT NULL/);
   assert.match(controller, /req\.customer\.id/);
   assert.match(page, /loadPendingQris/);
-  assert.match(page, /Lanjutkan pembayaran QRIS/);
+  assert.match(ordersPage, /Lanjutkan pembayaran QRIS/);
 });
 
 test('late confirmed QRIS payments never fulfill inventory after reservation cancellation', () => {
@@ -1636,6 +1638,7 @@ test('the production website opens the React catalog while the Telegram Mini App
 test('Mini App and website share catalog data but keep separate XTR and IDR payment APIs', () => {
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const react = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const ordersPage = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
   const api = readFileSync(new URL('../backend/app.js', import.meta.url), 'utf8');
   const config = readFileSync(new URL('../frontend/public/miniapp/config.js', import.meta.url), 'utf8');
@@ -1644,7 +1647,7 @@ test('Mini App and website share catalog data but keep separate XTR and IDR paym
   assert.ok(mini.includes("api('/api/orders'"));
   assert.ok(react.includes("fetch(API + '/api/website/orders'"));
   assert.ok(mini.includes("api('/api/orders/mine')"));
-  assert.ok(react.includes("'/api/website/orders/mine'"));
+  assert.ok(ordersPage.includes("'/api/website/orders/mine'"));
   assert.match(mini,/const body = \{items:\[\{productId:Number\(product\.id\),quantity:1,customerInput\}\]\};/);
   assert.ok(react.includes("items:cart.map(({productId,quantity,customerInput})=>({productId,quantity,customerInput:customerInput||{}}))"));
   assert.ok(mini.includes('tg.openInvoice'));
