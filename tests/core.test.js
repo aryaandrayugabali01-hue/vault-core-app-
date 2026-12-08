@@ -339,7 +339,9 @@ test('storefront click targets and Mini App actions resolve to working routes or
   assert.match(navigation, /export function CustomerStoreHeader/);
   assert.match(navigation, /customer-header-action/);
   assert.match(home, /className="vc-home-activity" href=\{WEB_ROUTES\.orders\}/);
-  assert.match(catalog, /id="catalog-footer-buy-guide"/);
+  assert.match(catalog, /onClick=\{\(\) => setSearchOpen\(true\)\}/);
+  assert.match(catalog, /vc4-search-dialog/);
+  assert.doesNotMatch(catalog, /vc4-purchase-journey|catalog-footer-buy-guide/);
   assert.match(navigation, /WEB_ROUTES\.support/);
   assert.match(navigation, /WEB_ROUTES\.terms/);
   assert.match(navigation, /WEB_ROUTES\.refund/);
@@ -406,6 +408,8 @@ test('v5 Mini App brand artwork and existing v4 catalog/Owner assets remain avai
 test('web catalog remains backend-driven while Telegram invoice and Mini App flow stay supported', () => {
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const route = readFileSync(new URL('../frontend/src/app/catalog/page.jsx', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
+  const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   assert.ok(route.includes("from './VaultCoreV4Page'"));
   assert.match(page, /api\/customer-auth\/session/);
   assert.match(page, /credentials:'include'/);
@@ -414,7 +418,9 @@ test('web catalog remains backend-driven while Telegram invoice and Mini App flo
   assert.match(page, /BAYAR/);
   assert.match(page, /qrisImage/);
   assert.match(page, /sale_price_idr/);
-  assert.match(page, /Telegram Stars \(XTR\)/);
+  assert.match(layout, /Telegram Mini App tetap menggunakan Telegram Stars \(XTR\)/);
+  assert.match(miniApp, /api\('\/api\/orders',\{method:'POST',body\}\)/);
+  assert.match(miniApp, /tg\.openInvoice\(lastInvoice\.url/);
   assert.match(page, /let activeCustomer = customer/);
   assert.match(page, /Periksa Status Pembayaran/);
   assert.doesNotMatch(page, /openInvoice/);
