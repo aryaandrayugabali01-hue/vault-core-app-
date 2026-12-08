@@ -1559,16 +1559,21 @@ test('Apple v4 mobile product detail preserves SKU price, attributes, terms and 
   assert.ok(styles.includes('.vc4-detail-buybar{position:relative;z-index:3;flex:0 0 auto'));
 });
 
-test('v4 customer catalog footer follows XTR, account-security and Telegram payment rules', () => {
+test('v4 customer catalog ends at product cards and keeps search behind the header action', () => {
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../frontend/src/app/catalog/page.css', import.meta.url), 'utf8');
-  assert.ok(page.includes('Telegram Mini App'));
-  assert.ok(page.includes('Telegram Stars (XTR)'));
-  assert.ok(page.includes('Status pembayaran ditetapkan oleh backend setelah verifikasi resmi sesuai kanal transaksi.'));
-  assert.ok(page.includes('Data Joki hanya berupa identitas game dan parameter pengerjaan'));
-  assert.equal(page.includes('vault terenkripsi'),false);
-  for (const unsupportedMethod of ['BCA','Mandiri','BNI','Maybank','BRI','Indomaret','Alfamart','ShopeePay','PayLater']) assert.equal(page.includes(unsupportedMethod),false);
-  assert.ok(styles.includes('.vc4-footer'));
+  assert.ok(page.includes('onClick={() => setSearchOpen(true)}'));
+  assert.ok(page.includes('vc4-search-dialog'));
+  assert.ok(page.includes('id="catalog-search"'));
+  assert.ok(page.includes('className="vc4-product-grid"'));
+  assert.equal(page.includes('vc4-search-row'),false);
+  assert.equal(page.includes('vc4-purchase-journey'),false);
+  assert.equal(page.includes('vc4-footer'),false);
+  assert.equal(page.includes('Alur pembelian'),false);
+  assert.equal(page.includes('Status pembayaran ditetapkan oleh backend setelah verifikasi resmi sesuai kanal transaksi.'),false);
+  assert.ok(styles.includes('.vc4-search-dialog'));
+  assert.equal(styles.includes('.vc4-purchase-journey'),false);
+  assert.equal(styles.includes('.vc4-footer{'),false);
 });
 
 test('the production website opens the React catalog while the Telegram Mini App remains available', () => {
@@ -1983,7 +1988,8 @@ test('shared storefront chrome hides the global footer on Owner and customer acc
   assert.ok(styles.includes('@media(max-width:380px){'));
   assert.ok(navigation.includes("const isOwnerPage = pathname.startsWith('/admin');"));
   assert.ok(navigation.includes("const isAccountPage = pathname === '/account' || pathname.startsWith('/account/');"));
-  assert.ok(navigation.includes("{!isOwnerPage && !isAccountPage && <StoreFooter/>}"));
+  assert.ok(navigation.includes("const isCatalogPage = pathname.startsWith('/catalog');"));
+  assert.ok(navigation.includes("{!isOwnerPage && !isAccountPage && !isCatalogPage && <StoreFooter/>}"));
   assert.ok(navigation.includes('<StoreBottomNav active={active}/>'));
 });
 
@@ -1992,7 +1998,7 @@ test('mobile shell reserves fixed navigation space once instead of stacking over
   const owner = readFileSync(new URL('../frontend/src/app/admin/v4/page.css', import.meta.url), 'utf8');
   const global = readFileSync(new URL('../frontend/src/app/globals.css', import.meta.url), 'utf8');
   assert.ok(mobile.includes('padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))'));
-  assert.ok(mobile.includes('.vc4-main{padding:35px 16px 28px}'));
+  assert.ok(mobile.includes('.vc4-main{padding:35px 16px 0}'));
   assert.equal(mobile.includes('.vc-mobile-app .vco-shell{padding-bottom:'), false);
   assert.ok(owner.includes('min-height:100vh;padding:0 0 28px;'));
   assert.ok(global.includes('padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))'));

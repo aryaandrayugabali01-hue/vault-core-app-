@@ -92,6 +92,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   const [game,setGame] = useState(initialCategory === 'ALL' ? 'ALL' : initialCategory);
   const [group,setGroup] = useState('ALL');
   const [search,setSearch] = useState('');
+  const [searchOpen,setSearchOpen] = useState(false);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const [filtersOpen,setFiltersOpen] = useState(false);
@@ -458,7 +459,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   return (
     <div className="vc4-shell">
       <CustomerStoreHeader>
-        <CustomerHeaderAction href="#catalog-search" icon="search" label="Cari produk"/>
+        <CustomerHeaderAction onClick={() => setSearchOpen(true)} icon="search" label="Cari produk"/>
         <CustomerHeaderAction href={WEB_ROUTES.orders} icon="bell" label="Riwayat pesanan"/>
         <CustomerHeaderAction href={WEB_ROUTES.account} icon="user" label={customer ? 'Profil akun' : 'Masuk akun'}/>
         <CustomerHeaderAction onClick={() => setCartOpen(true)} icon="cart" label="Keranjang" badge={cart.reduce((n,item)=>n+item.quantity,0)}/>
@@ -471,12 +472,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             <h2>Produk game dan layanan digital pilihan.</h2>
             <p>Pilih game dan jenis produk. Harga, ketersediaan, dan estimasi mengikuti listing backend.</p>
           </div>
-        </section>
-
-        <section className="vc4-search-row" aria-label="Cari produk">
-          <NavigationIcon name="search"/>
-          <input id="catalog-search" type="search" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Cari akun game atau layanan joki…" aria-label="Cari produk atau varian" autoComplete="off"/>
-          {search && <button type="button" onClick={()=>setSearch('')} aria-label="Hapus pencarian">×</button>}
         </section>
 
         <section className="vc4-game-row" id="game-catalog" aria-label="Pilih game">
@@ -556,20 +551,21 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                   </div>
                 : <div className="vc4-empty"><h2>Produk tidak ditemukan.</h2><p>Ubah game, jenis produk, atau kata pencarian.</p></div>}
             </section>}
-        <section className="vc4-purchase-journey" id="catalog-footer-buy-guide" aria-label="Alur pembelian">
-          <div className="vc4-journey-heading"><span>MUDAH & TERARAH</span><strong>Alur pembelian</strong></div>
-          <ol>
-            <li><span>01</span><div><strong>Pilih game</strong><small>Tentukan kategori dan akun</small></div></li>
-            <li><span>02</span><div><strong>Periksa detail</strong><small>Cek spesifikasi dan ketentuan</small></div></li>
-            <li><span>03</span><div><strong>Bayar dengan QRIS</strong><small>Pindai kode QRIS dinamis</small></div></li>
-          </ol>
-        </section>
-
-        <footer className="vc4-footer">
-          <p>Website dan Telegram Mini App menggunakan katalog, akun pelanggan, dan backend VAULT CORE yang sama.</p>
-          <p>Status pembayaran ditetapkan oleh backend setelah verifikasi resmi sesuai kanal transaksi. Telegram Mini App tetap menggunakan invoice resmi Telegram Stars (XTR). Data Joki hanya berupa identitas game dan parameter pengerjaan; password, OTP, dan kredensial autentikasi tidak diminta.</p>
-        </footer>
       </main>
+
+      {searchOpen && <div className="vc4-overlay vc4-search-overlay" onClick={()=>setSearchOpen(false)}>
+        <section className="vc4-dialog vc4-search-dialog" role="dialog" aria-modal="true" aria-label="Cari produk" onClick={(event)=>event.stopPropagation()}>
+          <button className="vc4-close" type="button" onClick={()=>setSearchOpen(false)} aria-label="Tutup pencarian">×</button>
+          <span className="vc4-eyebrow">KATALOG VAULT CORE</span>
+          <h2>Cari produk.</h2>
+          <form className="vc4-search-form" role="search" onSubmit={(event)=>{event.preventDefault();setSearchOpen(false);}}>
+            <NavigationIcon name="search"/>
+            <input id="catalog-search" type="search" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Cari akun game atau layanan joki…" aria-label="Cari produk atau varian" autoComplete="off" autoFocus/>
+            {search && <button className="vc4-search-clear" type="button" onClick={()=>setSearch('')} aria-label="Hapus pencarian">Hapus</button>}
+          </form>
+          <button className="vc4-primary" type="button" onClick={()=>setSearchOpen(false)}>Lihat hasil</button>
+        </section>
+      </div>}
 
       {selected && <div className="vc4-overlay vc4-detail-overlay" role="presentation" onClick={()=>setSelected(null)}>
         <section className="vc4-dialog vc4-detail-dialog" role="dialog" aria-modal="true" aria-label="Detail produk" onClick={(e)=>e.stopPropagation()}>

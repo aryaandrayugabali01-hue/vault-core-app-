@@ -340,9 +340,7 @@ color:#a5b6a7;}
 color:#a8f06a!important;}
 .store-global-footer{background:#070d09!important;color:#dce3ed!important}
 .store-bottom-nav-shell{background:rgba(7,13,9,.96)!important}
-.vc4-footer{padding:60px 0 20px;text-align:center;font-size:11px;line-height:1.65;
-color:var(--vc4-muted);
-border-top:1px solid var(--vc4-line);margin-top:38px;padding-top:26px;}
+
 @media(max-width:760px){
   .vc4-grid{grid-template-columns:1fr;
 margin-right:-16px;padding-right:16px;}
@@ -362,12 +360,11 @@ background:rgba(7,13,9,.95);}
   .vc4-sku-buy strong{font-size:9px}
 }
 
-/* Keep shared global footer and bottom navigation present on the v4 catalogue route. */
-body:has(.vc4-shell) .store-global-footer{display:block}
+/* StoreChrome omits the shared footer on /catalog; keep the bottom navigation visible. */
 body:has(.vc4-shell) .store-bottom-nav-shell{display:block}
 
 
-/* Steam-inspired feature banner and guided purchase journey */
+/* Steam-inspired feature banner */
 .vc4-featured-hero{
   position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(180px,.8fr);align-items:center;gap:24px;
   min-height:270px;margin:18px 0 22px;padding:clamp(22px,4vw,38px);overflow:hidden;border:1px solid rgba(255,201,40,.24);border-radius:26px;
@@ -400,16 +397,16 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
 .vc4-price-stack.is-compact .vc4-price-before{font-size:9px}
 .vc4-sku-buy .vc4-price-stack{align-items:flex-end}
 .vc4-price-large .vc4-price-stack>strong{font-size:24px}
-.vc4-purchase-journey{display:grid;grid-template-columns:minmax(150px,.62fr) minmax(0,1.8fr);align-items:center;gap:20px;margin:0 0 28px;padding:17px 20px;border:1px solid var(--vc4-line);border-radius:18px;background:linear-gradient(120deg,rgba(17,42,25,.98),rgba(13,32,18,.96))}
-.vc4-journey-heading{display:grid;gap:5px}
-.vc4-journey-heading span{color:var(--vc4-gold);font-size:9px;font-weight:850;letter-spacing:.12em}
-.vc4-journey-heading strong{color:#f4f8f3;font-size:15px;font-weight:800}
-.vc4-purchase-journey ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
-.vc4-purchase-journey li{display:flex;align-items:center;gap:10px;min-width:0}
-.vc4-purchase-journey li>span{flex:0 0 31px;width:31px;height:31px;display:grid;place-items:center;border:1px solid rgba(242,196,90,.34);border-radius:10px;background:rgba(242,196,90,.08);color:var(--vc4-gold);font-size:10px;font-weight:900}
-.vc4-purchase-journey li>div{display:grid;gap:3px;min-width:0}
-.vc4-purchase-journey li strong{color:#edf2f8;font-size:11px;font-weight:800}
-.vc4-purchase-journey li small{color:#a5b6a7;font-size:9px;line-height:1.35}
+
+
+
+
+
+
+
+
+
+
 @media(max-width:760px){
   .vc4-featured-hero{grid-template-columns:minmax(0,1fr) 82px;gap:8px;min-height:0;margin:13px 0 18px;padding:21px 17px;border-radius:20px}
   .vc4-featured-kicker{margin-bottom:11px;font-size:9px}
@@ -422,19 +419,19 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
 .vc4-featured-actions a{min-height:38px;padding:0 10px;font-size:9px}
   .vc4-featured-price{margin-top:12px}
   .vc4-featured-price .vc4-price-stack>strong{font-size:19px}
-  .vc4-purchase-journey{grid-template-columns:1fr;gap:13px;margin-bottom:22px;padding:15px}
-  .vc4-purchase-journey ol{gap:7px}
-  .vc4-purchase-journey li{align-items:flex-start;gap:7px}
-  .vc4-purchase-journey li>span{flex-basis:25px;width:25px;height:25px;border-radius:8px;font-size:8px}
-  .vc4-purchase-journey li strong{font-size:9px}
-  .vc4-purchase-journey li small{font-size:8px}
+
+
+
+
+
+
 }
 @media(max-width:380px){
   .vc4-featured-hero{grid-template-columns:minmax(0,1fr) 58px}
   .vc4-featured-art img{width:72px}
   .vc4-featured-actions a{display:none}
-  .vc4-purchase-journey ol{grid-template-columns:1fr;gap:9px}
-  .vc4-purchase-journey li small{font-size:9px}
+
+
 }
 
 .vc4-listing-specs{margin:18px 0 0}
@@ -547,3 +544,13 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
     background:#16161E!important;
   }
 }
+
+
+/* Search is opened from the existing header icon, not shown under the catalogue heading. */
+.vc4-search-dialog{width:min(540px,100%)}
+.vc4-search-form{display:flex;align-items:center;gap:10px;margin:18px 0 0;padding:12px 14px;border:1px solid var(--vc4-line);border-radius:15px;background:#0a170d}
+.vc4-search-form>svg{width:21px;height:21px;flex:none;color:var(--vc4-gold)}
+.vc4-search-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--vc4-ink);font:14px "Plus Jakarta Sans",system-ui,sans-serif}
+.vc4-search-form input::placeholder{color:var(--vc4-muted)}
+.vc4-search-clear{border:0;background:transparent;color:var(--vc4-gold);font-size:12px;font-weight:700;cursor:pointer}
+.vc4-search-dialog>.vc4-primary{width:100%;margin-top:14px}

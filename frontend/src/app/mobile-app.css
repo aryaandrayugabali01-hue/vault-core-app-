@@ -12,7 +12,7 @@
 .vc-mobile-app .vc4-nav-actions{margin-left:auto;gap:12px}
 .vc-mobile-app .vc4-nav-links button{font-size:11px}
 .vc-mobile-app .vc4-nav-actions button{font-size:11px}
-.vc-mobile-app .vc4-main{padding:35px 16px 28px}
+.vc-mobile-app .vc4-main{padding:35px 16px 0}
 .vc-mobile-app .vc4-page-head{grid-template-columns:1fr;gap:10px;margin-bottom:27px}
 .vc-mobile-app .vc4-page-head h1{font-size:58px}
 .vc-mobile-app .vc4-page-head h2{font-size:19px}
