@@ -68,6 +68,7 @@ export default function CustomerAccountPage(){
     <CustomerStoreHeader>
       <CustomerHeaderAction href={WEB_ROUTES.orders} icon="receipt" label="Riwayat pesanan"/>
       <CustomerHeaderAction href={WEB_ROUTES.catalog} icon="catalog" label="Buka store"/>
+      {isSignedIn&&customer?.isOwner&&<CustomerHeaderAction href={WEB_ROUTES.owner} icon="user" label="Dashboard Owner"/>}
     </CustomerStoreHeader>
 
     <div className="customer-account-content">
