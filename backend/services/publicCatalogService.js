@@ -62,6 +62,7 @@ export function sanitizeCustomerInputFields(fields) {
 export function toPublicCatalogProduct(sku) {
   const actual = Math.max(0,Number(sku?.actual_stock) || 0);
   const price = Number(sku?.sale_price_xtr);
+  const websitePrice = Number(sku?.sale_price_idr);
   return {
     id:Number(sku?.id),
     name:sku?.name ?? '',
@@ -84,7 +85,10 @@ export function toPublicCatalogProduct(sku) {
     marketplace_category_icon:sku?.marketplace_category_icon ?? null,
     purchase_guide:Array.isArray(sku?.purchase_guide) ? sku.purchase_guide : [],
     display_stock:resolveDisplayStock({actualStock:actual,mode:sku?.display_stock_mode,override:sku?.display_stock_override}) === 1 ? 1 : null,
+    // Keep the XTR and IDR channel gates separate. Website checkout must not
+    // infer its price eligibility from the Telegram Stars amount.
     is_purchaseable:Number.isSafeInteger(price) && price>1,
+    is_website_purchaseable:Number.isSafeInteger(websitePrice) && websitePrice>0,
     is_available:actual>0
   };
 }
