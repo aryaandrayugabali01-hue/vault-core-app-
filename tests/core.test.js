@@ -328,7 +328,7 @@ test('public catalog excludes products assigned to disabled marketplace categori
 
 test('storefront hero height is fixed and catalogue footer follows the content', () => {
   const css = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
-  assert.match(css, /\.home-v3 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:226px!important/s);
+  assert.match(css, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/s);
   assert.match(css, /\.home-v3 \.vc-home-hero-copy h1\s*\{[^}]*-webkit-line-clamp:2/s);
   assert.match(css, /\.home-v3 \.vc-home-hero-copy p\s*\{[^}]*-webkit-line-clamp:2/s);
   assert.match(css, /\.vc-mobile-app \.vc4-shell\s*\{\s*min-height:0!important/s);
@@ -350,10 +350,12 @@ test('storefront click targets and Mini App actions resolve to working routes or
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const premiumCss = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   assert.match(home, /href=\{WEB_ROUTES\.orders\} icon="bell" label="Riwayat pesanan"/);
-  assert.ok(home.includes('<CustomerStoreHeader searchSlot={'));
+  assert.ok(home.includes('<header className="home-v4-header">'));
+  assert.ok(home.includes('className="home-v4-search"'));
   assert.match(navigation, /export function CustomerStoreHeader/);
   assert.match(navigation, /customer-header-action/);
-  assert.match(home, /className="vc-home-activity" href=\{WEB_ROUTES\.orders\}/);
+  assert.match(home, /id="recent-activity"/);
+  assert.match(home, /className="home-v4-activity-row"/);
   assert.match(catalog, /onClick=\{\(\) => setSearchOpen\(true\)\}/);
   assert.match(catalog, /vc4-search-dialog/);
   assert.doesNotMatch(catalog, /vc4-purchase-journey|catalog-footer-buy-guide/);
@@ -2119,6 +2121,8 @@ test('website and Mini App use one animated background with text-only promo slid
   assert.ok(webHome.includes('vc-home-hero-background'));
   assert.ok(webHome.includes('HOME_PROMO_SLIDES'));
   assert.ok(webHome.includes('aria-roledescription="carousel"'));
+  assert.ok(webHome.includes('/hero-vaultcore-controller.svg'));
+  assert.ok(premium.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT'));
   assert.doesNotMatch(webHome, /vc-home-promo-visual|hero-vaultcore\.jpg|<picture/);
   assert.ok(mini.includes('vc-miniapp-home-hero'));
   assert.ok(mini.includes('homePromoMarkup()'));
@@ -2141,24 +2145,21 @@ test('website and Mini App use one animated background with text-only promo slid
   assert.doesNotMatch(webHome + mini, /Diskon hingga|Diskon 50%|harga coret/);
 });
 
-test('Home hero uses one looping WebP background and a text-only carousel', () => {
+test('Home hero uses the compact V4 controller artwork and a fixed-height copy carousel', () => {
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const theme = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
-  assert.match(home, /className="home-promo promo-board vc-home-hero-carousel"/);
+  assert.match(home, /className="home-promo promo-board vc-home-hero-carousel home-v4-hero"/);
   assert.match(home, /className="vc-home-hero-background"/);
-  assert.ok(home.includes('src="/assets/02-hero/hero-vaultcore-loop.webp"'));
+  assert.ok(home.includes('src="/hero-vaultcore-controller.svg"'));
   assert.ok(home.includes('HOME_PROMO_SLIDES'));
   assert.ok(home.includes('setActivePromoSlide'));
   assert.ok(home.includes('aria-label="Pilih slide promosi"'));
   assert.doesNotMatch(home, /vc-home-promo-visual|hero-vaultcore\.jpg|<picture/);
-  assert.ok(theme.includes('.home-v3 .home-promo.vc-home-hero-carousel'));
-  assert.ok(theme.includes('.home-v3 .vc-home-hero-background'));
-  assert.match(theme, /--vc-bg:\s*#100e08/i);
-  assert.match(theme, /--vc-green:\s*#b7ff35/i);
-  assert.match(theme, /--vc-gold:\s*#f5c542/i);
-  assert.match(theme, /@keyframes vc-core-orbit/);
-  assert.ok(layout.includes('href="/vault-core-premium.css"'));
+  assert.ok(theme.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT'));
+  assert.match(theme, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/);
+  assert.match(theme, /\.home-v4 \.vc-home-hero-background/);
+  assert.ok(layout.includes('href="/vault-core-premium.css?v=20261215-v4"'));
   assert.doesNotMatch(layout, /golden-theme\.css/);
 });
 
