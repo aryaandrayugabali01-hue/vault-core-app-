@@ -667,7 +667,7 @@ test('public catalog endpoints share one active source and retain active product
   assert.match(source, /STANDALONE_PRODUCTS_SQL/);
   assert.match(source, /variant_id:-Number\(product\.id\)/);
   assert.doesNotMatch(source, /stock\.available_stock>0/);
-  assert.match(source, /actual_stock:actual/);
+  assert.match(source, /'actual_stock',stock\\.available_stock/);
   assert.match(source, /is_website_purchaseable:Number\.isSafeInteger\(websitePrice\) && websitePrice>0/);
   assert.doesNotMatch(source, /vault_core_secret_payloads/);
   assert.match(source, /availability_mode/);
@@ -2318,6 +2318,6 @@ test('active catalogue products remain clickable while checkout respects channel
   assert.match(mini, /function paintCatalogProducts\\(\\)/);
   assert.match(mini, /const products = productsOf\\(variant\\);/);
   assert.match(mini, /data-go="' \\+ APP_ROUTES\\.product\\(product\\.id\\) \\+ '"/);
-  assert.match(mini, /disabled.*isBuyable\\(product\\)/);
+  assert.match(mini, /isBuyable\\(product\\) \\? '' : 'disabled'/);
   assert.match(mini, /api\\('/api/orders'/);
 });
