@@ -362,17 +362,16 @@ function home() {
       homePromoMarkup() +
       '<div class="section-head"><h2>Kategori Game</h2><button type="button" data-go="' + APP_ROUTES.catalog + '">Lihat Semua ›</button></div>' +
       '<section class="games home-games">' + gameTiles + '</section>' +
-      '<div class="home-group-tabs"><button type="button" class="on" data-store-group="ALL">Semua</button><button type="button" data-store-group="Akun">Akun</button><button type="button" data-store-group="Jasa Joki">Joki</button></div>' +
       (skeleton ? skeleton :
-        '<div class="section-head"><h2>Pilihan Akun</h2><button type="button" data-go="' + APP_ROUTES.catalog + '">Lihat Semua ›</button></div>' +
+        '<div class="section-head"><h2>Akun Game Pilihan</h2><button type="button" data-go="' + APP_ROUTES.catalog + '">Lihat Semua ›</button></div>' +
         (recommendedAccounts.length ? '<div class="home-featured-grid">' + recommendedAccounts.map(productCard).join('') + '</div>' : '<div class="empty">Belum ada akun yang siap dipesan pada katalog publik.</div>') +
-        '<div class="section-head"><h2>Layanan Joki</h2><button type="button" data-store-group="Jasa Joki">Lihat Kategori ›</button></div>' +
+        '<div class="section-head"><h2>Layanan Joki Game</h2><button type="button" data-store-group="Jasa Joki">Lihat Kategori ›</button></div>' +
         (jokiByGame.length ? '<div class="home-joki-grid">' + jokiByGame.map(jokiCard).join('') + '</div>' : '<div class="empty">Kategori layanan Joki belum dapat dimuat.</div>')
       ) +
-      '<div class="section-head"><h2>Aktivitas Pesanan</h2><button type="button" data-go="' + APP_ROUTES.orders + '">My Orders ›</button></div>' +
-      '<button type="button" class="home-activity" data-go="' + APP_ROUTES.orders + '"><span>' + icon('receipt') + '</span><div><b>Riwayat pesanan pribadi</b><small>Status dan detail pesanan tampil pada akun pelanggan terverifikasi.</small></div><span class="home-activity-arrow">›</span></button>' +
+      '<div class="section-head"><h2>Riwayat Pesanan</h2><button type="button" data-go="' + APP_ROUTES.orders + '">My Orders ›</button></div>' +
+      '<button type="button" class="home-activity" data-go="' + APP_ROUTES.orders + '"><span>' + icon('receipt') + '</span><div><b>Pantau pesanan Anda</b><small>Lihat status pembayaran dan proses pesanan terbaru di My Orders.</small></div><span class="home-activity-arrow">›</span></button>' +
       '<div class="section-head"><h2>Keunggulan VAULT CORE</h2></div>' +
-      '<div class="home-benefits"><div>' + icon('shield') + '<b>Transaksi Terpantau</b><small>Riwayat dan status pada akun pelanggan.</small></div><div>' + icon('help') + '<b>Pusat Bantuan</b><small>Dukungan melalui kanal resmi VAULT CORE.</small></div></div>' +
+      '<div class="home-benefits"><div>' + icon('shield') + '<b>Transaksi Terpantau</b><small>Pantau status pembayaran dan proses pesanan dari akun Anda.</small></div><div>' + icon('help') + '<b>Pusat Bantuan</b><small>Dukungan melalui kanal resmi VAULT CORE.</small></div></div>' +
     '</main>',
     'home', false
   );
