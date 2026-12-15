@@ -376,8 +376,8 @@ test('storefront click targets and Mini App actions resolve to working routes or
   const handledActions = new Set([...miniApp.matchAll(/action === '([^']+)'/g)].map((match) => match[1]));
   for (const action of renderedActions) assert.ok(handledActions.has(action), 'Missing Mini App click handler: ' + action);
   assert.match(miniApp, /document\.execCommand\('copy'\)/);
-  assert.match(premiumCss, /\.home-activity\{[^}]*cursor:pointer/);
-  assert.match(premiumCss, /\.vc-home-activity\{[^}]*cursor:pointer/);
+  assert.ok(premiumCss.includes('.home-v4-activity-row'));
+  assert.ok(premiumCss.includes('.home-v4-activity-empty'));
 });
 
 test('Owner dashboard has no stale product-form effect references', () => {
@@ -2111,7 +2111,7 @@ test('Legacy Joki credential endpoint remains closed while safe customer fields 
 });
 
 
-test('website and Mini App use one animated background with text-only promo slides', () => {
+test('website uses the V4 controller hero while Mini App retains its animated promo background', () => {
   const golden = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const webHome = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
@@ -2179,7 +2179,7 @@ test('Telegram Mini App loads the same text-only animated hero carousel', () => 
   assert.ok(mini.includes('handleHomePromoTouchStart'));
   assert.doesNotMatch(mini, /vc-miniapp-promo-visual|hero-vaultcore\.jpg|<picture/);
   assert.ok(theme.includes('.vc-mobile-app .vc-miniapp-home-hero'));
-  assert.match(theme, /\.home-v3 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:226px!important/);
+  assert.match(theme, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/);
   assert.match(theme, /\.vc-mobile-app \.vc-miniapp-home-hero\s*\{[^}]*height:226px!important/);
   assert.match(theme, /-webkit-line-clamp:2/);
   assert.ok(theme.includes("url('/assets/02-hero/hero-vaultcore-loop.webp')"));
