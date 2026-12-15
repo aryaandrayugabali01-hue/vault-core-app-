@@ -95,6 +95,21 @@ jobs:
             process.exit(1);
           }
           console.log('All storefront asset references resolve to the extracted library.');
+          const home = fs.readFileSync('frontend/src/app/VaultCoreHomePage.jsx','utf8');
+          const layout = fs.readFileSync('frontend/src/app/layout.jsx','utf8');
+          const premium = fs.readFileSync('frontend/public/vault-core-premium.css','utf8');
+          for (const [label,ok] of [
+            ['Home V4 two-row header',home.includes('home-v4-header') && home.includes('home-v4-search')],
+            ['Home V4 website price eligibility',home.includes('is_website_purchaseable === true')],
+            ['V4 controller artwork',home.includes('/hero-vaultcore-controller.svg')],
+            ['V4 premium CSS marker',premium.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT')],
+            ['V4 stylesheet cache key',layout.includes('vault-core-premium.css?v=20261215-v4')],
+            ['V4 visual contract',fs.existsSync('docs/VISUAL_DESIGN_SYSTEM_V4.md')]
+          ]) {
+            if (!ok) throw new Error('Missing approved visual acceptance: ' + label);
+            console.log('PASS:',label);
+          }
+          fs.statSync('frontend/public/hero-vaultcore-controller.svg');
           NODE
 
       - name: Verify the four supplied first-party game icon assets
