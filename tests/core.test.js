@@ -654,7 +654,7 @@ test('test fixtures are never visible through the public catalog policy', () => 
   assert.equal(isPublicCatalogProduct({ status: 'ACTIVE', is_test: true, sale_price_xtr: 2 }), false);
 });
 
-test('public catalog endpoints share one active, priced, Owner-selected and in-stock backend source', () => {
+test('public catalog endpoints share one active source and retain active products when stock is empty', () => {
   const legacy = readFileSync(new URL('../backend/routes/catalog.js', import.meta.url), 'utf8');
   const v4 = readFileSync(new URL('../backend/routes/catalogV4.js', import.meta.url), 'utf8');
   const source = readFileSync(new URL('../backend/services/publicCatalogService.js', import.meta.url), 'utf8');
@@ -666,7 +666,9 @@ test('public catalog endpoints share one active, priced, Owner-selected and in-s
   assert.doesNotMatch(source, /JOIN product_rights_reviews/);
   assert.match(source, /STANDALONE_PRODUCTS_SQL/);
   assert.match(source, /variant_id:-Number\(product\.id\)/);
-  assert.match(source, /stock\.available_stock>0/);
+  assert.doesNotMatch(source, /stock\.available_stock>0/);
+  assert.match(source, /actual_stock:actual/);
+  assert.match(source, /is_website_purchaseable:Number\.isSafeInteger\(websitePrice\) && websitePrice>0/);
   assert.doesNotMatch(source, /vault_core_secret_payloads/);
   assert.match(source, /availability_mode/);
   assert.match(source, /indent_deadline_days/);
@@ -1377,7 +1379,7 @@ test('public catalog DTO is an allowlist and never exposes SKU, cost, handover i
     'customer_terms','fulfillment_eta','availability_mode','indent_deadline_days','customer_input_fields',
     'marketplace_category_id','marketplace_category_slug','marketplace_category_name',
     'marketplace_category_description','marketplace_category_icon','purchase_guide',
-    'display_stock','is_purchaseable','is_available'
+    'display_stock','is_purchaseable','is_website_purchaseable','is_available'
   ]);
   assert.equal(product.tier,'SERVICE');
   assert.equal(product.sale_price_idr,560250);
@@ -1385,6 +1387,13 @@ test('public catalog DTO is an allowlist and never exposes SKU, cost, handover i
   assert.equal(product.display_stock,1);
   assert.equal(product.is_available,true);
   assert.equal(product.is_purchaseable,true);
+  assert.equal(product.is_website_purchaseable,true);
+  const soldOutProduct = toPublicCatalogProduct({
+    id:43,name:'Produk habis',sale_price_xtr:25,sale_price_idr:9375,actual_stock:0
+  });
+  assert.equal(soldOutProduct.is_available,false);
+  assert.equal(soldOutProduct.is_purchaseable,true);
+  assert.equal(soldOutProduct.is_website_purchaseable,true);
   assert.equal(JSON.stringify(product).includes('FF-001'),false);
   assert.equal(JSON.stringify(product).includes('internal'),false);
   const legacy = toLegacyCatalogResponse([{variant_id:4,game_code:'FF',name:'Akun Evo Gun',category:'Akun',skus:[product]}]);
@@ -2288,4 +2297,27 @@ test('customer password hashing uses PostgreSQL pgcrypto bcrypt and verifies leg
   assert.equal(await verifyPassword('VaultCore-Legacy-Password-2026', legacyEncoded), true);
   assert.equal(await verifyPassword('Wrong-Legacy-Password', legacyEncoded), false);
   assert.equal(await verifyPassword('VaultCore-Test-Password-2026', 'pbkdf2$310000$invalid$invalid'), false);
+});
+
+
+test('active catalogue products remain clickable while checkout respects channel price and live stock', () => {
+  const catalogService = readFileSync(new URL('../backend/services/publicCatalogService.js', import.meta.url), 'utf8');
+  const web = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
+  const order = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
+
+  assert.doesNotMatch(catalogService, /AND stock\\.available_stock>0/);
+  assert.match(catalogService, /is_website_purchaseable:Number\\.isSafeInteger\\(websitePrice\\) && websitePrice>0/);
+  assert.match(web, /className="vc4-product-tile-main" onClick=\\{\\(\\)=>setSelected/);
+  assert.match(web, /is_website_purchaseable/);
+  assert.match(web, /Produk belum dapat di-checkout karena stok atau harga website belum tersedia/);
+  assert.match(web, /fetch\\(API \\+ '\\/api\\/website\\/orders'/);
+  assert.match(order, /paymentMode === 'DIPAYUK_QRIS'/);
+  assert.match(order, /Number\\(product\\.sale_price_idr\\)/);
+
+  assert.match(mini, /function paintCatalogProducts\\(\\)/);
+  assert.match(mini, /const products = productsOf\\(variant\\);/);
+  assert.match(mini, /data-go="' \\+ APP_ROUTES\\.product\\(product\\.id\\) \\+ '"/);
+  assert.match(mini, /disabled.*isBuyable\\(product\\)/);
+  assert.match(mini, /api\\('/api/orders'/);
 });
