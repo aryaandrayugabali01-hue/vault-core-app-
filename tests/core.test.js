@@ -65,7 +65,7 @@ test('all website and Owner navigation uses the canonical route registry', () =>
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const owner = readFileSync(new URL('../frontend/src/app/admin/page.jsx', import.meta.url), 'utf8');
   assert.ok(nav.includes('WEB_ROUTES.orders') && nav.includes('WEB_ROUTES.account'));
-  assert.ok(home.includes('catalogHref({ game: game.code })') && home.includes('WEB_ROUTES.orders'));
+  assert.ok(home.includes('catalogHref({game:game.code})') && home.includes('WEB_ROUTES.orders'));
   assert.ok(account.includes('WEB_ROUTES.owner') && account.includes('WEB_ROUTES.orders'));
   const ownerV4 = readFileSync(new URL('../frontend/src/app/admin/v4/page.jsx', import.meta.url), 'utf8');
   const ownerCategories = readFileSync(new URL('../frontend/src/app/admin/categories/page.jsx', import.meta.url), 'utf8');
@@ -402,13 +402,18 @@ test('v5 Mini App brand artwork and existing v4 catalog/Owner assets remain avai
   assert.ok(owner.includes("from '../../lib/marketplace.js'"));
   assert.ok(ownerV4.includes('OWNER V4'));
   assert.ok(marketplace.includes('export const GAME_ART'));
-  const gameIcons = ['/game-icons/mlbb.webp','/game-icons/free-fire.webp','/game-icons/roblox.webp','/game-icons/genshin-impact.webp'];
-  for (const asset of gameIcons) {
-    assert.ok(marketplace.includes(asset));
-    assert.ok(miniApp.includes(asset));
-    const bytes = readFileSync(new URL('../frontend/public' + asset, import.meta.url));
-    assert.equal(bytes.toString('ascii',0,4),'RIFF',asset + ' RIFF header');
-    assert.equal(bytes.toString('ascii',8,12),'WEBP',asset + ' WebP signature');
+  const gameIcons = [
+    ['/assets/03-categories/category-mlbb.png','/game-icons/mlbb.webp'],
+    ['/assets/03-categories/category-free-fire.png','/game-icons/free-fire.webp'],
+    ['/assets/03-categories/category-roblox.png','/game-icons/roblox.webp'],
+    ['/assets/03-categories/category-genshin.png','/game-icons/genshin-impact.webp']
+  ];
+  for (const [websiteAsset,miniAsset] of gameIcons) {
+    assert.ok(marketplace.includes(websiteAsset));
+    assert.ok(miniApp.includes(miniAsset));
+    const bytes = readFileSync(new URL('../frontend/public' + miniAsset, import.meta.url));
+    assert.equal(bytes.toString('ascii',0,4),'RIFF',miniAsset + ' RIFF header');
+    assert.equal(bytes.toString('ascii',8,12),'WEBP',miniAsset + ' WebP signature');
   }
   assert.equal(marketplace.includes('cloudfront.net/game'),false);
   assert.ok(miniHtml.includes('/assets/01-brand/vaultcore-mark.svg'));
@@ -2079,10 +2084,10 @@ test('Home product cards preserve the selected SKU and display its actual listin
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(home, /function getHomeProductAvailability\(product\)/);
-  assert.match(home, /available > 0 \? ' is-ready' : ''/);
+  assert.match(home, /isIndent \? 'INDEN' : 'READY'/);
   assert.doesNotMatch(home, /\bready\s*\?/);
-  assert.match(home, /availability\.startsWith\('Inden'\)/);
-  assert.match(home, /catalogHref\(\{ game: product\.game_code, group: product\.group \|\| 'Akun', product: product\.id \}\)/);
+  assert.match(home, /availability\.toLowerCase\(\)\.startsWith\('inden'\)/);
+  assert.match(home, /catalogHref\(\{game:product\.game_code,group:product\.group \|\| 'Akun',product:product\.id\}\)/);
   assert.match(home, /getHomeProductAvailability\(product\)/);
   assert.match(catalog, /params\.get\('product'\)/);
   assert.match(catalog, /setSelected\(\{variant_id:Number\(product\.variant_id\),product\}\)/);
