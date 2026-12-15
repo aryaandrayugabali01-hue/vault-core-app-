@@ -2362,7 +2362,7 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(layout, /vault-core-premium\.css\?v=20261215-v4/);
   const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(storePage, /className="vc4-detail-back"/);
-  assert.match(premium, /\\.vc4-detail-header/);
+  assert.ok(premium.includes('.vc4-detail-header'));
 });
 
 test('Home activity summary is strictly anonymized and limited to completed payment states', () => {
