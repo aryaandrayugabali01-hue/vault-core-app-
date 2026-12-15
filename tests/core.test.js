@@ -2322,3 +2322,15 @@ test('active catalogue products remain clickable while checkout respects channel
   assert.ok(mini.includes("(isBuyable(product) ? '' : 'disabled')"));
   assert.ok(mini.includes("api('/api/orders'"));
 });
+
+
+test('Home removes redundant Semua/Akun/Joki shortcuts and keeps readable no-underline links', () => {
+  const webHome = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
+  const theme = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(webHome, /vc-home-quick-filters home-group-tabs/);
+  assert.doesNotMatch(mini, /class="home-group-tabs"/);
+  assert.match(mini, /class="store-group-tabs"/);
+  assert.match(theme, /\.home-v3 a,[\s\S]*?text-decoration:none!important/);
+  assert.match(theme, /\.home-v3 \.vc-home-game strong[\s\S]*?font-size:12px!important/);
+});
