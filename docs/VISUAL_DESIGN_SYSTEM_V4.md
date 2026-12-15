@@ -44,7 +44,7 @@ Order of content:
 - The Home and Store use the same two-column mobile product-card system.
 - Product-specific `image_url` takes precedence over the official game-category artwork fallback.
 - Product prices on the website come from `sale_price_idr` and are formatted as IDR. Website eligibility comes from `is_website_purchaseable`; Telegram XTR eligibility is not a substitute.
-- READY requires actual available stock. INDEN may appear when the product has an INDENT mode and a positive deadline, even when READY inventory is zero. The deadline is shown before checkout in the Product Detail flow.
+- READY and INDEN both require actual available inventory because the current checkout path reserves an inventory row for each order line. INDEN listings additionally require a positive `indent_deadline_days`; the deadline is shown before checkout and snapshotted on the order. INDEN products with no reservable stock are not shown as buyable.
 - Status dots are small and quiet: READY in lime, INDEN in muted violet/gray.
 - Product tier chips are derived from actual SKU subtype/name values. No tier filter is invented when no corresponding product exists.
 - No fake stock counts, price discounts, price strikes, rating, sales counts, customer names or activity feed entries.
