@@ -1299,7 +1299,7 @@ test('Home search is embedded in the single shared header row without losing GET
   assert.match(home, /id="home-search" className="vc-home-search home-search customer-store-header-search" action=\{WEB_ROUTES\.catalog\} method="get"/);
   assert.match(home, /name="q" placeholder="Cari produk\.\.\."/);
   assert.match(home, /CustomerHeaderAction href=\{WEB_ROUTES\.orders\} icon="bell"/);
-  assert.match(home, /CustomerHeaderAction href=\{WEB_ROUTES\.account\} icon="user"/);
+  assert.doesNotMatch(home, /CustomerHeaderAction href=\{WEB_ROUTES\.account\} icon="user"/);
   assert.match(styles, /\.home-v3 \.customer-store-header\.has-search\{[\s\S]*?flex-wrap:nowrap!important/);
   assert.match(styles, /\.home-v3 \.customer-store-header\.has-search \.customer-store-header-search\{[\s\S]*?flex:1 1 0!important/);
 });
