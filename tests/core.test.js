@@ -703,7 +703,7 @@ test('v4 customer catalog and Owner product routes use the canonical source behi
   assert.match(page, /fetch\(API \+ '\/api\/catalog\/v4\/variants'/);
   assert.match(route, /getPublicCatalogVariants/);
   assert.match(service, /FROM vault_core_varian_wajib v/);
-  assert.match(service, /stock\.available_stock>0/);
+  assert.doesNotMatch(service, /stock\.available_stock>0/);
   assert.ok(service.includes('Object.fromEntries'));
   assert.match(ownerRoute, /router\.get\('\/products'/);
   assert.match(ownerRoute, /router\.post\('\/products\/:[^']+\/publish'/);
