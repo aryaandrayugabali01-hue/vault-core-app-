@@ -293,8 +293,14 @@ jobs:
             if (h.status !== "ok" || h.database !== "connected") throw new Error("API health/database check failed");
           '
           curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors "$WEB_ORIGIN/" -o /tmp/vault-web-home.html
-          grep -Fq "Temukan akun game" /tmp/vault-web-home.html || { echo "::error::Frontend Worker root did not render the homepage heading."; exit 1; }
+          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'class="home-v4-hero"' 'vault-core-premium.css?v=20261215-v4' '/hero-vaultcore-controller.svg'; do
+            grep -Fq "$marker" /tmp/vault-web-home.html || { echo "::error::Frontend Worker V4 marker missing: $marker"; exit 1; }
+          done
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "$WEB_ORIGIN/vault-core-premium.css?v=20261215-v4" -o /tmp/vault-worker-v4.css
+          grep -Fq "VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT" /tmp/vault-worker-v4.css || { echo "::error::Frontend Worker stylesheet did not serve V4 CSS."; exit 1; }
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "$WEB_ORIGIN/hero-vaultcore-controller.svg" -o /dev/null
           if grep -Fq 'class="not-found"' /tmp/vault-web-home.html; then echo "::error::Frontend Worker root rendered the visible Not Found page."; exit 1; fi
+          echo "Frontend Worker rendered the approved V4 Home, stylesheet and controller artwork."
           curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "$WEB_ORIGIN/catalog" -o /tmp/vault-web-catalog.html
           grep -Fq "Produk game dan layanan digital pilihan." /tmp/vault-web-catalog.html || { echo "::error::Frontend Worker /catalog did not render its catalog page."; exit 1; }
           for path in /miniapp/index.html /miniapp/app.css /miniapp/app.js /miniapp/manifest.webmanifest; do
