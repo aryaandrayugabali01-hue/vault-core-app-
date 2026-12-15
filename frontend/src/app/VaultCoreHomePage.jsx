@@ -65,10 +65,9 @@ function getHomeProductAvailability(product) {
 }
 
 function isWebsiteSellable(product) {
-  if (product?.is_website_purchaseable !== true) return false;
-  const mode = String(product?.availability_mode || '').toUpperCase();
-  const days = Number(product?.indent_deadline_days || 0);
-  return product?.is_available === true || ((mode === 'INDEN' || mode === 'INDENT') && days > 0);
+  // Website checkout currently reserves an actual inventory row for every order line.
+  // Keep READY and INDEN listings visible only when that inventory can be reserved.
+  return product?.is_website_purchaseable === true && product?.is_available === true;
 }
 
 function matchesTier(product, tierId) {
