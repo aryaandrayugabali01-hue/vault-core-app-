@@ -138,6 +138,7 @@ export default function VaultCoreHomePage() {
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const [activePromoSlide,setActivePromoSlide] = useState(0);
+  const [homeAccountFilter,setHomeAccountFilter] = useState('ALL');
   const promoTouchStartX = useRef(null);
   const activePromo = HOME_PROMO_SLIDES[activePromoSlide] || HOME_PROMO_SLIDES[0];
 
@@ -172,8 +173,14 @@ export default function VaultCoreHomePage() {
       .filter((product) => product.is_available === true && product.is_purchaseable === true)
       .map((product) => ({...product,game_code:variant.game_code,game:variant.game,group:variant.category}))
   ),[variants]);
-  const recommendedAccounts = availableProducts
-    .filter((product) => product.group === "Akun")
+  const accountProducts = availableProducts.filter((product) => product.group === "Akun");
+  const recommendedAccounts = accountProducts
+    .filter((product) => {
+      const isIndent = getHomeProductAvailability(product).toLowerCase().startsWith('inden');
+      return homeAccountFilter === 'ALL'
+        || (homeAccountFilter === 'READY' && !isIndent)
+        || (homeAccountFilter === 'INDEN' && isIndent);
+    })
     .slice(0,2);
   const jokiByGame = ["MLBB","FF","ROBLOX","GI"]
     .map((code) => services.find((variant) => variant.game_code === code))
@@ -189,8 +196,7 @@ export default function VaultCoreHomePage() {
         </form>
       }>
         <CustomerHeaderAction href={WEB_ROUTES.orders} icon="bell" label="Riwayat pesanan"/>
-        <CustomerHeaderAction href={WEB_ROUTES.account} icon="user" label="Profil akun"/>
-      </CustomerStoreHeader>
+       </CustomerStoreHeader>
 
       <section
         className="home-promo promo-board vc-home-hero-carousel"
@@ -270,6 +276,11 @@ export default function VaultCoreHomePage() {
         <>
           <section className="vc-home-section">
             <SectionHeading title="Akun Game Pilihan" href={catalogHref({ group: "Akun" })} action="Lihat Semua"/>
+            <div className="vc-home-quick-filters" role="group" aria-label="Filter ketersediaan akun">
+              {[{id:'ALL',label:'Semua'},{id:'READY',label:'Ready'},{id:'INDEN',label:'Inden'}].map((item) => (
+                <button key={item.id} type="button" className={homeAccountFilter===item.id?'is-selected':''} aria-pressed={homeAccountFilter===item.id} onClick={() => setHomeAccountFilter(item.id)}>{item.label}</button>
+              ))}
+            </div>
             {recommendedAccounts.length ? (
               <div className="home-featured-grid">
                 {recommendedAccounts.map((product) => <ProductCard product={product} key={product.id}/>)}
