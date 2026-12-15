@@ -1922,3 +1922,52 @@ Validasi backend, constraint database, dan trigger aktivasi tidak lagi mensyarat
 - API key live dan sandbox yang terlihat dalam screenshot harus dirotasi sebelum produksi. Gunakan key baru untuk secret Worker.
 - Kriteria aktivasi: skema database tersedia, frontend QRIS website dan backend Dipayuk lolos CI, secret live yang telah dirotasi tersedia, deployment berhasil, lalu UAT membuat QR dinamis, membaca status, menerima webhook bertanda tangan, memverifikasi nominal, menguji pemulihan invoice yang ditutup/dimuat ulang, rekonsiliasi pembayaran terlambat, refund QRIS, dan regression test Telegram Stars Mini App.
 - Mini App XTR harus tetap lulus regression test secara terpisah.
+
+
+# 42. CR-20 — Final Customer Visual Reference V4 — 15 December 2026
+
+**Status:** Disetujui Owner setelah pengujian langsung menunjukkan layout produksi belum sesuai gambar final.  
+**Berlaku:** Menggantikan komposisi visual customer pada Bagian 38.6 dan komposisi hero Dashboard pada Bagian 40.2 sejauh bertentangan. Aturan bisnis, katalog, stok, harga, pembayaran, order dan fulfillment tetap mengikuti Bagian 38 serta CR-19.
+
+## 42.1 Keputusan header dan navigasi
+
+- Header Home terdiri dari baris brand VAULT CORE dan notifikasi, diikuti search bar pada baris terpisah di bawahnya.
+- Search menggunakan placeholder “Cari akun game…”.
+- Shortcut Profile tidak ditampilkan pada header karena Owner telah memerintahkan penghapusan Profile di kanan atas. Akses Profile tetap tersedia pada bottom navigation.
+- Bottom navigation customer tetap Home → Store → My Orders → Profile.
+
+## 42.2 Home final
+
+Urutan Home: header, search, hero promo ungu dengan artwork controller, empat kategori game resmi, filter produk dinamis, dua kartu rekomendasi, Joki 2×2, tiga aktivitas terbaru, keunggulan VAULT CORE, footer, dan bottom navigation.
+
+- Hero harus compact dengan tinggi tetap; perubahan copy/slide tidak boleh mengubah frame. Website V4 menggunakan frame 150 px.
+- Kategori game menggunakan artwork resmi MLBB, Free Fire, Roblox, dan Genshin dari asset library yang sudah ada.
+- Filter yang boleh muncul: Ready, Inden, Polos, Low, Mid, High, Sultan, dan Joki. Filter hanya ditampilkan bila ada produk website yang cocok pada katalog backend.
+- Ready/Inden memakai `availability_mode`, `is_available`, dan tenggat Inden yang benar. Tier memakai `variant_subtype`/nama produk. Joki memakai varian master dan listing yang ada.
+- Website Home hanya menampilkan produk yang lolos `is_website_purchaseable`; `is_purchaseable` XTR tidak menggantikan gerbang website.
+
+## 42.3 Aktivitas terbaru
+
+- Aktivitas Home maksimal tiga order item non-test dengan status pembayaran/fulfillment PAID, FULFILLING, atau FULFILLED.
+- Data yang boleh dikembalikan: nama produk snapshot, game, status ringkas, dan tanggal aktivitas.
+- Nama customer, username, Telegram ID, nomor order, nominal pembayaran dan data transaksi privat tidak boleh disertakan.
+- Bila belum ada aktivitas yang memenuhi syarat, UI menampilkan empty state yang jujur, bukan transaksi contoh.
+
+## 42.4 Store dan Detail
+
+- Store memakai palet dan komponen V4 yang sama, grid produk dua kolom mobile, gambar produk dari backend, fallback logo game resmi, harga IDR website dan indikator status yang halus.
+- Product Detail adalah surface halaman mobile dengan kontrol Back yang jelas; Back mengembalikan customer ke state Store saat ini.
+- Spesifikasi, ketersediaan, tenggat INDEN, harga, input customer dan tombol checkout tetap berasal dari data/backend yang sudah ada.
+
+## 42.5 Batas perubahan
+
+- CR-20 bersifat visual dan menambahkan read-only endpoint ringkasan aktivitas publik. Endpoint tidak mengubah atau menulis order/payment data.
+- Tidak menambah tabel, migration, database, payment provider, Worker, bot, atau project baru.
+- Website tetap IDR + dynamic Dipayuk QRIS sesuai CR-19; Telegram Mini App tetap Telegram Stars XTR.
+- Tidak mengarang diskon, harga coret, rating, stok, penjualan, nama customer, atau jaminan transaksi.
+
+## 42.6 Penerimaan
+
+CR-20 dianggap diterapkan hanya bila CI menguji struktur Home V4, V4 stylesheet marker, kelayakan harga website, privasi aktivitas, serta asset; dan deployment memverifikasi HTML Home, stylesheet dengan cache-busting V4, artwork controller, domain publik, API/database health, dan Telegram webhook read-back.
+
+**Akhir Addendum CR-20 — VAULT CORE Project Contract, 15 Desember 2026.**
