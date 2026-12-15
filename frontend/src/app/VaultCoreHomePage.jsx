@@ -264,18 +264,12 @@ export default function VaultCoreHomePage() {
         </div>
       </section>
 
-      <div className="vc-home-quick-filters home-group-tabs" aria-label="Jenis produk">
-        <a className="is-selected" href={WEB_ROUTES.catalog}>Semua</a>
-        <a href={catalogHref({ group: "Akun" })}>Akun</a>
-        <a href={catalogHref({ group: "Jasa Joki" })}>Joki</a>
-      </div>
-
       {loading ? (
         <HomeSkeleton/>
       ) : (
         <>
           <section className="vc-home-section">
-            <SectionHeading title="Pilihan Akun" href={catalogHref({ group: "Akun" })} action="Lihat Semua"/>
+            <SectionHeading title="Akun Game Pilihan" href={catalogHref({ group: "Akun" })} action="Lihat Semua"/>
             {recommendedAccounts.length ? (
               <div className="home-featured-grid">
                 {recommendedAccounts.map((product) => <ProductCard product={product} key={product.id}/>)}
@@ -290,7 +284,7 @@ export default function VaultCoreHomePage() {
           </section>
 
           <section className="vc-home-section">
-            <SectionHeading title="Layanan Joki" href={catalogHref({ group: "Jasa Joki" })} action="Lihat Kategori"/>
+            <SectionHeading title="Layanan Joki Game" href={catalogHref({ group: "Jasa Joki" })} action="Lihat Kategori"/>
             {jokiByGame.length ? (
               <div className="home-joki-grid">
                 {jokiByGame.map((variant) => <JokiCard variant={variant} key={variant.variant_id}/>)}
@@ -306,10 +300,10 @@ export default function VaultCoreHomePage() {
       )}
 
       <section className="vc-home-section">
-        <SectionHeading title="Aktivitas Pesanan" href={WEB_ROUTES.orders} action="My Orders"/>
+        <SectionHeading title="Riwayat Pesanan" href={WEB_ROUTES.orders} action="My Orders"/>
         <a className="vc-home-activity" href={WEB_ROUTES.orders} aria-label="Buka My Orders">
           <span className="ic">▤</span>
-          <div><b>Riwayat pesanan pribadi</b><small>Status dan detail pesanan tampil pada akun pelanggan terverifikasi.</small></div>
+          <div><b>Pantau pesanan Anda</b><small>Lihat status pembayaran dan proses pesanan terbaru di My Orders.</small></div>
           <span className="home-activity-arrow">›</span>
         </a>
       </section>
@@ -317,7 +311,7 @@ export default function VaultCoreHomePage() {
       <section className="vc-home-section">
         <SectionHeading title="Keunggulan VAULT CORE"/>
         <div className="home-benefits">
-          <div><span className="ic">◇</span><b>Transaksi Terpantau</b><small>Riwayat dan status pada akun pelanggan.</small></div>
+          <div><span className="ic">◇</span><b>Transaksi Terpantau</b><small>Pantau status pembayaran dan proses pesanan dari akun Anda.</small></div>
           <div><span className="ic">☏</span><b>Pusat Bantuan</b><small>Dukungan melalui kanal resmi VAULT CORE.</small></div>
         </div>
       </section>
