@@ -2334,3 +2334,20 @@ test('Home removes redundant Semua/Akun/Joki shortcuts and keeps readable no-und
   assert.match(theme, /\.home-v3 a,[\s\S]*?text-decoration:none!important/);
   assert.match(theme, /\.home-v3 \.vc-home-game strong[\s\S]*?font-size:12px!important/);
 });
+
+ 
+test('approved VAULT CORE V3 visual contract stays locked across Home and Store', () => {
+  const design = readFileSync(new URL('../docs/VISUAL_DESIGN_SYSTEM_V3.md', import.meta.url), 'utf8');
+  const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  const store = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  assert.ok(design.includes('APPROVED AND LOCKED'));
+  for (const token of ['#0B0B0F','#16161E','#7C3AED','#A855F7','#A3F52B']) assert.ok(design.includes(token));
+  assert.ok(premium.includes('VAULT CORE V3 — APPROVED VISUAL SYSTEM'));
+  assert.ok(premium.includes('height:226px!important'));
+  assert.ok(premium.includes('--vc-violet:#A855F7'));
+  assert.ok(home.includes('homeAccountFilter'));
+  assert.ok(home.includes('Filter ketersediaan akun'));
+  assert.ok(!home.includes('label="Profil akun"'));
+  assert.ok(!store.includes("CustomerHeaderAction href={WEB_ROUTES.account}"));
+});
