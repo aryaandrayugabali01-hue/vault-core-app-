@@ -2350,6 +2350,7 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.ok(home.includes('/hero-vaultcore-controller.svg'));
   assert.ok(home.includes('/assets/03-categories/category-mlbb.png'));
   assert.ok(home.includes('is_website_purchaseable === true'));
+  assert.ok(home.includes('return product?.is_website_purchaseable === true && product?.is_available === true;'));
   assert.ok(home.includes('HOME_TIER_FILTERS'));
   assert.ok(home.includes('home-v4-quick-filters'));
   assert.ok(home.includes('home-v4-activity-list'));
@@ -2359,6 +2360,9 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(activity, /LIMIT 3/);
   assert.doesNotMatch(activity, /JOIN customers|telegram_user_id|order_number|total_idr|total_xtr/);
   assert.match(layout, /vault-core-premium\.css\?v=20261215-v4/);
+  const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  assert.match(storePage, /className="vc4-detail-back"/);
+  assert.match(premium, /\\.vc4-detail-header/);
 });
 
 test('Home activity summary is strictly anonymized and limited to completed payment states', () => {
