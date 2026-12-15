@@ -3148,3 +3148,87 @@ body {
 @media(max-width:380px){
   .customer-account-content{padding:16px 11px 0!important}
 }
+
+
+/* Home readability: clear labels, consistent type and no browser link underlines. */
+.home-v3 {
+  font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;
+}
+.home-v3 a,
+.home-v3 a:visited,
+.home-v3 a:hover,
+.home-v3 a:active {
+  text-decoration:none!important;
+}
+.home-v3 .vc-home-section-heading h2,
+.home-v3 .section-head h2 {
+  font-size:17px!important;
+  font-weight:800!important;
+  line-height:1.3!important;
+  letter-spacing:-.02em!important;
+}
+.home-v3 .vc-home-section-heading>div>span,
+.home-v3 .home-promo-copy>small {
+  font-size:10px!important;
+  line-height:1.4!important;
+}
+.home-v3 .vc-home-section-heading>a,
+.home-v3 .vc-home-empty a,
+.home-v3 .section-head>button {
+  font-size:12px!important;
+  font-weight:750!important;
+  line-height:1.4!important;
+}
+.home-v3 .home-promo-copy p {
+  font-size:11px!important;
+  line-height:1.55!important;
+}
+.home-v3 .home-promo-copy>a {
+  font-size:12px!important;
+  line-height:1.35!important;
+}
+.home-v3 .vc-home-game strong,
+.home-v3 .home-games .game-tile>b {
+  font-size:12px!important;
+  font-weight:750!important;
+  line-height:1.35!important;
+}
+.home-v3 .vc-home-game small {
+  font-size:10px!important;
+  line-height:1.35!important;
+}
+.home-v3 .home-featured-grid .product-copy>small:first-child,
+.home-v3 .home-featured-grid .product-stock-caption,
+.home-v3 .home-joki-copy>small,
+.home-v3 .home-joki-status {
+  font-size:10px!important;
+  line-height:1.45!important;
+}
+.home-v3 .home-featured-grid .product-copy>b,
+.home-v3 .home-joki-copy>b {
+  font-size:12px!important;
+  font-weight:750!important;
+  line-height:1.4!important;
+}
+.home-v3 .vc-home-activity b,
+.home-v3 .home-activity b,
+.home-v3 .home-benefits b {
+  font-size:12px!important;
+  font-weight:750!important;
+  line-height:1.4!important;
+}
+.home-v3 .vc-home-activity small,
+.home-v3 .home-activity small,
+.home-v3 .home-benefits small {
+  font-size:10px!important;
+  line-height:1.55!important;
+}
+.home-v3 .vc-home-empty strong,
+.home-v3 .empty {
+  font-size:12px;
+  line-height:1.5;
+}
+.home-v3 .vc-home-empty span {
+  font-size:11px!important;
+  line-height:1.55!important;
+}
