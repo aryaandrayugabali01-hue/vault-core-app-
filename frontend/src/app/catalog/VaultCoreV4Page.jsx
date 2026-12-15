@@ -206,7 +206,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     if (loading) return;
     try {
       const stored = JSON.parse(sessionStorage.getItem('vault-core-web-cart') || '[]');
-      const restored = Array.isArray(stored) ? stored.slice(0,10).map((entry) => {
+      const restoredCandidates = Array.isArray(stored) ? stored.slice(0,10).map((entry) => {
         const product = flatProducts.find((item) => item.id === Number(entry?.productId)
           && item.is_available === true && item.is_website_purchaseable === true
           && Number.isSafeInteger(Number(item.sale_price_idr)) && Number(item.sale_price_idr) > 0);
@@ -225,6 +225,14 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           customerInput
         } : null;
       }).filter(Boolean) : [];
+      let remainingQuantity = 20;
+      const restored = restoredCandidates.reduce((items,item) => {
+        if (remainingQuantity <= 0) return items;
+        const quantity = Math.min(item.quantity,remainingQuantity);
+        remainingQuantity -= quantity;
+        items.push({...item,quantity});
+        return items;
+      },[]);
       setCart(restored);
       setCustomerInputs(Object.fromEntries(restored.map((item) => [item.productId,item.customerInput || {}])));
     } catch {
