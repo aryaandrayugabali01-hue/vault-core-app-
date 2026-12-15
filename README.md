@@ -33,20 +33,26 @@ Read `PROJECT_CONTRACT.md` before changing product, payment, stock, or delivery 
 - Telegram Mini App orders continue through `POST /api/orders` and `GET /api/orders/mine`. Invoice creation and payment confirmation remain handled by the existing Telegram Stars (XTR) Bot API and webhook. The Mini App uses `Telegram.WebApp.openInvoice`; QRIS is not shown or accepted in this channel.
 - Product, price, stock, purchase eligibility, and order status are sourced from the shared backend. Web price snapshots are IDR and Mini App price snapshots are XTR; no implicit FX conversion is permitted. Both channels must share customer identity and order/inventory source. No new customer database, payment provider, Worker, API, or standalone backend is allowed.
 
-## Visual asset source of truth
+## Visual design and asset source of truth
 
-Latest visual direction: green-forward premium dashboard with a four-game promo board. No discount, sale price, rating, or sales claim is displayed unless backed by current backend data.
+The approved customer-facing visual standard is **VAULT CORE V3**, locked on 15 December 2026 and documented in [Visual Design System V3](docs/VISUAL_DESIGN_SYSTEM_V3.md). Use the approved reference layout for Home, Store, Product Detail, footer, and customer navigation.
 
-- The authoritative visual asset package is `frontend/VAULT_CORE_ASSET_LIBRARY_v1.0.zip`; CI and production build extract it into `frontend/public/assets/`.
-- The dashboard, catalog header/footer, and Owner login/dashboard all use the same supplied brand file: `/assets/01-brand/vaultcore-horizontal.svg`.
-- The website catalog and Telegram Mini App share the same near-black and forest-green palette, bright green action accents, restrained gold highlights, typography, rounded cards, and responsive mobile-first visual tokens. The dashboard hero is a four-game promo board built from existing public game artwork. Product and game imagery is loaded from the same public assets and backend catalog response.
-- The four primary game logos use the exact image URLs referenced by the supplied Itemku ZIPs: Mobile Legends, Roblox, Garena Free Fire, and Genshin Impact. Product-specific `image_url` takes precedence over the game-logo fallback.
-- Those logo URLs are hosted by Itemku's CloudFront image domain because the downloaded ZIPs contain the page HTML/URL references, not local binary copies of those remote image files. CI and production deployment check that all four image URLs return HTTP 200.
-- Logo-style category fallbacks render with `object-fit: contain`; seller-provided/product-specific photographs keep `object-fit: cover`.
-- The dashboard trust strip uses the package's `icon-wallet.svg`, `icon-shield.svg`, and `icon-orders.svg`. Game glyph overlays and fabricated text wordmarks have been removed.
-- CI checks asset references in the dashboard, catalog, Owner page, layout, and global CSS, and verifies the brand logo, category art, trust icons, favicon, PWA icon, hero image, and social cover exist in the extracted package.
+- Palette: near-black #0B0B0F, charcoal surfaces #16161E, purple #7C3AED, violet #A855F7, and lime actions #A3F52B.
+- Typography: Plus Jakarta Sans. Components use consistent 8/12/16/20 px radii and a 4/8/12/16/24/32 px spacing scale.
+- The Home hero is a fixed 226 px carousel using the supplied animated WebP; copy and slide changes must not alter its height.
+- Product cards use a consistent two-column mobile grid, fixed image proportions, small READY/INDEN/availability labels, and a consistent price position. Product photos use object-fit: cover; game-icon fallbacks use object-fit: contain.
+- The four primary games are Mobile Legends, Free Fire, Roblox, and Genshin Impact. Home, Store, and Detail use the same card, typography, color, border, and radius rules. The customer bottom navigation remains Home, Store, My Orders, Profile.
+- The website and Telegram Mini App share product, price, inventory and order data from the existing backend. UI must not invent price, stock, discount, rating, product status, or sales claims.
+- Website checkout remains dynamic Dipayuk QRIS in IDR. Telegram Mini App checkout remains official Telegram Stars (XTR). Visual work must not modify payment, authorization, stock reservation, settlement, or fulfillment logic.
 
-Latest production visual update: source commit `a5fc2b925e66e70a7742d9f40248308670d94ec0`; Cloudflare Worker `vault-core-web` deployment `6aa5dd9f-5adc-4797-871e-00378a209d9f`, version `909566df-0a56-4c3c-b2ac-8701b64eb068`, serving 100% traffic.
+The authoritative visual asset package remains frontend/VAULT_CORE_ASSET_LIBRARY_v1.0.zip; CI and production build extract it into frontend/public/assets/. The dashboard, catalog header/footer, and Owner login/dashboard continue to use the supplied brand file /assets/01-brand/vaultcore-horizontal.svg.
+
+- The hero artwork is /assets/02-hero/hero-vaultcore-loop.webp.
+- Game category assets are the supplied MLBB, Roblox, Free Fire, and Genshin artwork. Product-specific image_url takes precedence over the game-icon fallback.
+- Logo-style category fallbacks render with object-fit: contain; seller-provided/product-specific photographs keep object-fit: cover.
+- CI checks referenced asset files, category artwork, trust icons, favicon, PWA icon, hero image, and social cover.
+
+The approved reference supersedes older green-forward/gold-heavy storefront styling notes. Owner/admin surfaces retain their separate operational layout.
 
 ## Connected database
 
