@@ -367,11 +367,18 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors https://vaultcore.biz.id/catalog -o /tmp/vault-public-catalog.html
           grep -Fq "Produk game dan layanan digital pilihan." /tmp/vault-public-catalog.html || { echo "::error::Public /catalog route did not render the catalog page."; exit 1; }
           curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "https://vaultcore.biz.id/?utm_source=chatgpt.com" -o /tmp/vault-public-utm-home.html
-          grep -Fq "Temukan akun game" /tmp/vault-public-home.html || { echo "::error::Public root did not render the homepage heading."; exit 1; }
+          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'class="home-v4-hero"' 'vault-core-premium.css?v=20261215-v4' '/hero-vaultcore-controller.svg'; do
+            grep -Fq "$marker" /tmp/vault-public-home.html || { echo "::error::V4 Home marker missing from live SSR HTML: $marker"; exit 1; }
+          done
           if grep -Fq 'class="not-found"' /tmp/vault-public-home.html; then echo "::error::Public root rendered the visible Not Found page."; exit 1; fi
-          grep -Fq "Temukan akun game" /tmp/vault-public-utm-home.html || { echo "::error::UTM URL did not preserve the homepage."; exit 1; }
-          if grep -Fq 'class="not-found"' /tmp/vault-public-utm-home.html; then echo "::error::UTM URL rendered the visible Not Found page."; exit 1; fi
-          echo "Homepage content verified on Worker origin, public domain, and UTM URL; /catalog independently renders."
+          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'vault-core-premium.css?v=20261215-v4'; do
+            grep -Fq "$marker" /tmp/vault-public-utm-home.html || { echo "::error::UTM URL did not preserve V4 Home: $marker"; exit 1; }
+          done
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors "https://vaultcore.biz.id/vault-core-premium.css?v=20261215-v4" -o /tmp/vault-v4-premium.css
+          grep -Fq "VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet does not contain the V4 design block."; exit 1; }
+          activity_json="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors https://api.vaultcore.biz.id/api/catalog/v4/activity)"
+          echo "$activity_json" | jq -e '(.items | type == "array" and length <= 3) and ([.items[] | has("customer_id") or has("telegram_user_id") or has("username") or has("order_number") or has("total_idr") or has("total_xtr")] | any | not)' >/dev/null
+          echo "V4 Home HTML, cache-busted V4 CSS, and anonymous recent activity endpoint verified on public production domains."
           curl --fail --silent --show-error --retry 20 --retry-delay 6 --retry-all-errors https://www.vaultcore.biz.id/ -o /dev/null
           miniapp_entry="$(curl --fail --silent --show-error --location --retry 10 --retry-delay 3 --retry-all-errors --output /dev/null --write-out '%{http_code}|%{url_effective}' https://vaultcore.biz.id/miniapp)"
           if [[ "$miniapp_entry" != "200|https://vaultcore.biz.id/miniapp/index.html" ]]; then
@@ -390,6 +397,7 @@ jobs:
           assets=(
             "/assets/01-brand/vaultcore-horizontal.svg"
             "/assets/02-hero/hero-vaultcore-loop.webp"
+            "/hero-vaultcore-controller.svg"
             "/game-icons/mlbb.webp"
             "/game-icons/free-fire.webp"
             "/game-icons/roblox.webp"

@@ -65,7 +65,7 @@ test('all website and Owner navigation uses the canonical route registry', () =>
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const owner = readFileSync(new URL('../frontend/src/app/admin/page.jsx', import.meta.url), 'utf8');
   assert.ok(nav.includes('WEB_ROUTES.orders') && nav.includes('WEB_ROUTES.account'));
-  assert.ok(home.includes('catalogHref({ game: game.code })') && home.includes('WEB_ROUTES.orders'));
+  assert.ok(home.includes('catalogHref({game:game.code})') && home.includes('WEB_ROUTES.orders'));
   assert.ok(account.includes('WEB_ROUTES.owner') && account.includes('WEB_ROUTES.orders'));
   const ownerV4 = readFileSync(new URL('../frontend/src/app/admin/v4/page.jsx', import.meta.url), 'utf8');
   const ownerCategories = readFileSync(new URL('../frontend/src/app/admin/categories/page.jsx', import.meta.url), 'utf8');
@@ -328,7 +328,7 @@ test('public catalog excludes products assigned to disabled marketplace categori
 
 test('storefront hero height is fixed and catalogue footer follows the content', () => {
   const css = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
-  assert.match(css, /\.home-v3 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:226px!important/s);
+  assert.match(css, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/s);
   assert.match(css, /\.home-v3 \.vc-home-hero-copy h1\s*\{[^}]*-webkit-line-clamp:2/s);
   assert.match(css, /\.home-v3 \.vc-home-hero-copy p\s*\{[^}]*-webkit-line-clamp:2/s);
   assert.match(css, /\.vc-mobile-app \.vc4-shell\s*\{\s*min-height:0!important/s);
@@ -350,10 +350,12 @@ test('storefront click targets and Mini App actions resolve to working routes or
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const premiumCss = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   assert.match(home, /href=\{WEB_ROUTES\.orders\} icon="bell" label="Riwayat pesanan"/);
-  assert.ok(home.includes('<CustomerStoreHeader searchSlot={'));
+  assert.ok(home.includes('<header className="home-v4-header">'));
+  assert.ok(home.includes('className="home-v4-search"'));
   assert.match(navigation, /export function CustomerStoreHeader/);
   assert.match(navigation, /customer-header-action/);
-  assert.match(home, /className="vc-home-activity" href=\{WEB_ROUTES\.orders\}/);
+  assert.match(home, /id="recent-activity"/);
+  assert.match(home, /className="home-v4-activity-row"/);
   assert.match(catalog, /onClick=\{\(\) => setSearchOpen\(true\)\}/);
   assert.match(catalog, /vc4-search-dialog/);
   assert.doesNotMatch(catalog, /vc4-purchase-journey|catalog-footer-buy-guide/);
@@ -374,8 +376,8 @@ test('storefront click targets and Mini App actions resolve to working routes or
   const handledActions = new Set([...miniApp.matchAll(/action === '([^']+)'/g)].map((match) => match[1]));
   for (const action of renderedActions) assert.ok(handledActions.has(action), 'Missing Mini App click handler: ' + action);
   assert.match(miniApp, /document\.execCommand\('copy'\)/);
-  assert.match(premiumCss, /\.home-activity\{[^}]*cursor:pointer/);
-  assert.match(premiumCss, /\.vc-home-activity\{[^}]*cursor:pointer/);
+  assert.ok(premiumCss.includes('.home-v4-activity-row'));
+  assert.ok(premiumCss.includes('.home-v4-activity-empty'));
 });
 
 test('Owner dashboard has no stale product-form effect references', () => {
@@ -400,13 +402,18 @@ test('v5 Mini App brand artwork and existing v4 catalog/Owner assets remain avai
   assert.ok(owner.includes("from '../../lib/marketplace.js'"));
   assert.ok(ownerV4.includes('OWNER V4'));
   assert.ok(marketplace.includes('export const GAME_ART'));
-  const gameIcons = ['/game-icons/mlbb.webp','/game-icons/free-fire.webp','/game-icons/roblox.webp','/game-icons/genshin-impact.webp'];
-  for (const asset of gameIcons) {
-    assert.ok(marketplace.includes(asset));
-    assert.ok(miniApp.includes(asset));
-    const bytes = readFileSync(new URL('../frontend/public' + asset, import.meta.url));
-    assert.equal(bytes.toString('ascii',0,4),'RIFF',asset + ' RIFF header');
-    assert.equal(bytes.toString('ascii',8,12),'WEBP',asset + ' WebP signature');
+  const gameIcons = [
+    ['/assets/03-categories/category-mlbb.png','/game-icons/mlbb.webp'],
+    ['/assets/03-categories/category-free-fire.png','/game-icons/free-fire.webp'],
+    ['/assets/03-categories/category-roblox.png','/game-icons/roblox.webp'],
+    ['/assets/03-categories/category-genshin.png','/game-icons/genshin-impact.webp']
+  ];
+  for (const [websiteAsset,miniAsset] of gameIcons) {
+    assert.ok(marketplace.includes(websiteAsset));
+    assert.ok(miniApp.includes(miniAsset));
+    const bytes = readFileSync(new URL('../frontend/public' + miniAsset, import.meta.url));
+    assert.equal(bytes.toString('ascii',0,4),'RIFF',miniAsset + ' RIFF header');
+    assert.equal(bytes.toString('ascii',8,12),'WEBP',miniAsset + ' WebP signature');
   }
   assert.equal(marketplace.includes('cloudfront.net/game'),false);
   assert.ok(miniHtml.includes('/assets/01-brand/vaultcore-mark.svg'));
@@ -1289,19 +1296,20 @@ test('Customer web navigation opens My Orders as a dedicated page, not a catalog
 });
 
 
-test('Home search is embedded in the single shared header row without losing GET catalog search', () => {
+test('Home uses the approved two-row header with search below brand and notifications', () => {
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
-  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
-  assert.match(navigation, /CustomerStoreHeader\(\{ children, searchSlot \}\)/);
-  assert.match(navigation, /searchSlot \? ' has-search' : ''/);
-  assert.match(home, /<CustomerStoreHeader searchSlot=\{/);
-  assert.match(home, /id="home-search" className="vc-home-search home-search customer-store-header-search" action=\{WEB_ROUTES\.catalog\} method="get"/);
-  assert.match(home, /name="q" placeholder="Cari produk\.\.\."/);
+  const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
+  assert.match(home, /<header className="home-v4-header">/);
+  assert.match(home, /className="home-v4-header-row"/);
+  assert.match(home, /id="home-search" className="home-v4-search" action=\{WEB_ROUTES\.catalog\} method="get"/);
+  assert.match(home, /name="q" placeholder="Cari akun game\.\.\."/);
   assert.match(home, /CustomerHeaderAction href=\{WEB_ROUTES\.orders\} icon="bell"/);
   assert.doesNotMatch(home, /CustomerHeaderAction href=\{WEB_ROUTES\.account\} icon="user"/);
-  assert.match(styles, /\.home-v3 \.customer-store-header\.has-search\{[\s\S]*?flex-wrap:nowrap!important/);
-  assert.match(styles, /\.home-v3 \.customer-store-header\.has-search \.customer-store-header-search\{[\s\S]*?flex:1 1 0!important/);
+  assert.match(styles, /VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT/);
+  assert.match(styles, /\.home-v4 \.home-v4-header-row/);
+  assert.match(styles, /\.home-v4 \.home-v4-search/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261215-v4/);
 });
 
 test('Customer profile is concise, preserves shortcuts and does not require Telegram linking', () => {
@@ -2076,10 +2084,10 @@ test('Home product cards preserve the selected SKU and display its actual listin
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(home, /function getHomeProductAvailability\(product\)/);
-  assert.match(home, /available > 0 \? ' is-ready' : ''/);
+  assert.match(home, /isIndent \? 'INDEN' : 'READY'/);
   assert.doesNotMatch(home, /\bready\s*\?/);
-  assert.match(home, /availability\.startsWith\('Inden'\)/);
-  assert.match(home, /catalogHref\(\{ game: product\.game_code, group: product\.group \|\| 'Akun', product: product\.id \}\)/);
+  assert.match(home, /availability\.toLowerCase\(\)\.startsWith\('inden'\)/);
+  assert.match(home, /catalogHref\(\{game:product\.game_code,group:product\.group \|\| 'Akun',product:product\.id\}\)/);
   assert.match(home, /getHomeProductAvailability\(product\)/);
   assert.match(catalog, /params\.get\('product'\)/);
   assert.match(catalog, /setSelected\(\{variant_id:Number\(product\.variant_id\),product\}\)/);
@@ -2108,7 +2116,7 @@ test('Legacy Joki credential endpoint remains closed while safe customer fields 
 });
 
 
-test('website and Mini App use one animated background with text-only promo slides', () => {
+test('website uses the V4 controller hero while Mini App retains its animated promo background', () => {
   const golden = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const webHome = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
@@ -2118,6 +2126,8 @@ test('website and Mini App use one animated background with text-only promo slid
   assert.ok(webHome.includes('vc-home-hero-background'));
   assert.ok(webHome.includes('HOME_PROMO_SLIDES'));
   assert.ok(webHome.includes('aria-roledescription="carousel"'));
+  assert.ok(webHome.includes('/hero-vaultcore-controller.svg'));
+  assert.ok(premium.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT'));
   assert.doesNotMatch(webHome, /vc-home-promo-visual|hero-vaultcore\.jpg|<picture/);
   assert.ok(mini.includes('vc-miniapp-home-hero'));
   assert.ok(mini.includes('homePromoMarkup()'));
@@ -2140,24 +2150,21 @@ test('website and Mini App use one animated background with text-only promo slid
   assert.doesNotMatch(webHome + mini, /Diskon hingga|Diskon 50%|harga coret/);
 });
 
-test('Home hero uses one looping WebP background and a text-only carousel', () => {
+test('Home hero uses the compact V4 controller artwork and a fixed-height copy carousel', () => {
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const theme = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
-  assert.match(home, /className="home-promo promo-board vc-home-hero-carousel"/);
+  assert.match(home, /className="home-promo promo-board vc-home-hero-carousel home-v4-hero"/);
   assert.match(home, /className="vc-home-hero-background"/);
-  assert.ok(home.includes('src="/assets/02-hero/hero-vaultcore-loop.webp"'));
+  assert.ok(home.includes('src="/hero-vaultcore-controller.svg"'));
   assert.ok(home.includes('HOME_PROMO_SLIDES'));
   assert.ok(home.includes('setActivePromoSlide'));
   assert.ok(home.includes('aria-label="Pilih slide promosi"'));
   assert.doesNotMatch(home, /vc-home-promo-visual|hero-vaultcore\.jpg|<picture/);
-  assert.ok(theme.includes('.home-v3 .home-promo.vc-home-hero-carousel'));
-  assert.ok(theme.includes('.home-v3 .vc-home-hero-background'));
-  assert.match(theme, /--vc-bg:\s*#100e08/i);
-  assert.match(theme, /--vc-green:\s*#b7ff35/i);
-  assert.match(theme, /--vc-gold:\s*#f5c542/i);
-  assert.match(theme, /@keyframes vc-core-orbit/);
-  assert.ok(layout.includes('href="/vault-core-premium.css"'));
+  assert.ok(theme.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT'));
+  assert.match(theme, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/);
+  assert.match(theme, /\.home-v4 \.vc-home-hero-background/);
+  assert.ok(layout.includes('href="/vault-core-premium.css?v=20261215-v4"'));
   assert.doesNotMatch(layout, /golden-theme\.css/);
 });
 
@@ -2177,7 +2184,7 @@ test('Telegram Mini App loads the same text-only animated hero carousel', () => 
   assert.ok(mini.includes('handleHomePromoTouchStart'));
   assert.doesNotMatch(mini, /vc-miniapp-promo-visual|hero-vaultcore\.jpg|<picture/);
   assert.ok(theme.includes('.vc-mobile-app .vc-miniapp-home-hero'));
-  assert.match(theme, /\.home-v3 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:226px!important/);
+  assert.match(theme, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/);
   assert.match(theme, /\.vc-mobile-app \.vc-miniapp-home-hero\s*\{[^}]*height:226px!important/);
   assert.match(theme, /-webkit-line-clamp:2/);
   assert.ok(theme.includes("url('/assets/02-hero/hero-vaultcore-loop.webp')"));
@@ -2336,18 +2343,38 @@ test('Home removes redundant Semua/Akun/Joki shortcuts and keeps readable no-und
 });
 
  
-test('approved VAULT CORE V3 visual contract stays locked across Home and Store', () => {
-  const design = readFileSync(new URL('../docs/VISUAL_DESIGN_SYSTEM_V3.md', import.meta.url), 'utf8');
+test('VAULT CORE V4 final visual reference is implemented and backend-driven', () => {
+  const design = readFileSync(new URL('../docs/VISUAL_DESIGN_SYSTEM_V4.md', import.meta.url), 'utf8');
   const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
-  const store = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const activity = readFileSync(new URL('../backend/routes/catalogV4.js', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
   assert.ok(design.includes('APPROVED AND LOCKED'));
   for (const token of ['#0B0B0F','#16161E','#7C3AED','#A855F7','#A3F52B']) assert.ok(design.includes(token));
-  assert.ok(premium.includes('VAULT CORE V3 — APPROVED VISUAL SYSTEM'));
-  assert.ok(premium.includes('height:226px!important'));
-  assert.ok(premium.includes('--vc-violet:#A855F7'));
-  assert.ok(home.includes('homeAccountFilter'));
-  assert.ok(home.includes('Filter ketersediaan akun'));
+  assert.ok(premium.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT'));
+  assert.match(premium, /height:150px!important;min-height:150px!important;max-height:150px!important/);
+  assert.ok(home.includes('/hero-vaultcore-controller.svg'));
+  assert.ok(home.includes('/assets/03-categories/category-mlbb.png'));
+  assert.ok(home.includes('is_website_purchaseable === true'));
+  assert.ok(home.includes('return product?.is_website_purchaseable === true && product?.is_available === true;'));
+  assert.ok(home.includes('HOME_TIER_FILTERS'));
+  assert.ok(home.includes('home-v4-quick-filters'));
+  assert.ok(home.includes('home-v4-activity-list'));
   assert.ok(!home.includes('label="Profil akun"'));
-  assert.ok(!store.includes("CustomerHeaderAction href={WEB_ROUTES.account}"));
+  assert.match(activity, /router\.get\('\/activity'/);
+  assert.match(activity, /o\.status IN \('PAID','FULFILLING','FULFILLED'\)/);
+  assert.match(activity, /LIMIT 3/);
+  assert.doesNotMatch(activity, /JOIN customers|telegram_user_id|order_number|total_idr|total_xtr/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261215-v4/);
+  const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  assert.match(storePage, /className="vc4-detail-back"/);
+  assert.ok(premium.includes('.vc4-detail-header'));
+});
+
+test('Home activity summary is strictly anonymized and limited to completed payment states', () => {
+  const route = readFileSync(new URL('../backend/routes/catalogV4.js', import.meta.url), 'utf8');
+  assert.match(route, /SELECT oi\.product_name_snapshot AS product_name/);
+  assert.match(route, /COALESCE\(o\.paid_at,o\.created_at\) AS activity_at/);
+  assert.match(route, /COALESCE\(p\.is_test,FALSE\)=FALSE/);
+  assert.doesNotMatch(route, /SELECT[^;]*(?:customer_id|telegram_user_id|username|first_name|order_number|amount_idr|amount_xtr)/s);
 });

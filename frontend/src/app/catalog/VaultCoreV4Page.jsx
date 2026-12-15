@@ -529,7 +529,13 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
       {selected && <div className="vc4-overlay vc4-detail-overlay" role="presentation" onClick={()=>setSelected(null)}>
         <section className="vc4-dialog vc4-detail-dialog" role="dialog" aria-modal="true" aria-label="Detail produk" onClick={(e)=>e.stopPropagation()}>
-          <button className="vc4-close" type="button" onClick={()=>setSelected(null)} aria-label="Tutup detail produk">×</button>
+          <header className="vc4-detail-header">
+            <button type="button" className="vc4-detail-back" onClick={()=>setSelected(null)} aria-label="Kembali ke katalog">
+              <span aria-hidden="true">‹</span> Kembali
+            </button>
+            <span>Detail Produk</span>
+            <span className="vc4-detail-header-spacer" aria-hidden="true"/>
+          </header>
           <div className="vc4-detail-scroll">
             <span className="vc4-eyebrow">{activeVariant?.game} · {activeVariant?.category}</span>
             <h2>{activeVariant?.name}</h2>

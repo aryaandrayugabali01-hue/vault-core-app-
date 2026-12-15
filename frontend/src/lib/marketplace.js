@@ -16,8 +16,8 @@ export const GAME_NAMES = Object.freeze({
 
 // Canonical first-party artwork supplied for the four supported games.
 export const GAME_ART = Object.freeze({
-  MLBB: '/game-icons/mlbb.webp',
-  ROBLOX: '/game-icons/roblox.webp',
-  FREE_FIRE: '/game-icons/free-fire.webp',
-  GENSHIN: '/game-icons/genshin-impact.webp',
+  MLBB: '/assets/03-categories/category-mlbb.png',
+  ROBLOX: '/assets/03-categories/category-roblox.png',
+  FREE_FIRE: '/assets/03-categories/category-free-fire.png',
+  GENSHIN: '/assets/03-categories/category-genshin.png',
 });
