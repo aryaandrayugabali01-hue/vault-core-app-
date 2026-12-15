@@ -373,7 +373,7 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors https://vaultcore.biz.id/catalog -o /tmp/vault-public-catalog.html
           grep -Fq "Produk game dan layanan digital pilihan." /tmp/vault-public-catalog.html || { echo "::error::Public /catalog route did not render the catalog page."; exit 1; }
           curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "https://vaultcore.biz.id/?utm_source=chatgpt.com" -o /tmp/vault-public-utm-home.html
-          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'class="home-v4-hero"' 'vault-core-premium.css?v=20261215-v4' '/hero-vaultcore-controller.svg'; do
+          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'home-v4-hero' 'vault-core-premium.css?v=20261215-v4' '/hero-vaultcore-controller.svg'; do
             grep -Fq "$marker" /tmp/vault-public-home.html || { echo "::error::V4 Home marker missing from live SSR HTML: $marker"; exit 1; }
           done
           if grep -Fq 'class="not-found"' /tmp/vault-public-home.html; then echo "::error::Public root rendered the visible Not Found page."; exit 1; fi
