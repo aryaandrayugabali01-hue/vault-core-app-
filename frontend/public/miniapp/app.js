@@ -384,7 +384,6 @@ function paintCatalogProducts() {
   const game = state.catalogGame || 'ALL';
   const query = String(state.search || '').trim().toLowerCase();
   const visible = state.products.filter((product) => {
-    if (!isBuyable(product)) return false;
     if (game !== 'ALL' && product.game_category !== game) return false;
     if (group !== 'ALL' && product.variant_category !== group) return false;
     const haystack = [product.name,product.description,product.variant_name,gameOf(product.game_category).name,product.variant_category].join(' ').toLowerCase();
@@ -439,7 +438,7 @@ function gamePage(code) {
 function variantPage(id) {
   const variant = state.variants.find((item) => Number(item.variant_id) === Number(id));
   if (!variant) return go(APP_ROUTES.catalog);
-  const products = productsOf(variant).filter(isBuyable);
+  const products = productsOf(variant);
   setPage(
     headerPage(variant.name) +
     '<main>' +
