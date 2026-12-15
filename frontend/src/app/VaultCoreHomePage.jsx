@@ -375,7 +375,7 @@ export default function VaultCoreHomePage() {
         <SectionHeading title="Aktivitas Terbaru" href={WEB_ROUTES.orders} action="My Orders"/>
         {activity.length ? (
           <ul className="home-v4-activity-list">
-            {activity.map((item) => <RecentActivityRow item={item} key={item.id}/>)}
+            {activity.map((item) => <RecentActivityRow item={item} key={String(item.product_name)+'-'+String(item.activity_at)}/>)}
           </ul>
         ) : (
           <div className="home-v4-activity-empty">
