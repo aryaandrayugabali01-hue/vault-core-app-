@@ -62,6 +62,7 @@ export function sanitizeCustomerInputFields(fields) {
 export function toPublicCatalogProduct(sku) {
   const actual = Math.max(0,Number(sku?.actual_stock) || 0);
   const price = Number(sku?.sale_price_xtr);
+  const websitePrice = Number(sku?.sale_price_idr);
   return {
     id:Number(sku?.id),
     name:sku?.name ?? '',
@@ -84,7 +85,10 @@ export function toPublicCatalogProduct(sku) {
     marketplace_category_icon:sku?.marketplace_category_icon ?? null,
     purchase_guide:Array.isArray(sku?.purchase_guide) ? sku.purchase_guide : [],
     display_stock:resolveDisplayStock({actualStock:actual,mode:sku?.display_stock_mode,override:sku?.display_stock_override}) === 1 ? 1 : null,
+    // Keep the XTR and IDR channel gates separate. Website checkout must not
+    // infer its price eligibility from the Telegram Stars amount.
     is_purchaseable:Number.isSafeInteger(price) && price>1,
+    is_website_purchaseable:Number.isSafeInteger(websitePrice) && websitePrice>0,
     is_available:actual>0
   };
 }
@@ -147,7 +151,7 @@ const PUBLIC_VARIANTS_SQL = `
                OR (v.kategori_produk='Jasa Joki' AND p.fulfillment_type='SERVICE_INSTRUCTIONS')
                OR (v.kategori_produk='Item In-Game' AND p.fulfillment_type IN ('SERVICE_INSTRUCTIONS','GIFT_CODE','REDEEM_CODE','VOUCHER_CODE','LICENSE_KEY','DIGITAL_FILE'))
              )
-             AND stock.available_stock>0
+             
          ),'[]'::jsonb) AS skus
   FROM vault_core_varian_wajib v
   ORDER BY v.variant_id
@@ -175,7 +179,7 @@ const STANDALONE_PRODUCTS_SQL = `
     AND COALESCE(p.is_test,FALSE)=FALSE AND p.sale_price_xtr>1
     AND p.fulfillment_type IN ('GAME_ACCOUNT_TRANSFER','SERVICE_INSTRUCTIONS','GIFT_CODE','REDEEM_CODE','VOUCHER_CODE','LICENSE_KEY','DIGITAL_FILE')
     AND (p.marketplace_category_id IS NULL OR mc.id IS NOT NULL)
-    AND stock.available_stock>0
+    
   ORDER BY p.created_at DESC,p.id DESC
 `;
 

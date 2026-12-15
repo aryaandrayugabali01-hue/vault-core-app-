@@ -384,7 +384,6 @@ function paintCatalogProducts() {
   const game = state.catalogGame || 'ALL';
   const query = String(state.search || '').trim().toLowerCase();
   const visible = state.products.filter((product) => {
-    if (!isBuyable(product)) return false;
     if (game !== 'ALL' && product.game_category !== game) return false;
     if (group !== 'ALL' && product.variant_category !== group) return false;
     const haystack = [product.name,product.description,product.variant_name,gameOf(product.game_category).name,product.variant_category].join(' ').toLowerCase();
@@ -406,7 +405,7 @@ function catalog() {
       '<label class="search store-search">' + icon('search') + '<input id="catalog-search" type="search" placeholder="Cari akun game atau layanan joki..." value="' + esc(state.search || '') + '" autocomplete="off"></label>' +
       '<div class="store-game-tabs">' + gameTabs.map(([code,label]) => '<button type="button" data-filter-game="' + code + '" class="' + ((state.catalogGame||'ALL')===code?'on':'') + '">' + label + '</button>').join('') + '</div>' +
       '<div class="store-group-tabs">' + groupTabs.map(([code,label]) => '<button type="button" data-filter-group="' + code + '" class="' + ((state.catalogGroup||'ALL')===code?'on':'') + '">' + label + '</button>').join('') + '</div>' +
-      '<div class="store-tier-hint"><span>PRODUK TERSEDIA</span><small id="catalog-result-count">Mengambil data katalog...</small></div>' +
+      '<div class="store-tier-hint"><span>PRODUK DALAM KATALOG</span><small id="catalog-result-count">Mengambil data katalog...</small></div>' +
       '<div id="catalog-products" class="store-product-grid">' + (!state.loaded ? '<i class="vc-skeleton"></i><i class="vc-skeleton"></i><i class="vc-skeleton"></i><i class="vc-skeleton"></i>' : '') + '</div>' +
       (state.loadError ? '<div class="empty">' + esc(state.loadError) + '<button class="store-retry-button" type="button" data-action="retry-catalog">Coba lagi</button></div>' : '') +
       '<div class="store-source-note">Detail, harga XTR, status, dan ketersediaan mengikuti listing backend VAULT CORE.</div>' +
@@ -439,7 +438,7 @@ function gamePage(code) {
 function variantPage(id) {
   const variant = state.variants.find((item) => Number(item.variant_id) === Number(id));
   if (!variant) return go(APP_ROUTES.catalog);
-  const products = productsOf(variant).filter(isBuyable);
+  const products = productsOf(variant);
   setPage(
     headerPage(variant.name) +
     '<main>' +

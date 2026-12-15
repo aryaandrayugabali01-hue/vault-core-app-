@@ -206,9 +206,10 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     if (loading) return;
     try {
       const stored = JSON.parse(sessionStorage.getItem('vault-core-web-cart') || '[]');
-      const restored = Array.isArray(stored) ? stored.slice(0,10).map((entry) => {
+      const restoredCandidates = Array.isArray(stored) ? stored.slice(0,10).map((entry) => {
         const product = flatProducts.find((item) => item.id === Number(entry?.productId)
-          && item.is_available === true && item.is_purchaseable === true && Number(item.sale_price_idr) > 0);
+          && item.is_available === true && item.is_website_purchaseable === true
+          && Number.isSafeInteger(Number(item.sale_price_idr)) && Number(item.sale_price_idr) > 0);
         const allowedLabels = new Set((product?.customer_input_fields || [])
           .map((field) => String(field?.label || '').trim()).filter(Boolean));
         const rawCustomerInput = entry?.customerInput;
@@ -224,6 +225,14 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           customerInput
         } : null;
       }).filter(Boolean) : [];
+      let remainingQuantity = 20;
+      const restored = restoredCandidates.reduce((items,item) => {
+        if (remainingQuantity <= 0) return items;
+        const quantity = Math.min(item.quantity,remainingQuantity);
+        remainingQuantity -= quantity;
+        items.push({...item,quantity});
+        return items;
+      },[]);
       setCart(restored);
       setCustomerInputs(Object.fromEntries(restored.map((item) => [item.productId,item.customerInput || {}])));
     } catch {
@@ -246,8 +255,8 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
 
   const featuredProduct = useMemo(() =>
-    flatProducts.find((product) => product.is_available === true && Number(product.sale_price_xtr) > 1)
-      || flatProducts.find((product) => Number(product.sale_price_xtr) > 1)
+    flatProducts.find((product) => product.is_available === true && product.is_website_purchaseable === true)
+      || flatProducts.find((product) => product.is_website_purchaseable === true)
       || null,
   [flatProducts]);
 
@@ -275,15 +284,27 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   },[flatProducts,game]);
 
   const addToCart = (product) => {
+    const websitePrice = Number(product?.sale_price_idr);
+    if (product?.is_available !== true || product?.is_website_purchaseable !== true
+        || !Number.isSafeInteger(websitePrice) || websitePrice < 1) {
+      setNotice('Produk belum dapat di-checkout karena stok atau harga website belum tersedia.');
+      return false;
+    }
+    const currentLine = cart.find((item) => item.productId === product.id);
+    const cartQuantity = cart.reduce((total,item) => total + item.quantity,0);
+    if (cartQuantity >= 20 || (currentLine && currentLine.quantity >= 5)) {
+      setNotice('Batas keranjang tercapai: maksimal 20 unit dan 5 unit per produk.');
+      return false;
+    }
     const fields=Array.isArray(product.customer_input_fields)?product.customer_input_fields:[];
     const values=customerInputs[product.id]||{};
     const missing=fields.find((field)=>field.required&&!String(values[field.label]||'').trim());
     if(missing){setSelected({variant_id:Number(product.variant_id),product});setNotice('Lengkapi data "'+missing.label+'" sebelum melanjutkan.');return false;}
-    if(!cart.some((item)=>item.productId===product.id)&&cart.length>=10){setNotice('Keranjang maksimal 10 produk.');return false;}
+    if(!currentLine && cart.length>=10){setNotice('Keranjang maksimal 10 produk berbeda.');return false;}
     setCart((current)=>{
       const found=current.find((item)=>item.productId===product.id);
       if(found)return current.map((item)=>item.productId===product.id?{...item,quantity:Math.min(5,item.quantity+1),customerInput:values}:item);
-      if(current.length>=10){setNotice('Keranjang maksimal 10 produk.');return current;}
+      if(current.length>=10 || current.reduce((total,item)=>total+item.quantity,0)>=20){return current;}
       return [...current,{productId:product.id,name:product.name,price:Number(product.sale_price_idr),quantity:1,customerInput:values}];
     });
     setNotice(product.name+' ditambahkan ke keranjang.');
@@ -302,12 +323,24 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   };
 
   const setQuantity = (productId,quantity) => {
-    setCart((current) => quantity < 1 ? current.filter((item) => item.productId !== productId) :
-      current.map((item) => item.productId === productId ? {...item,quantity:Math.min(5,quantity)} : item));
+    if (quantity < 1) {
+      setCart((current) => current.filter((item) => item.productId !== productId));
+      return;
+    }
+    const otherQuantity = cart.filter((item) => item.productId !== productId)
+      .reduce((total,item) => total + item.quantity,0);
+    const allowed = Math.min(5,20-otherQuantity);
+    if (allowed < 1) {
+      setNotice('Keranjang maksimal 20 unit.');
+      return;
+    }
+    setCart((current) => current.map((item) => item.productId === productId
+      ? {...item,quantity:Math.min(allowed,quantity)}
+      : item));
   };
 
   const checkout = async () => {
-    if (!cart.length) return;
+    if (!cart.length || buying) return;
     let activeCustomer = customer;
     if (!activeCustomer) activeCustomer = await loadCustomer().catch(() => null);
     if (!activeCustomer) {
@@ -453,7 +486,8 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                 ? <div className="vc4-product-grid">
                     {visibleProducts.map((product)=>{
                       const isIndent=String(product.availability_mode||'').toUpperCase()==='INDENT';
-                      const available=product.is_available===true && product.is_purchaseable===true;
+                      const available=product.is_available===true && product.is_website_purchaseable===true
+                        && Number.isSafeInteger(Number(product.sale_price_idr)) && Number(product.sale_price_idr)>0;
                       const statusLabel=isIndent?'Inden':available?'Ready':'Habis';
                       const statusClass=isIndent?'is-pending':available?'is-ready':'is-unavailable';
                       return <article className="vc4-product-tile" key={product.id}>
@@ -516,7 +550,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           </div>
           {selected.product && <div className="vc4-detail-buybar">
             <PriceDisplay product={selected.product}/>
-            <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_purchaseable} onClick={()=>{if(addToCart(selected.product))setCartOpen(true);}} aria-label="Tambah ke keranjang, lanjut ke checkout">{selected.product.is_available&&selected.product.is_purchaseable?'Lanjut ke Checkout':'Tidak tersedia'}</button>
+            <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_website_purchaseable} onClick={()=>{if(addToCart(selected.product))setCartOpen(true);}} aria-label="Tambah ke keranjang, lanjut ke checkout">{selected.product.is_available&&selected.product.is_website_purchaseable?'Lanjut ke Checkout':'Tidak tersedia'}</button>
           </div>}
         </section>
       </div>}
