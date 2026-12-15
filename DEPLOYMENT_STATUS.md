@@ -1,6 +1,23 @@
 # VAULT CORE — Deployment Status
 
-**Updated:** 2026-11-26 (VAULT CORE v5 mobile storefront rebuilt; CSS cleanup; XTR Mini App flow retained)
+**Updated:** 2026-12-15 (VAULT CORE V3 approved visual system merged and deployed)
+
+## Current production snapshot — 15 December 2026
+
+- Approved visual reference locked in [Visual Design System V3](docs/VISUAL_DESIGN_SYSTEM_V3.md), based on the owner's approved reference image 4.
+- Source release: PR [#58](https://github.com/aryaandrayugabali01-hue/vault-core-app-/pull/58), merged to `main` at commit `8aee7b8c17e57f545f67add52fcef7df21d66d8c`.
+- CI: [run 49501278580](https://github.com/aryaandrayugabali01-hue/vault-core-app-/actions/runs/49501278580), **SUCCESS**. 138 backend/core tests, storefront asset verification, frontend build, and API Worker dry-run passed.
+- Production deployment: [run 49501278545](https://github.com/aryaandrayugabali01-hue/vault-core-app-/actions/runs/49501278545), **SUCCESS**. API and frontend Workers deployed; health/database, gateway, public domains, artwork, and Telegram webhook checks passed.
+- Cloudflare `vault-core-api` current version: `74998cff-d08e-439d-b734-ab5dddc73b6b`.
+- Cloudflare `vault-core-web` current version: `c24ea459-3f0f-48ba-9d01-9db445ade041`.
+- Public checks passed for `https://vaultcore.biz.id/`, `/catalog`, `www.vaultcore.biz.id`, `api.vaultcore.biz.id/health`, and the `/miniapp` redirect to `/miniapp/index.html`. Gateway health reports both API and frontend origins configured.
+- Public artwork URLs used by the storefront returned HTTP 200, including the hero, four primary game categories, trust assets, and ML-001 gallery images.
+- Telegram production webhook `https://api.vaultcore.biz.id/api/telegram/webhook` was configured and its `getWebhookInfo` read-back matched the expected URL.
+- Visual deployment scope: unified purple/charcoal/lime storefront styling across Home, Store and Product Detail; consistent product cards; Home availability filters; footer and navigation styling; redundant top Profile shortcuts removed. Bottom navigation remains Home → Store → My Orders → Profile.
+- Protected behavior: product, price, stock, availability and orders remain backend-owned. Website dynamic Dipayuk QRIS in IDR and Telegram Mini App Telegram Stars (XTR) remain unchanged. No catalog or payment database migration was performed for this visual release.
+- Direct Android screenshot comparison and manual customer purchase UAT are **NOT TESTED** by this deployment. Production workflow health checks verify deployment, routes, database connection, assets, and webhook configuration. Live order, payment, refund, and delivery UAT remain separate release acceptance items.
+
+**This 15 December 2026 snapshot is authoritative for the VAULT CORE V3 visual release. Historical deployment evidence is retained below.**
 
 ## Current production snapshot — 26 November 2026
 
