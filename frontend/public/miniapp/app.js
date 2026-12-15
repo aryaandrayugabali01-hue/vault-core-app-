@@ -250,7 +250,7 @@ function setPage(markup, active, hideNav) {
   window.scrollTo(0,0);
 }
 function headerHome() {
-  return '<header class="topbar"><a class="brand" href="' + APP_ROUTES.home + '" aria-label="VAULT CORE Home"><img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE"></a><div class="top-actions"><button class="icon-btn" type="button" data-go="' + APP_ROUTES.catalog + '" aria-label="Cari produk">' + icon('search') + '</button><button class="icon-btn" type="button" data-go="' + APP_ROUTES.orders + '" aria-label="Status pesanan">' + icon('bell') + '</button><button class="icon-btn" type="button" data-go="' + APP_ROUTES.profile + '" aria-label="Profil">' + icon('user') + '</button></div></header>';
+  return '<header class="topbar"><a class="brand" href="' + APP_ROUTES.home + '" aria-label="VAULT CORE Home"><img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE"></a><div class="top-actions"><button class="icon-btn" type="button" data-go="' + APP_ROUTES.catalog + '" aria-label="Cari produk">' + icon('search') + '</button><button class="icon-btn" type="button" data-go="' + APP_ROUTES.orders + '" aria-label="Status pesanan">' + icon('bell') + '</button></div></header>';
 }
 function headerPage(title) {
   return '<header class="pagebar"><button class="back-btn" type="button" data-action="back" aria-label="Kembali">' + icon('back') + '</button><h1>' + esc(title) + '</h1><span class="spacer"></span></header>';
