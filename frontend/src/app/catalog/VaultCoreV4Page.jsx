@@ -421,7 +421,6 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       <CustomerStoreHeader>
         <CustomerHeaderAction onClick={() => setSearchOpen(true)} icon="search" label="Cari produk"/>
         <CustomerHeaderAction href={WEB_ROUTES.orders} icon="bell" label="Riwayat pesanan"/>
-        <CustomerHeaderAction href={WEB_ROUTES.account} icon="user" label={customer ? 'Profil akun' : 'Masuk akun'}/>
         <CustomerHeaderAction onClick={() => setCartOpen(true)} icon="cart" label="Keranjang" badge={cart.reduce((n,item)=>n+item.quantity,0)}/>
       </CustomerStoreHeader>
 
