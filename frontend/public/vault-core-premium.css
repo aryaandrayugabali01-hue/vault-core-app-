@@ -3676,3 +3676,41 @@ body {
 @media(prefers-reduced-motion:reduce) {
   .home-v4 *, .vc4-shell * {scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Product Detail is a full-height page surface with explicit Back navigation. */
+.vc-mobile-app .vc4-detail-dialog {
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:430px!important;height:100dvh!important;max-height:100dvh!important;
+  margin:0 auto!important;padding:0!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;background:#0B0B0F!important;
+}
+.vc-mobile-app .vc4-detail-header {
+  position:sticky!important;top:0!important;z-index:4!important;
+  display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important;gap:8px!important;
+  min-height:56px!important;flex:0 0 56px!important;
+  padding:calc(6px + env(safe-area-inset-top,0px)) 14px 6px!important;
+  border-bottom:1px solid rgba(168,85,247,.20)!important;
+  background:rgba(11,11,15,.98)!important;
+}
+.vc-mobile-app .vc4-detail-header>span:nth-child(2) {color:#F4F3FA!important;font-size:13px!important;font-weight:850!important}
+.vc-mobile-app .vc4-detail-back {
+  display:inline-flex!important;align-items:center!important;justify-self:start!important;gap:6px!important;
+  min-height:38px!important;padding:0 9px!important;border:1px solid rgba(168,85,247,.34)!important;
+  border-radius:11px!important;background:#16161E!important;color:#D8C2F5!important;
+  font-size:11px!important;font-weight:800!important;
+}
+.vc-mobile-app .vc4-detail-back span {font-size:23px!important;line-height:1!important}
+.vc-mobile-app .vc4-detail-header-spacer {width:64px!important}
+.vc-mobile-app .vc4-detail-dialog .vc4-detail-scroll {
+  display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+  padding:18px 16px 22px!important;overscroll-behavior:contain!important;
+}
+.vc-mobile-app .vc4-detail-dialog .vc4-detail-buybar {
+  position:sticky!important;bottom:0!important;z-index:5!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+  flex:0 0 auto!important;margin:0!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))!important;
+  border-top:1px solid rgba(168,85,247,.24)!important;background:rgba(22,22,30,.98)!important;
+}
+.vc-mobile-app .vc4-detail-dialog .vc4-detail-buybar .vc4-primary {min-height:44px!important;flex:0 0 auto!important;padding:0 17px!important}
+.vc-mobile-app .vc4-detail-dialog .vc4-close {display:none!important}
