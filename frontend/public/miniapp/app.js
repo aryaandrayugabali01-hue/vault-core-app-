@@ -405,7 +405,7 @@ function catalog() {
       '<label class="search store-search">' + icon('search') + '<input id="catalog-search" type="search" placeholder="Cari akun game atau layanan joki..." value="' + esc(state.search || '') + '" autocomplete="off"></label>' +
       '<div class="store-game-tabs">' + gameTabs.map(([code,label]) => '<button type="button" data-filter-game="' + code + '" class="' + ((state.catalogGame||'ALL')===code?'on':'') + '">' + label + '</button>').join('') + '</div>' +
       '<div class="store-group-tabs">' + groupTabs.map(([code,label]) => '<button type="button" data-filter-group="' + code + '" class="' + ((state.catalogGroup||'ALL')===code?'on':'') + '">' + label + '</button>').join('') + '</div>' +
-      '<div class="store-tier-hint"><span>PRODUK TERSEDIA</span><small id="catalog-result-count">Mengambil data katalog...</small></div>' +
+      '<div class="store-tier-hint"><span>PRODUK DALAM KATALOG</span><small id="catalog-result-count">Mengambil data katalog...</small></div>' +
       '<div id="catalog-products" class="store-product-grid">' + (!state.loaded ? '<i class="vc-skeleton"></i><i class="vc-skeleton"></i><i class="vc-skeleton"></i><i class="vc-skeleton"></i>' : '') + '</div>' +
       (state.loadError ? '<div class="empty">' + esc(state.loadError) + '<button class="store-retry-button" type="button" data-action="retry-catalog">Coba lagi</button></div>' : '') +
       '<div class="store-source-note">Detail, harga XTR, status, dan ketersediaan mengikuti listing backend VAULT CORE.</div>' +
