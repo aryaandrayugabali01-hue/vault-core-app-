@@ -1938,6 +1938,8 @@ Validasi backend, constraint database, dan trigger aktivasi tidak lagi mensyarat
 
 ## 42.2 Home final
 
+- Ready dan Inden sama-sama harus memiliki stok inventori aktual yang dapat direservasi oleh checkout saat ini. Inden juga wajib memiliki `indent_deadline_days` positif. Produk INDEN tanpa stok reservable tidak ditampilkan sebagai produk yang dapat dibeli.
+
 Urutan Home: header, search, hero promo ungu dengan artwork controller, empat kategori game resmi, filter produk dinamis, dua kartu rekomendasi, Joki 2×2, tiga aktivitas terbaru, keunggulan VAULT CORE, footer, dan bottom navigation.
 
 - Hero harus compact dengan tinggi tetap; perubahan copy/slide tidak boleh mengubah frame. Website V4 menggunakan frame 150 px.
