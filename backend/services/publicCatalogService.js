@@ -151,7 +151,7 @@ const PUBLIC_VARIANTS_SQL = `
                OR (v.kategori_produk='Jasa Joki' AND p.fulfillment_type='SERVICE_INSTRUCTIONS')
                OR (v.kategori_produk='Item In-Game' AND p.fulfillment_type IN ('SERVICE_INSTRUCTIONS','GIFT_CODE','REDEEM_CODE','VOUCHER_CODE','LICENSE_KEY','DIGITAL_FILE'))
              )
-             AND stock.available_stock>0
+             
          ),'[]'::jsonb) AS skus
   FROM vault_core_varian_wajib v
   ORDER BY v.variant_id
@@ -179,7 +179,7 @@ const STANDALONE_PRODUCTS_SQL = `
     AND COALESCE(p.is_test,FALSE)=FALSE AND p.sale_price_xtr>1
     AND p.fulfillment_type IN ('GAME_ACCOUNT_TRANSFER','SERVICE_INSTRUCTIONS','GIFT_CODE','REDEEM_CODE','VOUCHER_CODE','LICENSE_KEY','DIGITAL_FILE')
     AND (p.marketplace_category_id IS NULL OR mc.id IS NOT NULL)
-    AND stock.available_stock>0
+    
   ORDER BY p.created_at DESC,p.id DESC
 `;
 
