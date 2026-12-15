@@ -1289,19 +1289,20 @@ test('Customer web navigation opens My Orders as a dedicated page, not a catalog
 });
 
 
-test('Home search is embedded in the single shared header row without losing GET catalog search', () => {
+test('Home uses the approved two-row header with search below brand and notifications', () => {
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
-  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
-  assert.match(navigation, /CustomerStoreHeader\(\{ children, searchSlot \}\)/);
-  assert.match(navigation, /searchSlot \? ' has-search' : ''/);
-  assert.match(home, /<CustomerStoreHeader searchSlot=\{/);
-  assert.match(home, /id="home-search" className="vc-home-search home-search customer-store-header-search" action=\{WEB_ROUTES\.catalog\} method="get"/);
-  assert.match(home, /name="q" placeholder="Cari produk\.\.\."/);
+  const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
+  assert.match(home, /<header className="home-v4-header">/);
+  assert.match(home, /className="home-v4-header-row"/);
+  assert.match(home, /id="home-search" className="home-v4-search" action=\{WEB_ROUTES\.catalog\} method="get"/);
+  assert.match(home, /name="q" placeholder="Cari akun game\.\.\."/);
   assert.match(home, /CustomerHeaderAction href=\{WEB_ROUTES\.orders\} icon="bell"/);
   assert.doesNotMatch(home, /CustomerHeaderAction href=\{WEB_ROUTES\.account\} icon="user"/);
-  assert.match(styles, /\.home-v3 \.customer-store-header\.has-search\{[\s\S]*?flex-wrap:nowrap!important/);
-  assert.match(styles, /\.home-v3 \.customer-store-header\.has-search \.customer-store-header-search\{[\s\S]*?flex:1 1 0!important/);
+  assert.match(styles, /VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT/);
+  assert.match(styles, /\.home-v4 \.home-v4-header-row/);
+  assert.match(styles, /\.home-v4 \.home-v4-search/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261215-v4/);
 });
 
 test('Customer profile is concise, preserves shortcuts and does not require Telegram linking', () => {
@@ -2336,18 +2337,34 @@ test('Home removes redundant Semua/Akun/Joki shortcuts and keeps readable no-und
 });
 
  
-test('approved VAULT CORE V3 visual contract stays locked across Home and Store', () => {
-  const design = readFileSync(new URL('../docs/VISUAL_DESIGN_SYSTEM_V3.md', import.meta.url), 'utf8');
+test('VAULT CORE V4 final visual reference is implemented and backend-driven', () => {
+  const design = readFileSync(new URL('../docs/VISUAL_DESIGN_SYSTEM_V4.md', import.meta.url), 'utf8');
   const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
-  const store = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const activity = readFileSync(new URL('../backend/routes/catalogV4.js', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
   assert.ok(design.includes('APPROVED AND LOCKED'));
   for (const token of ['#0B0B0F','#16161E','#7C3AED','#A855F7','#A3F52B']) assert.ok(design.includes(token));
-  assert.ok(premium.includes('VAULT CORE V3 — APPROVED VISUAL SYSTEM'));
-  assert.ok(premium.includes('height:226px!important'));
-  assert.ok(premium.includes('--vc-violet:#A855F7'));
-  assert.ok(home.includes('homeAccountFilter'));
-  assert.ok(home.includes('Filter ketersediaan akun'));
+  assert.ok(premium.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT'));
+  assert.match(premium, /height:150px!important;min-height:150px!important;max-height:150px!important/);
+  assert.ok(home.includes('/hero-vaultcore-controller.svg'));
+  assert.ok(home.includes('/assets/03-categories/category-mlbb.png'));
+  assert.ok(home.includes('is_website_purchaseable === true'));
+  assert.ok(home.includes('HOME_TIER_FILTERS'));
+  assert.ok(home.includes('home-v4-quick-filters'));
+  assert.ok(home.includes('home-v4-activity-list'));
   assert.ok(!home.includes('label="Profil akun"'));
-  assert.ok(!store.includes("CustomerHeaderAction href={WEB_ROUTES.account}"));
+  assert.match(activity, /router\.get\('\/activity'/);
+  assert.match(activity, /o\.status IN \('PAID','FULFILLING','FULFILLED'\)/);
+  assert.match(activity, /LIMIT 3/);
+  assert.doesNotMatch(activity, /JOIN customers|telegram_user_id|order_number|total_idr|total_xtr/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261215-v4/);
+});
+
+test('Home activity summary is strictly anonymized and limited to completed payment states', () => {
+  const route = readFileSync(new URL('../backend/routes/catalogV4.js', import.meta.url), 'utf8');
+  assert.match(route, /SELECT oi\.product_name_snapshot AS product_name/);
+  assert.match(route, /COALESCE\(o\.paid_at,o\.created_at\) AS activity_at/);
+  assert.match(route, /COALESCE\(p\.is_test,FALSE\)=FALSE/);
+  assert.doesNotMatch(route, /SELECT[^;]*(?:customer_id|telegram_user_id|username|first_name|order_number|amount_idr|amount_xtr)/s);
 });
