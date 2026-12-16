@@ -7,7 +7,7 @@ const inTelegram = Boolean(tg && tg.initData);
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 const money = new Intl.NumberFormat('id-ID');
-const state = { variants: [], products: [], loaded: false, loadError: '', orderFilter: 'all', orderRows: [], catalogGroup:'ALL', catalogGame:'ALL', search:'', customerInputs:{}, homePromoIndex:0 };
+const state = { variants: [], products: [], loaded: false, loadError: '', orderFilter: 'all', orderRows: [], catalogGroup:'ALL', catalogGame:'ALL', search:'', customerInputs:{}, homePromoIndex:0, homeFilter:'READY', homeActivity:[], homeActivityLoaded:false, homeActivityLoading:false, homeActivityError:'' };
 let creatingOrder = false;
 let lastInvoice = null;
 let renderId = 0;
@@ -337,11 +337,79 @@ function productRow(product) {
 function productsOf(variant) {
   return state.products.filter((product) => Number(product.variant_id) === Number(variant.variant_id));
 }
+
+const HOME_TIER_FILTERS = [
+  {id:'POLOS',label:'Polos'},
+  {id:'LOW',label:'Low'},
+  {id:'MID',label:'Mid'},
+  {id:'HIGH',label:'High'},
+  {id:'SULTAN',label:'Sultan'}
+];
+function matchesHomeTier(product,tier) {
+  const attributes = product && product.attributes && typeof product.attributes === 'object'
+    ? Object.values(product.attributes).filter((value) => typeof value === 'string' || typeof value === 'number')
+    : [];
+  const source = [product && product.tier,product && product.variant_subtype,product && product.name,...attributes]
+    .filter(Boolean).join(' ').toUpperCase().replace(/[^A-Z0-9]+/g,' ').split(' ');
+  return source.includes(String(tier).toUpperCase());
+}
+function homeActivityMarkup() {
+  if (!state.homeActivityLoaded) return '<div class="home-v4-activity-state">Memuat aktivitas terbaru…</div>';
+  if (state.homeActivityError) return '<div class="home-v4-activity-state">' + esc(state.homeActivityError) + '</div>';
+  if (!state.homeActivity.length) return '<div class="home-v4-activity-state">Belum ada transaksi terbaru.</div>';
+  return '<ul class="home-v4-activity-list">' + state.homeActivity.slice(0,3).map((item) => {
+    const date = new Date(item.activity_at);
+    const dateLabel = Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short'}).format(date);
+    const label = item.status === 'FULFILLED' ? 'Selesai' : item.status === 'PROCESSING' ? 'Diproses' : 'Dibayar';
+    const tone = item.status === 'FULFILLED' ? 'is-done' : 'is-processing';
+    return '<li class="home-v4-activity-row"><span class="home-v4-activity-icon">' + icon('receipt') + '</span><span class="home-v4-activity-copy"><b>' + esc(item.product_name || 'Pesanan VAULT CORE') + '</b><small>' + esc(item.game || 'Game Digital') + (dateLabel ? ' · ' + esc(dateLabel) : '') + '</small></span><span class="home-v4-activity-status ' + tone + '">' + label + '</span></li>';
+  }).join('') + '</ul>';
+}
+function paintHomeActivity() {
+  const target = $('#home-activity-list');
+  if (target) target.innerHTML = homeActivityMarkup();
+}
+async function loadHomeActivity() {
+  if (state.homeActivityLoading || state.homeActivityLoaded) return;
+  state.homeActivityLoading = true;
+  try {
+    const data = await api('/api/catalog/v4/activity');
+    state.homeActivity = Array.isArray(data.items) ? data.items.slice(0,3) : [];
+    state.homeActivityError = '';
+  } catch (error) {
+    state.homeActivity = [];
+    state.homeActivityError = error && error.message ? error.message : 'Aktivitas belum dapat dimuat.';
+  } finally {
+    state.homeActivityLoading = false;
+    state.homeActivityLoaded = true;
+    paintHomeActivity();
+  }
+}
+
 function home() {
   const services = state.variants.filter((variant) => variant.category === 'Jasa Joki');
   const available = state.products.filter(isBuyable);
   const recommendedAccounts = available.filter((product) => product.variant_category === 'Akun').slice(0,2);
+  const accountProducts = available.filter((product) => product.variant_category === 'Akun');
+  const jokiProducts = available.filter((product) => product.variant_category === 'Jasa Joki');
   const jokiByGame = GAME_CODES.map((code) => services.find((variant) => variant.game_code === code)).filter(Boolean);
+  const filterItems = [];
+  if (accountProducts.some((product) => String(product.availability_mode || '').toUpperCase() !== 'INDENT')) filterItems.push({id:'READY',label:'Ready'});
+  if (accountProducts.some((product) => String(product.availability_mode || '').toUpperCase() === 'INDENT')) filterItems.push({id:'INDEN',label:'Inden'});
+  for (const filter of HOME_TIER_FILTERS) {
+    if (accountProducts.some((product) => matchesHomeTier(product,filter.id))) filterItems.push(filter);
+  }
+  if (jokiProducts.length) filterItems.push({id:'JOKI',label:'Joki'});
+  const activeFilter = filterItems.some((item) => item.id === state.homeFilter)
+    ? state.homeFilter
+    : (filterItems[0] ? filterItems[0].id : 'READY');
+  state.homeFilter = activeFilter;
+  let recommendedProducts = [];
+  if (activeFilter === 'JOKI') recommendedProducts = jokiProducts.slice(0,2);
+  else if (activeFilter === 'INDEN') recommendedProducts = accountProducts.filter((product) => String(product.availability_mode || '').toUpperCase() === 'INDENT').slice(0,2);
+  else if (activeFilter === 'READY') recommendedProducts = accountProducts.filter((product) => String(product.availability_mode || '').toUpperCase() !== 'INDENT').slice(0,2);
+  else recommendedProducts = accountProducts.filter((product) => matchesHomeTier(product,activeFilter)).slice(0,2);
+  if (!filterItems.length) recommendedProducts = recommendedAccounts;
   const gameTiles = GAME_CODES.map((code) => {
     return '<button class="game-tile" type="button" data-store-game="' + code + '"><span class="game-art"><img src="' + gameOf(code).art + '" alt="" loading="lazy"></span><b>' + esc(gameOf(code).short) + '</b></button>';
   }).join('');
@@ -358,24 +426,29 @@ function home() {
   setPage(
     headerHome() +
     '<main class="home-v3">' +
-      '<form class="search home-search" id="home-search-form">' + icon('search') + '<input id="home-search" type="search" value="' + esc(state.search || '') + '" placeholder="Cari akun game atau layanan joki..." autocomplete="off"><button type="submit" aria-label="Cari produk">' + icon('next') + '</button></form>' +
+      '<form class="search home-search" id="home-search-form">' + icon('search') + '<input id="home-search" type="search" value="' + esc(state.search || '') + '" placeholder="Cari akun game…" autocomplete="off"><button type="submit" aria-label="Cari produk">' + icon('next') + '</button></form>' +
       homePromoMarkup() +
       '<div class="section-head"><h2>Kategori Game</h2><button type="button" data-go="' + APP_ROUTES.catalog + '">Lihat Semua ›</button></div>' +
       '<section class="games home-games">' + gameTiles + '</section>' +
       (skeleton ? skeleton :
-        '<div class="section-head"><h2>Akun Game Pilihan</h2><button type="button" data-go="' + APP_ROUTES.catalog + '">Lihat Semua ›</button></div>' +
-        (recommendedAccounts.length ? '<div class="home-featured-grid">' + recommendedAccounts.map(productCard).join('') + '</div>' : '<div class="empty">Belum ada akun yang siap dipesan pada katalog publik.</div>') +
+        '<div class="section-head"><h2>' + (activeFilter === 'JOKI' ? 'Rekomendasi Joki' : 'Rekomendasi Akun') + '</h2><button type="button" data-go="' + APP_ROUTES.catalog + '">Lihat Semua ›</button></div>' +
+        '<div class="home-v4-quick-filters" role="group" aria-label="Filter status dan tier produk">' +
+          filterItems.map((item) => '<button type="button" data-home-filter="' + item.id + '" class="' + (activeFilter === item.id ? 'is-selected' : '') + '" aria-pressed="' + String(activeFilter === item.id) + '">' + esc(item.label) + '</button>').join('') +
+        '</div>' +
+        (recommendedProducts.length ? '<div class="home-featured-grid">' + recommendedProducts.map(productCard).join('') + '</div>' : '<div class="empty">Belum ada produk untuk filter ini.</div>') +
         '<div class="section-head"><h2>Layanan Joki Game</h2><button type="button" data-store-group="Jasa Joki">Lihat Kategori ›</button></div>' +
         (jokiByGame.length ? '<div class="home-joki-grid">' + jokiByGame.map(jokiCard).join('') + '</div>' : '<div class="empty">Kategori layanan Joki belum dapat dimuat.</div>')
       ) +
-      '<div class="section-head"><h2>Riwayat Pesanan</h2><button type="button" data-go="' + APP_ROUTES.orders + '">My Orders ›</button></div>' +
-      '<button type="button" class="home-activity" data-go="' + APP_ROUTES.orders + '"><span>' + icon('receipt') + '</span><div><b>Pantau pesanan Anda</b><small>Lihat status pembayaran dan proses pesanan terbaru di My Orders.</small></div><span class="home-activity-arrow">›</span></button>' +
+      '<div class="section-head"><h2>Aktivitas Terbaru</h2><button type="button" data-go="' + APP_ROUTES.orders + '">My Orders ›</button></div>' +
+      '<div id="home-activity-list" class="home-v4-activity-wrap">' + homeActivityMarkup() + '</div>' +
       '<div class="section-head"><h2>Keunggulan VAULT CORE</h2></div>' +
-      '<div class="home-benefits"><div>' + icon('shield') + '<b>Transaksi Terpantau</b><small>Pantau status pembayaran dan proses pesanan dari akun Anda.</small></div><div>' + icon('help') + '<b>Pusat Bantuan</b><small>Dukungan melalui kanal resmi VAULT CORE.</small></div></div>' +
+      '<div class="home-benefits"><div>' + icon('shield') + '<b>Transaksi Terpantau</b><small>Status pembayaran dan proses pesanan tercatat di sistem.</small></div><div>' + icon('help') + '<b>Pusat Bantuan</b><small>Dukungan melalui kanal resmi VAULT CORE.</small></div></div>' +
     '</main>',
     'home', false
   );
+  if (!state.homeActivityLoaded && !state.homeActivityLoading) loadHomeActivity();
 }
+
 function paintCatalogProducts() {
   const target = $('#catalog-products');
   if (!target) return;
@@ -639,12 +712,15 @@ function renderDone(orderNumber, myRender) {
   };
   pollTimer = setTimeout(poll,1800);
 }
+async function ordersHeader() {
+  return '<header class="pagebar vc-orders-pagebar"><h1>My Orders</h1></header>';
+}
 async function renderOrders() {
   if (!inTelegram) {
-    setPage(headerPage('Transaksi') + '<div class="empty">Riwayat transaksi hanya tersedia setelah membuka VAULT CORE melalui Telegram Mini App.</div>', 'orders', false);
+    setPage(ordersHeader() + '<div class="empty">Riwayat transaksi hanya tersedia setelah membuka VAULT CORE melalui Telegram Mini App.</div>', 'orders', false);
     return;
   }
-  setPage(headerPage('Transaksi') +
+  setPage(ordersHeader() +
     '<div class="filters">' +
       '<button class="' + (state.orderFilter==='all'?'on':'') + '" data-filter="all">Semua</button>' +
       '<button class="' + (state.orderFilter==='proc'?'on':'') + '" data-filter="proc">Diproses</button>' +
@@ -788,6 +864,8 @@ function handleHomePromoTouchEnd(event) {
   if (Math.abs(delta) >= 42) stepHomePromo(delta < 0 ? 1 : -1);
 }
 function handleClick(event) {
+  const homeFilter = event.target.closest('[data-home-filter]');
+  if (homeFilter) { state.homeFilter = homeFilter.getAttribute('data-home-filter') || 'READY'; home(); return; }
   const promoGo = event.target.closest('[data-home-promo-go]');
   if (promoGo) {
     state.catalogGroup = promoGo.getAttribute('data-home-promo-group') || 'ALL';
@@ -937,8 +1015,8 @@ function init() {
     try {
       tg.ready();
       tg.expand();
-      tg.setHeaderColor('#08080f');
-      tg.setBackgroundColor('#08080f');
+      tg.setHeaderColor('#0B0B0F');
+      tg.setBackgroundColor('#0B0B0F');
       if (tg.BackButton) tg.BackButton.onClick(() => { history.length > 1 ? history.back() : go(APP_ROUTES.home); });
     } catch (_) {}
   }

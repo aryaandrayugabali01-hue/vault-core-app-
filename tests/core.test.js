@@ -362,7 +362,8 @@ test('storefront click targets and Mini App actions resolve to working routes or
   assert.match(navigation, /WEB_ROUTES\.support/);
   assert.match(navigation, /WEB_ROUTES\.terms/);
   assert.match(navigation, /WEB_ROUTES\.refund/);
-  assert.match(miniApp, /class="home-activity" data-go="' \+ APP_ROUTES\.orders \+ '"/);
+  assert.ok(miniApp.includes('id="home-activity-list"'));
+  assert.ok(miniApp.includes("data-go=\"' + APP_ROUTES.orders + '\""));
   assert.match(miniApp, /<form class="search home-search" id="home-search-form">/);
   assert.match(miniApp, /document\.addEventListener\('submit',handleSubmit\)/);
   const homeSearchInput = miniApp.match(/if \(event\.target && event\.target\.id === 'home-search'\) \{([\s\S]*?)\n  \}/);
@@ -1750,7 +1751,7 @@ test('Mini App exposes all backend product groups and game routes with a retryab
   assert.ok(app.includes("state.catalogGame = storeGame.getAttribute('data-store-game')"));
   assert.ok(styles.includes('.store-group-tabs{display:flex;gap:5px;overflow-x:auto;'));
   assert.ok(styles.includes('.store-group-tabs button{flex:1 0 auto;min-width:66px;'));
-  assert.ok(sw.includes("vault-core-miniapp-v22"));
+  assert.ok(sw.includes("vault-core-miniapp-v23"));
 });
 
 test('Mini App product detail provides working Share, persistent Favorite and two backend-related products', () => {
@@ -1832,7 +1833,7 @@ test('product detail converts escaped backend newlines into readable sections an
   const app = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../frontend/public/miniapp/app.css', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../frontend/public/miniapp/sw.js', import.meta.url), 'utf8');
-  assert.ok(sw.includes('vault-core-miniapp-v22'));
+  assert.ok(sw.includes('vault-core-miniapp-v23'));
   assert.ok(app.includes(".replace(/\\\\r\\\\n|\\\\n|\\\\r/g, '\\n')"));
   assert.ok(app.includes("renderDetailCopy(product.customer_terms)"));
   assert.ok(app.includes("details.push(renderDetailCopy(product.description))"));
@@ -1879,7 +1880,7 @@ test('mobile app assets are included in the static frontend and service worker n
   assert.ok(manifest.includes('"scope":"/miniapp/"'));
   assert.ok(sw.includes("url.pathname.startsWith('/api/')"));
   for (const asset of ['/game-icons/mlbb.webp','/game-icons/free-fire.webp','/game-icons/roblox.webp','/game-icons/genshin-impact.webp']) assert.ok(sw.includes(asset));
-  assert.ok(sw.includes("const CACHE_NAME = 'vault-core-miniapp-v22'"));
+  assert.ok(sw.includes("const CACHE_NAME = 'vault-core-miniapp-v23'"));
 });
 
 test('active CSS rules do not contain repeated declarations that can reintroduce same-rule conflicts', () => {
@@ -2146,7 +2147,7 @@ test('website uses the V4 controller hero while Mini App retains its animated pr
   assert.doesNotMatch(sw, /golden-theme\.css/);
   assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore-loop.webp'"));
   assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
-  assert.ok(sw.includes('vault-core-miniapp-v22'));
+  assert.ok(sw.includes('vault-core-miniapp-v23'));
   assert.doesNotMatch(webHome + mini, /Diskon hingga|Diskon 50%|harga coret/);
 });
 
@@ -2168,31 +2169,32 @@ test('Home hero uses the compact V4 controller artwork and a fixed-height copy c
   assert.doesNotMatch(layout, /golden-theme\.css/);
 });
 
-test('Telegram Mini App loads the same text-only animated hero carousel', () => {
+test('Telegram Mini App loads the V4 text carousel and design layer without legacy green shell styles', () => {
   const html = readFileSync(new URL('../frontend/public/miniapp/index.html', import.meta.url), 'utf8');
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
-  const theme = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  const theme = readFileSync(new URL('../frontend/public/miniapp/vault-core-miniapp-v4.css', import.meta.url), 'utf8');
+  const appStyles = readFileSync(new URL('../frontend/public/miniapp/app.css', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../frontend/public/miniapp/sw.js', import.meta.url), 'utf8');
   assert.ok(html.includes('href="/vault-core-premium.css"'));
   assert.doesNotMatch(html, /golden-theme\.css/);
-  assert.ok(html.includes('content="#100e08"'));
+  assert.ok(html.includes('content="#0B0B0F"'));
   assert.ok(html.includes('<div id="app" class="vc-mobile-app">'));
-  assert.ok(html.includes('app.js?v=22'));
+  assert.ok(html.includes('app.js?v=23'));
+  assert.ok(html.includes('vault-core-miniapp-v4.css?v=20261216-v4'));
   assert.ok(mini.includes('vc-miniapp-home-hero'));
   assert.ok(mini.includes('HOME_PROMO_SLIDES'));
   assert.ok(mini.includes('data-home-promo-panel'));
   assert.ok(mini.includes('handleHomePromoTouchStart'));
   assert.doesNotMatch(mini, /vc-miniapp-promo-visual|hero-vaultcore\.jpg|<picture/);
-  assert.ok(theme.includes('.vc-mobile-app .vc-miniapp-home-hero'));
-  assert.match(theme, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/);
-  assert.match(theme, /\.vc-mobile-app \.vc-miniapp-home-hero\s*\{[^}]*height:226px!important/);
-  assert.match(theme, /-webkit-line-clamp:2/);
-  assert.ok(theme.includes("url('/assets/02-hero/hero-vaultcore-loop.webp')"));
+  assert.ok(theme.includes('#0B0B0F'));
+  assert.ok(theme.includes('#7C3AED'));
+  assert.ok(theme.includes('.vc-miniapp-home-controls'));
+  assert.match(theme, /\.vc-miniapp-home-hero\s*\{[^}]*height:150px!important/);
+  assert.match(appStyles, /-webkit-line-clamp:2/);
+  assert.ok(theme.includes("url('/hero-vaultcore-controller.svg')"));
   assert.ok(theme.includes('.vc-miniapp-home-dots'));
-  assert.ok(theme.includes('--bg:#100e08'));
-  assert.ok(theme.includes('--green:#b7ff35'));
-  assert.ok(theme.includes('.hero {'));
-  assert.ok(sw.includes("vault-core-miniapp-v22"));
+  assert.ok(theme.includes('--vc4-lime:#A3F52B'));
+  assert.ok(sw.includes("vault-core-miniapp-v23"));
   assert.ok(sw.includes("'/assets/02-hero/hero-vaultcore-loop.webp'"));
   assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
 });
@@ -2377,4 +2379,33 @@ test('Home activity summary is strictly anonymized and limited to completed paym
   assert.match(route, /COALESCE\(o\.paid_at,o\.created_at\) AS activity_at/);
   assert.match(route, /COALESCE\(p\.is_test,FALSE\)=FALSE/);
   assert.doesNotMatch(route, /SELECT[^;]*(?:customer_id|telegram_user_id|username|first_name|order_number|amount_idr|amount_xtr)/s);
+});
+
+
+test('Telegram Mini App uses the V4 visual shell, backend-driven Home activity, subtle stock dots and persistent My Orders', () => {
+  const html = readFileSync(new URL('../frontend/public/miniapp/index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../frontend/public/miniapp/sw.js', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../frontend/public/miniapp/vault-core-miniapp-v4.css', import.meta.url), 'utf8');
+  assert.ok(html.includes('content="#0B0B0F"'));
+  assert.ok(html.includes('vault-core-miniapp-v4.css?v=20261216-v4'));
+  assert.ok(html.includes('app.js?v=23'));
+  assert.ok(app.includes("homeFilter:'READY'"));
+  assert.ok(app.includes('data-home-filter='));
+  assert.ok(app.includes("api('/api/catalog/v4/activity')"));
+  assert.ok(app.includes('function paintHomeActivity()'));
+  assert.ok(app.includes('homeActivity.slice(0,3)'));
+  assert.ok(app.includes('function ordersHeader()'));
+  assert.doesNotMatch(app.slice(app.indexOf('async function renderOrders()'),app.indexOf('function paintOrderRows()')), /headerPage\('Transaksi'\)|data-action=["']back/);
+  assert.ok(sw.includes("const CACHE_NAME = 'vault-core-miniapp-v23'"));
+  assert.ok(sw.includes("'/miniapp/vault-core-miniapp-v4.css?v=20261216-v4'"));
+  assert.ok(sw.includes('SHELL_PATHS.has(url.pathname)'));
+  assert.ok(sw.includes("'/miniapp/vault-core-miniapp-v4.css'"));
+  for (const token of ['#0B0B0F','#16161E','#7C3AED','#A855F7','#A3F52B']) assert.ok(styles.includes(token));
+  assert.match(styles, /grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(styles, /\.product-availability-dot\s*\{/);
+  assert.match(styles, /width:\s*6px/);
+  assert.match(styles, /background:\s*transparent!important/);
+  assert.match(styles, /#A3E645/);
+  assert.match(styles, /#9CA9AF/);
 });
