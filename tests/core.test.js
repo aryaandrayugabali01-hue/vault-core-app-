@@ -2173,6 +2173,7 @@ test('Telegram Mini App loads the V4 text carousel and design layer without lega
   const html = readFileSync(new URL('../frontend/public/miniapp/index.html', import.meta.url), 'utf8');
   const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
   const theme = readFileSync(new URL('../frontend/public/miniapp/vault-core-miniapp-v4.css', import.meta.url), 'utf8');
+  const appStyles = readFileSync(new URL('../frontend/public/miniapp/app.css', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../frontend/public/miniapp/sw.js', import.meta.url), 'utf8');
   assert.ok(html.includes('href="/vault-core-premium.css"'));
   assert.doesNotMatch(html, /golden-theme\.css/);
@@ -2189,7 +2190,7 @@ test('Telegram Mini App loads the V4 text carousel and design layer without lega
   assert.ok(theme.includes('#7C3AED'));
   assert.ok(theme.includes('.vc-miniapp-home-controls'));
   assert.match(theme, /\.vc-miniapp-home-hero\s*\{[^}]*height:150px!important/);
-  assert.match(theme, /-webkit-line-clamp:2/);
+  assert.match(appStyles, /-webkit-line-clamp:2/);
   assert.ok(theme.includes("url('/hero-vaultcore-controller.svg')"));
   assert.ok(theme.includes('.vc-miniapp-home-dots'));
   assert.ok(theme.includes('--vc4-lime:#A3F52B'));
