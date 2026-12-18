@@ -103,7 +103,7 @@ jobs:
             ['Home V4 website price eligibility',home.includes('is_website_purchaseable === true')],
             ['V4 controller artwork',home.includes('/hero-vaultcore-controller.svg')],
             ['V4 premium CSS marker',premium.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT')],
-            ['V4 stylesheet cache key',layout.includes('vault-core-premium.css?v=20261215-v4')],
+            ['V4 stylesheet cache key',layout.includes('vault-core-premium.css?v=20261219-v4-qris')],
             ['V4 visual contract',fs.existsSync('docs/VISUAL_DESIGN_SYSTEM_V4.md')]
           ]) {
             if (!ok) throw new Error('Missing approved visual acceptance: ' + label);
