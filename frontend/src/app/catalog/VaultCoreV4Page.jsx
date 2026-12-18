@@ -98,6 +98,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   const [cartError,setCartError] = useState('');
   const [buying,setBuying] = useState(false);
   const [qrisPayment,setQrisPayment] = useState(null);
+  const [qrisPaymentOpen,setQrisPaymentOpen] = useState(false);
   const [qrisChecking,setQrisChecking] = useState(false);
   const [notice,setNotice] = useState('');
   const loadCatalog = useCallback(async () => {
@@ -142,7 +143,13 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.message||'Tagihan QRIS tertunda belum dapat dipulihkan.');
     const payment=data.payment;
-    if(!payment){if(orderNumber)setQrisPayment(null);return null;}
+    if(!payment){
+      if(orderNumber){
+        setQrisPayment(null);
+        setQrisPaymentOpen(false);
+      }
+      return null;
+    }
     const restored={
       orderNumber:payment.orderNumber,
       totalIdr:Number(payment.totalIdr),
@@ -151,6 +158,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       expiresAt:payment.expiresAt
     };
     setQrisPayment(restored);
+    setQrisPaymentOpen(true);
     return restored;
   },[]);
 
@@ -370,6 +378,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         qrisImage:data.qrisImage,
         expiresAt:data.expiresAt
       });
+      setQrisPaymentOpen(true);
       setNotice('QRIS dinamis untuk pesanan ' + data.orderNumber + ' berhasil dibuat.');
     } catch(e) {
       const message=e.message || 'Checkout QRIS gagal dibuat.';
@@ -394,11 +403,13 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       if(!response.ok)throw new Error(data.message||'Status pembayaran belum dapat diperiksa.');
       if(data.paid){
         setQrisPayment(null);
+        setQrisPaymentOpen(false);
         setNotice(data.refundPending
           ? 'Pembayaran diterima setelah reservasi berakhir. Pesanan '+data.orderNumber+' masuk rekonsiliasi refund oleh Owner.'
           : 'Pembayaran QRIS terverifikasi. Pesanan '+data.orderNumber+' diteruskan ke proses pemenuhan.');
       }else if(data.status==='CANCELLED'){
         setQrisPayment(null);
+        setQrisPaymentOpen(false);
         setNotice('Tagihan QRIS telah kedaluwarsa. Bila saldo sudah terpotong, status pembayaran tetap dapat direkonsiliasi oleh sistem.');
       }else{
         setNotice('Pembayaran belum terdeteksi. Status: '+(data.status||'pending')+'.');
@@ -425,6 +436,15 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       </CustomerStoreHeader>
 
       <main className="vc4-main">
+        {qrisPayment && !qrisPaymentOpen && (
+          <section className="vc4-qris-resume" role="status" aria-label="Tagihan QRIS tertunda">
+            <div className="vc4-qris-resume-copy">
+              <strong>Tagihan QRIS belum selesai</strong>
+              <small>{qrisPayment.orderNumber} · {fmtIdr(qrisPayment.totalIdr)}</small>
+            </div>
+            <button type="button" onClick={() => setQrisPaymentOpen(true)}>Lanjutkan pembayaran</button>
+          </section>
+        )}
         <section className="vc4-page-head">
           <h1>Katalog<span>.</span></h1>
           <div>
@@ -574,9 +594,9 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         </section>
       </div>}
 
-      {qrisPayment && <div className="vc4-overlay" onClick={()=>setQrisPayment(null)}>
+      {qrisPayment && qrisPaymentOpen && <div className="vc4-overlay">
         <section className="vc4-dialog vc4-qris-payment" role="dialog" aria-modal="true" aria-label="Pembayaran QRIS" onClick={(e)=>e.stopPropagation()}>
-          <button className="vc4-close" type="button" onClick={()=>setQrisPayment(null)}>×</button>
+          <button className="vc4-qris-minimize" type="button" onClick={() => setQrisPaymentOpen(false)} aria-label="Minimalkan pembayaran QRIS">− Minimalkan</button>
           <span className="vc4-eyebrow">PEMBAYARAN WEBSITE</span>
           <h2>Bayar dengan QRIS.</h2>
           <p>Pesanan <strong>{qrisPayment.orderNumber}</strong></p>
