@@ -14,7 +14,7 @@ test('a pending QRIS invoice can be minimized and resumed without clearing payme
   assert.match(catalog, /Lanjutkan pembayaran/);
   assert.match(catalog, /\{qrisPayment && qrisPaymentOpen && <div className="vc4-overlay">/);
 
-  const modal = catalog.match(/\{qrisPayment && qrisPaymentOpen && <div className="vc4-overlay">([\s\S]*?)\n      \}\}/);
+  const modal = catalog.match(/\{qrisPayment && qrisPaymentOpen && <div className="vc4-overlay">([\s\S]*?)<\/div>\}/);
   assert.ok(modal, 'the QRIS payment dialog should be rendered only while open');
   assert.match(modal[1], /setQrisPaymentOpen\(false\)/);
   assert.doesNotMatch(modal[1], /setQrisPayment\(null\)/);
