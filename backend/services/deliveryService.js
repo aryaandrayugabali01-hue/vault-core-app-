@@ -129,10 +129,10 @@ export async function deliverPaidOrder(orderNumber) {
     );
     if (!claim.rowCount) continue;
 
-    if (order.payment_provider === 'DIPAYUK_QRIS') {
+    if (['DIPAYUK_QRIS','WALLET_BALANCE'].includes(order.payment_provider)) {
       await pool.query(
         `UPDATE deliveries SET status='REVIEW_REQUIRED',
-           last_error='WEBSITE_CUSTOMER_FULFILLMENT_REQUIRED: QRIS order is visible in the signed-in website account; Owner must complete the listed handover and reconcile delivery.'
+           last_error='WEBSITE_CUSTOMER_FULFILLMENT_REQUIRED: Website order is visible in the signed-in customer account; Owner must complete the listed handover and reconcile delivery.'
          WHERE id=$1 AND status='READY'`,
         [item.delivery_id]
       );

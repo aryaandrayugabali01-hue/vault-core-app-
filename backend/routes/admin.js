@@ -15,6 +15,7 @@ router.get('/dashboard', async (_req, res) => {
     pool.query(`SELECT COUNT(*)::int AS paid_orders,
       COALESCE(SUM(total_xtr) FILTER (WHERE payment_provider='TELEGRAM_STARS'),0)::bigint AS gross_xtr,
       COALESCE(SUM(total_idr) FILTER (WHERE payment_provider='DIPAYUK_QRIS'),0)::bigint AS gross_idr,
+      COALESCE(SUM(total_idr) FILTER (WHERE payment_provider='WALLET_BALANCE'),0)::bigint AS gross_wallet_idr,
       COALESCE(SUM(total_cost_xtr) FILTER (WHERE payment_provider='TELEGRAM_STARS'),0)::bigint AS cost_xtr
       FROM orders o
       WHERE o.status IN ('PAID','FULFILLING','FULFILLED','REFUND_PENDING')
@@ -48,7 +49,7 @@ router.get('/dashboard', async (_req, res) => {
   const grossIdr = Number(sales.rows[0].gross_idr);
   const costXtr = Number(sales.rows[0].cost_xtr);
   res.json({ sales: sales.rows[0], inventory: inventory.rows[0], orders: orders.rows[0],
-    catalog: catalog.rows[0], expensesXtr, grossIdr,
+    catalog: catalog.rows[0], expensesXtr, grossIdr, grossWalletIdr:Number(sales.rows[0].gross_wallet_idr||0),
     netProfitXtr: grossXtr - costXtr - expensesXtr, grossProfitXtr: grossXtr - costXtr });
 });
 
@@ -764,14 +765,14 @@ router.post('/orders/:orderNumber/refund', async (req, res) => {
   try {
     await prepare.query('BEGIN');
     const { rows } = await prepare.query(
-      `SELECT o.id, o.order_number, o.status, o.payment_provider, o.total_idr, c.telegram_user_id,
+      `SELECT o.id, o.order_number, o.status, o.payment_provider, o.total_idr, o.customer_id, c.telegram_user_id,
               t.id AS transaction_id, t.provider, t.currency, t.amount_idr,
               t.provider_payment_charge_id, t.telegram_payment_charge_id, t.status AS transaction_status
        FROM orders o
        JOIN customers c ON c.id=o.customer_id
-       JOIN transactions t ON t.order_id=o.id
+       LEFT JOIN transactions t ON t.order_id=o.id
        WHERE o.order_number=$1
-       ORDER BY t.id DESC LIMIT 1 FOR UPDATE OF o,t`, [orderNumber]
+       ORDER BY t.id DESC LIMIT 1 FOR UPDATE OF o`, [orderNumber]
     );
     const order = rows[0];
     if (!order) {
@@ -785,6 +786,61 @@ router.post('/orders/:orderNumber/refund', async (req, res) => {
     if (!['PAID','FULFILLING','FULFILLED','REFUND_PENDING'].includes(order.status)) {
       await prepare.query('ROLLBACK');
       return res.status(409).json({ error: 'ORDER_NOT_REFUNDABLE' });
+    }
+    if (order.payment_provider === 'WALLET_BALANCE') {
+      if(!Number.isSafeInteger(Number(order.total_idr))||Number(order.total_idr)<1){
+        await prepare.query('ROLLBACK');
+        return res.status(409).json({error:'WALLET_REFUND_AMOUNT_INVALID'});
+      }
+      await prepare.query('SELECT id FROM customers WHERE id=$1 FOR UPDATE',[String(order.customer_id)]);
+      const {rows:debitRows}=await prepare.query(
+        `SELECT customer_id,amount_idr FROM wallet_ledger
+         WHERE order_id=$1 AND entry_type='PURCHASE_DEBIT' FOR UPDATE`,
+        [String(order.id)]
+      );
+      if(!debitRows[0]||String(debitRows[0].customer_id)!==String(order.customer_id)
+        ||Number(debitRows[0].amount_idr)!==Number(order.total_idr)){
+        await prepare.query('ROLLBACK');
+        return res.status(409).json({error:'WALLET_PURCHASE_LEDGER_MISMATCH'});
+      }
+      const {rows:credited}=await prepare.query(
+        `INSERT INTO wallet_ledger(customer_id,entry_type,amount_idr,order_id,idempotency_key)
+         VALUES($1,'ORDER_REFUND_CREDIT',$2,$3,$4)
+         ON CONFLICT DO NOTHING RETURNING id`,
+        [String(order.customer_id),Number(order.total_idr),String(order.id),'ORDER:'+String(order.id)+':REFUND']
+      );
+      if(!credited[0]){
+        const {rows:existingCredit}=await prepare.query(
+          `SELECT customer_id,amount_idr,entry_type FROM wallet_ledger
+           WHERE order_id=$1 AND entry_type='ORDER_REFUND_CREDIT' LIMIT 1`,
+          [String(order.id)]
+        );
+        if(!existingCredit[0]||String(existingCredit[0].customer_id)!==String(order.customer_id)
+          ||Number(existingCredit[0].amount_idr)!==Number(order.total_idr)){
+          throw new Error('WALLET_REFUND_LEDGER_CONFLICT');
+        }
+      }
+      await prepare.query(`UPDATE orders SET status='REFUNDED' WHERE id=$1`,[order.id]);
+      await prepare.query(
+        `UPDATE deliveries SET status='REVOKED',last_error=$2
+         WHERE order_id=$1 AND status IN ('PENDING','READY','FAILED','REVIEW_REQUIRED')`,
+        [order.id,'VAULT CORE balance refund credited: '+reason]
+      );
+      await prepare.query(
+        `UPDATE inventory_items SET status='AVAILABLE',reserved_order_id=NULL,reserved_until=NULL
+         WHERE reserved_order_id=$1 AND status='RESERVED'`,
+        [order.id]
+      );
+      await prepare.query(
+        `INSERT INTO admin_audit_logs(actor_telegram_user_id,action,entity_type,entity_id,metadata)
+         VALUES($1,'WALLET_REFUND_CREDITED','ORDER',$2,$3::jsonb)`,
+        [String(req.telegramUser.id),String(order.id),JSON.stringify({
+          orderNumber,reason,amountIdr:Number(order.total_idr),
+          idempotencyKey:'ORDER:'+String(order.id)+':REFUND'
+        })]
+      );
+      await prepare.query('COMMIT');
+      return res.json({ok:true,orderNumber,status:'REFUNDED',creditedIdr:Number(order.total_idr)});
     }
     if (order.payment_provider === 'DIPAYUK_QRIS') {
       const externalRefundReference=String(req.body?.externalRefundReference||'').trim();

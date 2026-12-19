@@ -148,9 +148,12 @@ export default function CustomerOrdersPage() {
                   ))}
                 </div>
                 <footer className="vc-order-card-footer">
-                  <strong>{order.payment_provider === 'DIPAYUK_QRIS' ? formatIdr(order.total_idr) : formatNumber(order.total_xtr) + ' XTR'}</strong>
+                  <strong>{['DIPAYUK_QRIS','WALLET_BALANCE'].includes(order.payment_provider) ? formatIdr(order.total_idr) : formatNumber(order.total_xtr) + ' XTR'}</strong>
                   <time dateTime={order.created_at}>{formatDate(order.created_at)}</time>
                 </footer>
+                {order.payment_provider === 'WALLET_BALANCE' && order.status === 'FULFILLING' && (
+                  <p className="vc-order-card-note">Pembayaran Saldo VAULT CORE sudah diterima. Proses penyerahan dipantau melalui akun website ini.</p>
+                )}
                 {order.payment_provider === 'DIPAYUK_QRIS' && order.status === 'FULFILLING' && (
                   <p className="vc-order-card-note">Pembayaran QRIS sudah terverifikasi. Proses penyerahan dipantau melalui akun website ini.</p>
                 )}

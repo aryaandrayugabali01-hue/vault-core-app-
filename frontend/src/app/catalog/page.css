@@ -522,3 +522,15 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
 .vc4-search-form input::placeholder{color:var(--vc4-muted)}
 .vc4-search-clear{border:0;background:transparent;color:var(--vc4-gold);font-size:12px;font-weight:700;cursor:pointer}
 .vc4-search-dialog>.vc4-primary{width:100%;margin-top:14px}
+
+.vc4-payment-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:3px 0}
+.vc4-payment-choice label{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:11px 10px;border:1px solid rgba(168,85,247,.22);border-radius:12px;background:rgba(255,255,255,.025);cursor:pointer}
+.vc4-payment-choice label.is-selected{border-color:rgba(192,132,252,.72);background:rgba(124,58,237,.13)}
+.vc4-payment-choice input{margin:3px 0 0;accent-color:#A855F7;flex:0 0 auto}
+.vc4-payment-choice label>span{display:grid;gap:5px;min-width:0}
+.vc4-payment-choice b{color:#F4F3FA;font-size:11px;line-height:1.3}
+.vc4-payment-choice small{color:#A7A5B5;font-size:9px;line-height:1.4;overflow-wrap:anywhere}
+.vc4-wallet-insufficient{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid rgba(255,209,102,.22);border-radius:10px;background:rgba(255,209,102,.06);color:#F9D58D;font-size:10px;line-height:1.4}
+.vc4-wallet-insufficient a{color:#D8B4FE;font-weight:850;text-decoration:none;white-space:nowrap}
+.vc4-wallet-insufficient a:focus-visible{outline:2px solid #A855F7;outline-offset:3px}
+@media(max-width:360px){.vc4-payment-choice{grid-template-columns:1fr}}

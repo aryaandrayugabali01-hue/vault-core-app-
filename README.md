@@ -6,12 +6,12 @@ Single-vendor Telegram Mini App store for transferable digital products, voucher
 
 ## Source of truth
 
-Read `PROJECT_CONTRACT.md` before changing product, payment, stock, or delivery behavior. Current baseline: **Project Contract v2.4 (CR-19)**. Section 41 defines website IDR pricing and dynamic Dipayuk QRIS. Section 38 continues to define the single mobile-first Owner product form and catalog save flow. Telegram Mini App remains on Telegram Stars (XTR), using the same customer, catalog, inventory, and order source.
+Read `PROJECT_CONTRACT.md` before changing product, payment, stock, or delivery behavior. Current baseline: **Project Contract v2.5 (CR-21)**. Section 41 defines website IDR pricing and dynamic Dipayuk QRIS. Section 38 continues to define the single mobile-first Owner product form and catalog save flow. Telegram Mini App remains on Telegram Stars (XTR), using the same customer, catalog, inventory, and order source.
 
 ## Project documents
 
 - [Blueprint and Master Operation (MO)](docs/VAULT_CORE_BLUEPRINT_MASTER_OPERATION.md) — complete execution blueprint, operating procedures, QA, deployment, risk register, and go-live gates.
-- [Project Contract](PROJECT_CONTRACT.md) — current project contract v2.4 CR-19; see Section 41 for dynamic website QRIS and unchanged Mini App XTR checkout.
+- [Project Contract](PROJECT_CONTRACT.md) — current project contract v2.5 CR-21; see Sections 41 and 43 for website QRIS, internal balance top up/checkout, and unchanged Mini App XTR checkout.
 - [Deployment Status](DEPLOYMENT_STATUS.md) — infrastructure and production readiness record.
 - [Production Deployment Runbook](PRODUCTION_DEPLOYMENT_RUNBOOK.md) — secrets, workflow, routing, and Telegram webhook procedure.
 
@@ -21,7 +21,7 @@ Read `PROJECT_CONTRACT.md` before changing product, payment, stock, or delivery 
 - API: Node.js / Express
 - Database: PostgreSQL (Neon)
 - Bot: Telegram Bot API webhook
-- Payments: dynamic Dipayuk QRIS (`IDR`) for website checkout; official Telegram Stars invoice (`XTR`) remains mandatory inside Telegram Mini App
+- Payments: dynamic Dipayuk QRIS (`IDR`) for website checkout and internal VAULT CORE IDR balance; top ups use verified Dipayuk QRIS. Official Telegram Stars invoice (`XTR`) remains mandatory inside Telegram Mini App
 - Digital inventory: AES-256-GCM encrypted payloads
 
 ## Customer storefront — website and Telegram Mini App
@@ -29,7 +29,7 @@ Read `PROJECT_CONTRACT.md` before changing product, payment, stock, or delivery 
 - The public website root redirects to `/catalog`, which renders the existing Next.js/React customer catalog. `/account` provides Telegram OIDC customer sign-in, profile, and web logout.
 - The Telegram bot continues to open the mobile-first static Mini App at `/miniapp/index.html`. Its native customer journey retains the approved 12-screen design, Telegram WebApp navigation, and native `initData` authentication.
 - Website and Mini App are required to use the same `vault-core-api`, catalog, Neon `customers`, order, inventory, reservation, and fulfillment records. Website identity uses the signed HttpOnly Telegram OIDC customer cookie; Mini App identity uses server-validated Telegram `initData` and both map to the same `customers.telegram_user_id`.
-- CR-19 establishes the website channel as IDR with dynamic Dipayuk QRIS. The feature is staged in `feature/dipayuk-web-qris-idr`; production activation requires the rotated live `DIPAYUK_API_KEY`, successful CI, deployment, and QRIS settlement UAT. Telegram Mini App remains on native Telegram Stars (XTR).
+- CR-19 establishes website pricing and dynamic Dipayuk QRIS in IDR. CR-21 adds a prepaid VAULT CORE balance for website checkout only; customers top up the balance using verified Dipayuk QRIS. Telegram Mini App remains on native Telegram Stars (XTR).
 - Telegram Mini App orders continue through `POST /api/orders` and `GET /api/orders/mine`. Invoice creation and payment confirmation remain handled by the existing Telegram Stars (XTR) Bot API and webhook. The Mini App uses `Telegram.WebApp.openInvoice`; QRIS is not shown or accepted in this channel.
 - Product, price, stock, purchase eligibility, and order status are sourced from the shared backend. Web price snapshots are IDR and Mini App price snapshots are XTR; no implicit FX conversion is permitted. Both channels must share customer identity and order/inventory source. No new customer database, payment provider, Worker, API, or standalone backend is allowed.
 
@@ -44,7 +44,7 @@ The final approved customer-facing reference is **VAULT CORE V4**, locked on 15 
 - Store and Product Detail use the same V4 tokens and typography. Customer bottom navigation remains Home → Store → My Orders → Profile.
 - Recent activity is a read-only summary of up to three paid/fulfilling/fulfilled non-test order items. It may show product, game, coarse status and date only; customer, order and payment identifiers/amounts are excluded.
 - The website and Telegram Mini App share the existing backend catalog, stock, customer, order and fulfillment records. Do not invent stock, discounts, price strikes, ratings, sales counts or customer activity.
-- Website checkout remains dynamic Dipayuk QRIS in IDR. Telegram Mini App checkout remains official Telegram Stars (XTR). No visual work changes payment validation, reservation, settlement, refund, authentication or fulfillment.
+- Website checkout supports dynamic Dipayuk QRIS or VAULT CORE internal balance in IDR. Top ups use verified Dipayuk QRIS. Telegram Mini App checkout remains official Telegram Stars (XTR). No visual work changes payment validation, reservation, settlement, refund, authentication or fulfillment.
 
 The authoritative brand/category asset package remains `frontend/VAULT_CORE_ASSET_LIBRARY_v1.0.zip` and is extracted into `frontend/public/assets/` by CI/production deployment. The controller artwork for the compact Home hero is `frontend/public/hero-vaultcore-controller.svg`. Product-specific `image_url` still takes precedence over game-category fallback artwork.
 
@@ -103,7 +103,7 @@ Store the Client Secret in GitHub Actions as `TELEGRAM_OIDC_CLIENT_SECRET`. The 
 - Owner is the internal decision-maker for product detail, source records, approval, inventory, and fulfillment. Internal approval does not create third-party ownership/license or override publisher/platform terms or applicable law. Account takeover credentials, email/password bundles, session tokens, OTP seeds, recovery codes, or third-party account credentials remain unsupported as fulfillment assets.
 - Public display stock is calculated from real sellable inventory. `display_stock_override` is a display cap and can never raise displayed stock above actual availability.
 - Telegram digital goods/services are paid through official Telegram Stars invoices. No manual XTR wallet-address payment flow is implemented.
-- **CR-19 supersedes the temporary static-QRIS website rule from CR-15:** the website creates a dynamic Dipayuk QRIS invoice in IDR and the backend verifies the signed webhook or provider status against invoice reference and amount. Telegram Mini App continues to use official Telegram Stars XTR. Screenshots and client claims never mark an order paid. No personal-account transfer, direct seller transfer, e-wallet, PayLater, third-party escrow, or manual XTR wallet payment is accepted.
+- **CR-19 supersedes the temporary static-QRIS website rule from CR-15:** the website creates a dynamic Dipayuk QRIS invoice in IDR and the backend verifies the signed webhook or provider status against invoice reference and amount. Telegram Mini App continues to use official Telegram Stars XTR. Screenshots and client claims never mark an order paid. No personal-account transfer, direct seller transfer, PayLater, third-party escrow, or manual XTR wallet payment is accepted. The VAULT CORE balance is an internal prepaid IDR ledger, not a third-party e-wallet; it can be topped up only through verified Dipayuk QRIS and used only for website checkout.
 - For Telegram Stars orders, validated `successful_payment` is the only event that marks an order paid. For website QRIS, only the backend-verified Dipayuk invoice status or HMAC-signed `invoice.paid` webhook can mark the order paid; expired reservations that receive a late confirmed payment enter `REFUND_PENDING` and are never fulfilled from released stock.
 - `/paysupport` provides a buyer-facing support path. Owner refund requests use Telegram's `refundStarPayment` method and are recorded in the transaction/order status.
 - Payment audit snapshots retain payment identifiers and required order metadata only; buyer profile/chat fields are excluded.

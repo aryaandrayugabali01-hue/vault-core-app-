@@ -5,9 +5,11 @@ import { createDipayukInvoice } from '../services/dipayukService.js';
 import { isEligibleCheckoutProduct } from '../services/catalogService.js';
 import { normalizeCartItems } from '../services/cartService.js';
 import { releaseExpiredPendingOrders } from '../services/reservationService.js';
+import { getWalletBalance } from '../services/walletService.js';
+import { deliverPaidOrder } from '../services/deliveryService.js';
 
 export async function createOrder(req, res, { testMode = false, paymentMode = 'TELEGRAM_STARS' } = {}) {
-  if (!['TELEGRAM_STARS','DIPAYUK_QRIS'].includes(paymentMode) || (testMode && paymentMode !== 'TELEGRAM_STARS')) {
+  if (!['TELEGRAM_STARS','DIPAYUK_QRIS','WALLET_BALANCE'].includes(paymentMode) || (testMode && paymentMode !== 'TELEGRAM_STARS')) {
     return res.status(400).json({ error:'INVALID_PAYMENT_CHANNEL' });
   }
   const normalized = normalizeCartItems(req.body ?? {}, { testMode });
@@ -72,7 +74,7 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
         throw Object.assign(new Error('Stok tidak mencukupi untuk '+product.name+'.'),{status:409});
       }
       totalXtr += Number(product.sale_price_xtr)*item.quantity;
-      if (paymentMode === 'DIPAYUK_QRIS') {
+      if (paymentMode === 'DIPAYUK_QRIS' || paymentMode === 'WALLET_BALANCE') {
         if (!Number.isSafeInteger(Number(product.sale_price_idr)) || Number(product.sale_price_idr) < 1) {
           throw Object.assign(new Error('Harga resmi IDR produk belum tersedia.'),{status:409});
         }
@@ -83,15 +85,27 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
     }
 
     if (!Number.isSafeInteger(totalXtr) || totalXtr<=0 || totalXtr>2147483647
-        || (paymentMode === 'DIPAYUK_QRIS' && (!Number.isSafeInteger(totalIdr) || totalIdr<=0 || totalIdr>9007199254740991))
+        || (['DIPAYUK_QRIS','WALLET_BALANCE'].includes(paymentMode) && (!Number.isSafeInteger(totalIdr) || totalIdr<=0 || totalIdr>9007199254740991))
         || !Number.isSafeInteger(totalCostXtr) || totalCostXtr<0) {
       throw Object.assign(new Error('Total pesanan berada di luar batas transaksi.'),{status:400});
     }
+    let walletBalanceIdr=null;
+    if(paymentMode==='WALLET_BALANCE'){
+      const {rows:customerRows}=await client.query('SELECT id FROM customers WHERE id=$1 FOR UPDATE',[String(req.customer.id)]);
+      if(!customerRows[0]) throw Object.assign(new Error('Akun pelanggan tidak ditemukan.'),{status:401});
+      walletBalanceIdr=await getWalletBalance(client,req.customer.id);
+      if(walletBalanceIdr<totalIdr){
+        const format=value=>'Rp'+Number(value).toLocaleString('id-ID');
+        throw Object.assign(new Error('Saldo tidak cukup. Saldo tersedia '+format(walletBalanceIdr)+', sedangkan total pesanan '+format(totalIdr)+'. Lakukan top up terlebih dahulu.'),{status:409});
+      }
+    }
+    const walletPaid=paymentMode==='WALLET_BALANCE';
     const orderNumber=`VC-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const {rows:orderRows}=await client.query(
-      `INSERT INTO orders (order_number,customer_id,total_xtr,total_cost_xtr,total_idr,payment_provider)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-      [orderNumber,req.customer.id,totalXtr,totalCostXtr,paymentMode === 'DIPAYUK_QRIS' ? totalIdr : null,paymentMode]
+      `INSERT INTO orders (order_number,customer_id,status,total_xtr,total_cost_xtr,total_idr,payment_provider,paid_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,CASE WHEN $3='PAID' THEN NOW() ELSE NULL END) RETURNING *`,
+      [orderNumber,req.customer.id,walletPaid?'PAID':'PENDING_PAYMENT',totalXtr,totalCostXtr,
+       ['DIPAYUK_QRIS','WALLET_BALANCE'].includes(paymentMode)?totalIdr:null,paymentMode]
     );
     order=orderRows[0];
 
@@ -106,7 +120,7 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,NULL)`,
         [order.id,product.id,item.quantity,product.sale_price_xtr,product.cost_price_xtr,product.name,
          itemAvailability,indentDays,JSON.stringify(customerInputSnapshot),product.variant_category === 'Akun',
-         paymentMode === 'DIPAYUK_QRIS' ? Number(product.sale_price_idr) : null]
+         ['DIPAYUK_QRIS','WALLET_BALANCE'].includes(paymentMode) ? Number(product.sale_price_idr) : null]
       );
       for(const stock of stockRows) {
         const reservation=await client.query(
@@ -123,6 +137,24 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
           [order.id,stock.id,`${orderNumber}:${stock.id}`]
         );
       }
+    }
+    if(walletPaid){
+      await client.query(
+        `INSERT INTO wallet_ledger(customer_id,entry_type,amount_idr,order_id,idempotency_key)
+         VALUES($1,'PURCHASE_DEBIT',$2,$3,$4)`,
+        [String(req.customer.id),totalIdr,String(order.id),'ORDER:'+String(order.id)+':PURCHASE']
+      );
+      await client.query(
+        `UPDATE order_items SET fulfillment_deadline_at=CASE
+           WHEN is_account_snapshot AND availability_mode_snapshot='INDENT'
+                AND indent_deadline_days_snapshot>0
+             THEN (SELECT paid_at FROM orders WHERE id=$1)+(indent_deadline_days_snapshot*INTERVAL '1 day')
+           WHEN is_account_snapshot AND availability_mode_snapshot='READY'
+             THEN (SELECT paid_at FROM orders WHERE id=$1)+INTERVAL '1 hour'
+           ELSE NULL END
+         WHERE order_id=$1`,
+        [order.id]
+      );
     }
     await client.query('COMMIT');
   } catch(error) {
@@ -163,6 +195,18 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
         paymentReference:payment.id,
         qrisImage:payment.qrImage,
         expiresAt:payment.expiresAt
+      });
+    }
+    if(paymentMode==='WALLET_BALANCE'){
+      let delivery={skipped:true};
+      try { delivery=await deliverPaidOrder(order.order_number); }
+      catch(error) { console.error('[wallet-paid-delivery]',order.order_number,String(error.message||'DELIVERY_FAILED').slice(0,180)); }
+      let balanceIdr=null;
+      try { balanceIdr=await getWalletBalance(pool,req.customer.id); }
+      catch(error) { console.error('[wallet-balance-refresh]',String(error.message||'WALLET_UNAVAILABLE').slice(0,160)); }
+      return res.status(201).json({
+        orderNumber:order.order_number,status:'PAID',paymentMethod:'WALLET_BALANCE',
+        totalIdr,balanceIdr,delivery
       });
     }
     const invoiceUrl=await sendStarsInvoice({
