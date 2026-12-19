@@ -26,6 +26,8 @@ Add the following secrets to the GitHub repository under **Settings → Secrets 
 | `TELEGRAM_BOT_TOKEN` | Production bot token from BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | Random secret token to authenticate Telegram webhook requests |
 | `TELEGRAM_OIDC_CLIENT_SECRET` | Client Secret issued by BotFather → Login Widget for the existing VAULT CORE bot |
+| `GOOGLE_OAUTH_CLIENT_ID` | OAuth 2.0 Client ID for a Google Web application |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth 2.0 Client Secret for the same Google Web application |
 | `ADMIN_TELEGRAM_IDS` | Comma-separated numeric Telegram user IDs authorized as admins/owner |
 | `APP_ENCRYPTION_KEY` | Standard Base64 encoding of exactly 32 random bytes, used for AES-256-GCM inventory encryption |
 
@@ -43,10 +45,13 @@ Telegram Login OIDC:
 - Customer Redirect URI: `https://api.vaultcore.biz.id/api/customer-auth/oidc/callback`
 - Store the Client Secret as GitHub Actions secret `TELEGRAM_OIDC_CLIENT_SECRET`; never commit or expose it.
 
-Optional:
-- `SUPPORT_CONTACT`: the support contact displayed by the payment-support bot command.
+Google Sign-In:
+1. Create an OAuth 2.0 Client ID of type **Web application** in Google Cloud Console.
+2. Add Authorized JavaScript origin: `https://vaultcore.biz.id`.
+3. Add Authorized redirect URI: `https://api.vaultcore.biz.id/api/customer-auth/google/callback`.
+4. Save the resulting Client ID and Client Secret as GitHub Actions secrets `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`. The deployment workflow installs both on the existing `vault-core-api` Worker. Configure both values together; leaving both empty keeps the Google button disabled.
 
-The deployment workflow validates the encryption key and provisions `TELEGRAM_OIDC_CLIENT_SECRET` to the existing `vault-core-api` Worker. Owner authorization is read only from active `owner_accounts` records in Neon. Customer web sessions are separate signed cookies and resolve into the existing `customers` table; Mini App sessions continue to use validated Telegram `initData`. `TELEGRAM_OIDC_CLIENT_ID` and `TELEGRAM_OIDC_REDIRECT_URI` are public configuration values in `wrangler.api.jsonc`. The latest production run passed these checks. The deployed API adapter fix is being applied to the existing source and the workflow is configured to redeploy when that API entrypoint or the deployment workflow changes on `main`.
+The deployment workflow validates the encryption key and provisions `TELEGRAM_OIDC_CLIENT_SECRET` and, when configured, `GOOGLE_OAUTH_CLIENT_ID` plus `GOOGLE_OAUTH_CLIENT_SECRET` to the existing `vault-core-api` Worker. Owner authorization is read only from active `owner_accounts` records in Neon. Customer web sessions are separate signed cookies and resolve into the existing `customers` table; Mini App sessions continue to use validated Telegram `initData`. `TELEGRAM_OIDC_CLIENT_ID` and `TELEGRAM_OIDC_REDIRECT_URI` are public configuration values in `wrangler.api.jsonc`. The latest production run passed these checks. The deployed API adapter fix is being applied to the existing source and the workflow is configured to redeploy when that API entrypoint or the deployment workflow changes on `main`.
 
 ## Database connection model
 

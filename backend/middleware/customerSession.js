@@ -19,7 +19,7 @@ export function createCustomerSession(user){
     id,customerId,telegramUserId:user.telegramUserId?String(user.telegramUserId):null,
     username:typeof user.username==='string'?user.username:null,
     first_name:typeof user.first_name==='string'?user.first_name:'',
-    authMethod:user.authMethod==='password'?'password':'telegram',
+    authMethod:user.authMethod==='google'?'google':user.authMethod==='password'?'password':'telegram',
     exp:Math.floor(Date.now()/1000)+SESSION_SECONDS
   })).toString('base64url');
   const signature=createHmac('sha256',sessionKey()).update(payload).digest('base64url');
@@ -35,7 +35,7 @@ export function readCustomerSession(cookieHeader=''){
     const user=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));
     if(!/^\d+$/.test(String(user.customerId??''))||!/^\d+$/.test(String(user.id??''))||!Number.isFinite(user.exp)||user.exp<=Math.floor(Date.now()/1000))return null;
     return {id:String(user.id),customerId:String(user.customerId),telegramUserId:user.telegramUserId?String(user.telegramUserId):null,
-      username:user.username??undefined,first_name:user.first_name??'',authMethod:user.authMethod==='password'?'password':'telegram'};
+      username:user.username??undefined,first_name:user.first_name??'',authMethod:user.authMethod==='google'?'google':user.authMethod==='password'?'password':'telegram'};
   }catch{return null;}
 }
 export function customerCookieHeader(token,maxAge=SESSION_SECONDS){
@@ -48,7 +48,7 @@ export async function requireCustomerSession(req,res,next){
     const user=readCustomerSession(req.headers.cookie);
     if(!user)return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED',message:'Silakan masuk ke akun VAULT CORE.'});
     const {rows}=await pool.query(
-      'SELECT id,telegram_user_id,username,login_username,first_name FROM customers WHERE id=$1 LIMIT 1',
+      'SELECT id,telegram_user_id,username,login_username,first_name,email,google_sub,profile_image_url FROM customers WHERE id=$1 LIMIT 1',
       [user.customerId]
     );
     const customer=rows[0];
@@ -59,7 +59,11 @@ export async function requireCustomerSession(req,res,next){
       telegram_user_id:customer.telegram_user_id?String(customer.telegram_user_id):null,
       username:customer.login_username||customer.username||null,
       login_username:customer.login_username||null,
-      first_name:customer.first_name||''
+      first_name:customer.first_name||'',
+      email:customer.email||null,
+      google_sub:customer.google_sub||null,
+      profile_image_url:customer.profile_image_url||null,
+      auth_method:user.authMethod
     };
     return next();
   }catch(error){
