@@ -218,7 +218,7 @@ router.post('/forgot-password',ownerRateLimit,async(req,res)=>{
     const nextRecoveryCode=generateRecoveryCode();
     const nextRecoveryHash=await passwordService.hash(nextRecoveryCode);
     const {rows:updated}=await client.query(
-      'UPDATE customers SET password_hash=$2,password_recovery_hash=$3,auth_updated_at=NOW() WHERE id=$1 RETURNING id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name',
+      'UPDATE customers SET password_hash=$2,password_recovery_hash=$3,auth_updated_at=NOW() WHERE id=$1 RETURNING id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name,google_sub,email,profile_image_url',
       [row.id,passwordHash,nextRecoveryHash]);
     await client.query('COMMIT');
     await issueSession(res,updated[0]);

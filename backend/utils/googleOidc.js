@@ -85,6 +85,7 @@ export async function validateGoogleOidcIdToken(
   const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
   if (!['https://accounts.google.com', 'accounts.google.com'].includes(claims.iss)
     || !audience.includes(String(clientId))
+    || (audience.length > 1 && claims.azp !== String(clientId))
     || (claims.azp && claims.azp !== String(clientId))) {
     throw new Error('GOOGLE_OIDC_CLAIMS_INVALID');
   }
@@ -96,7 +97,7 @@ export async function validateGoogleOidcIdToken(
 
   const sub = typeof claims.sub === 'string' ? claims.sub : '';
   const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : '';
-  if (!sub || sub.length > 255 || !email || !(claims.email_verified === true || claims.email_verified === 'true')) {
+  if (!/^[\\x21-\\x7E]{1,255}$/.test(sub) || !email || !(claims.email_verified === true || claims.email_verified === 'true')) {
     throw new Error('GOOGLE_OIDC_EMAIL_NOT_VERIFIED');
   }
 
