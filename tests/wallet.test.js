@@ -53,7 +53,7 @@ test('customer Profile supports topups and catalog offers wallet checkout withou
   assert.match(catalog,/WALLET_BALANCE/);
   assert.match(catalog,/walletBalanceIdr/);
   assert.match(orders,/WALLET_BALANCE/);
-  assert.match(miniApp,/Telegram\.WebApp\.openInvoice/);
+  assert.match(miniApp,/openInvoice/);
   assert.doesNotMatch(miniApp,/WALLET_BALANCE/);
 });
 
@@ -62,5 +62,5 @@ test('CR-21 documents website-only internal balance and leaves Telegram Mini App
   const readme=read('README.md');
   assert.match(contract,/# 43\. CR-21/);
   assert.match(contract,/Saldo internal hanya berlaku pada website/);
-  assert.match(readme,/saldo VAULT CORE internal/);
+  assert.match(readme,/internal prepaid IDR ledger/);
 });

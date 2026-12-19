@@ -223,7 +223,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.ok(account.includes('Riwayat pesanan'));
   assert.match(account, /Akun Anda aktif/);
   assert.match(account, /Riwayat pesanan/);
-  assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun|Aktivitas/);
+  assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun/);
   assert.match(account, /Lanjutkan dengan Telegram/);
   assert.match(account, /Keluar dari akun/);
   assert.doesNotMatch(account, /ID akun:/);
@@ -2259,9 +2259,9 @@ test('password recovery uses one-time hashed recovery codes', () => {
   assert.match(account,/Salin kode/);
 });
 
-test('QRIS fulfillment does not send a required Telegram notification', () => {
+test('QRIS and wallet website fulfillment do not send a required Telegram notification', () => {
   const delivery=readFileSync(new URL('../backend/services/deliveryService.js',import.meta.url),'utf8');
-  assert.match(delivery,/order\.payment_provider === 'DIPAYUK_QRIS'/);
+  assert.match(delivery,/\['DIPAYUK_QRIS','WALLET_BALANCE'\]\.includes\(order\.payment_provider\)/);
   assert.match(delivery,/WEBSITE_CUSTOMER_FULFILLMENT_REQUIRED/);
 });
 

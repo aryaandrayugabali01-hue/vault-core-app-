@@ -221,7 +221,7 @@ export default function CustomerAccountPage(){
               <button type="button" onClick={checkTopup} disabled={walletChecking}>{walletChecking?'Memeriksa…':'Periksa status top up'}</button>
             </section>}
             {walletMessage&&<p className="customer-wallet-message" role="status">{walletMessage}</p>}
-            <div className="customer-wallet-history"><strong>Aktivitas saldo</strong>
+            <div className="customer-wallet-history"><strong>Riwayat saldo</strong>
               {wallet.entries.length===0?<small>Belum ada aktivitas saldo.</small>:wallet.entries.slice(0,8).map((entry,index)=>{
                 const credit=['TOPUP_CREDIT','ORDER_REFUND_CREDIT'].includes(entry.type);
                 const label=entry.type==='TOPUP_CREDIT'?'Top up QRIS':entry.type==='ORDER_REFUND_CREDIT'?'Pengembalian saldo':'Pembelian';
