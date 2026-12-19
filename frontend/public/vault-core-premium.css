@@ -3744,3 +3744,11 @@ body {
   .vc-mobile-app .vc4-qris-resume {gap:8px!important;padding:10px!important}
   .vc-mobile-app .vc4-qris-resume>button {padding:0 8px!important;font-size:9px!important}
 }
+
+
+/* V4 Product Detail uses a full-viewport page surface, not a padded dialog.
+   Remove the generic modal inset so the 100dvh panel aligns with the viewport. */
+.vc-mobile-app .vc4-detail-overlay {
+  align-items:stretch!important;
+  padding:0!important;
+}
