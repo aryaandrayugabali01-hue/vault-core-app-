@@ -16,6 +16,7 @@ export default function CustomerAccountPage(){
   const [busy,setBusy]=useState(false),[mode,setMode]=useState('login'),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[confirmPassword,setConfirmPassword]=useState('');
   const [recoveryInput,setRecoveryInput]=useState(''),[issuedRecoveryCode,setIssuedRecoveryCode]=useState('');
   const [nextPath,setNextPath]=useState('');
+  const [googleEnabled,setGoogleEnabled]=useState(false);
   const loadSession=useCallback(async()=>{
     setStatus('checking');
     try{const response=await fetch(API+'/api/customer-auth/session',{credentials:'include',cache:'no-store'});
@@ -30,7 +31,14 @@ export default function CustomerAccountPage(){
     if(next)setNextPath(safeAccountReturnPath(next));
     if(params.get('login')==='success')setMessage('Login Telegram berhasil.');
     if(params.get('login')==='telegram_linked')setMessage('Telegram berhasil ditautkan ke akun ini.');
-    if(params.get('login_error'))setMessage('Login atau penautan Telegram gagal. Periksa konfigurasi callback dan coba kembali.');
+    if(params.get('login')==='google_success')setMessage('Login dengan Google berhasil.');
+    if(params.get('login')==='google_linked')setMessage('Google berhasil ditautkan ke akun ini.');
+    if(params.get('login_error')==='google_not_configured')setMessage('Login Google belum aktif. Konfigurasi OAuth Google belum dipasang.');
+    else if(params.get('login_error'))setMessage('Login atau penautan akun gagal. Periksa konfigurasi autentikasi dan coba kembali.');
+    fetch(API+'/api/customer-auth/google/config',{cache:'no-store'})
+      .then(async response=>response.ok?response.json():{enabled:false})
+      .then(data=>setGoogleEnabled(data.enabled===true))
+      .catch(()=>setGoogleEnabled(false));
     loadSession();
   },[loadSession]);
   const submit=async(event)=>{
@@ -60,7 +68,9 @@ export default function CustomerAccountPage(){
   };
   const destination=nextPath||'/catalog';
   const loginUrl=API+'/api/customer-auth/oidc/start'+(nextPath ? '?next=' + encodeURIComponent(nextPath) : '');
-  const name=customer?.first_name||customer?.username||'Pelanggan VAULT CORE';
+  const googleUrl=API+'/api/customer-auth/google/start'+(nextPath ? '?next=' + encodeURIComponent(nextPath) : '');
+  const googleLinkUrl=API+'/api/customer-auth/google/start?link=1';
+  const name=customer?.first_name||customer?.username||customer?.email||'Pelanggan VAULT CORE';
   const initials=String(name).trim().slice(0,1).toUpperCase()||'V';
   const isSignedIn=status==='signed-in'&&Boolean(customer);
 
@@ -114,6 +124,11 @@ export default function CustomerAccountPage(){
           {mode==='recover'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setMessage('');}}>Kembali ke halaman masuk</button>}
 
           <div className="customer-account-divider"><span>ATAU</span></div>
+          <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
+            <span className="customer-account-google-mark" aria-hidden="true">G</span>
+            <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
+          </button>
+          {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
           <a className="customer-account-telegram" href={loginUrl}>Lanjutkan dengan Telegram</a>
           {mode==='register'&&<small className="customer-account-note">Username minimal 5 karakter. Password minimal 6 karakter.</small>}
           <a className="customer-account-secondary" href={WEB_ROUTES.catalog}>Jelajahi katalog tanpa masuk</a>
@@ -121,12 +136,21 @@ export default function CustomerAccountPage(){
 
         {status==='signed-in'&&customer&&<>
           <section className="customer-profile-identity">
-            <span className="customer-profile-avatar">{initials}</span>
+            <span className="customer-profile-avatar">{customer.profileImageUrl?<img src={customer.profileImageUrl} alt="" referrerPolicy="no-referrer"/>:initials}</span>
             <span className="customer-profile-identity-copy">
               <strong>{name}</strong>
-              <small>{customer.username?'@'+customer.username:'Akun pelanggan VAULT CORE'}</small>
+              <small>{customer.email||(customer.username?'@'+customer.username:'Akun pelanggan VAULT CORE')}</small>
             </span>
             <span className="customer-profile-active-badge">Aktif</span>
+          </section>
+
+          <section className="customer-profile-provider">
+            <div><strong>Akun Google</strong><small>{customer.googleLinked?'Terhubung ke '+(customer.email||'akun Google Anda'):'Tautkan Google untuk login lebih cepat'}</small></div>
+            {customer.googleLinked
+              ? <span className="customer-profile-state is-success">Terhubung</span>
+              : googleEnabled
+                ? <a className="customer-profile-inline-action" href={googleLinkUrl}>Hubungkan</a>
+                : <span className="customer-profile-state">Belum aktif</span>}
           </section>
 
           {issuedRecoveryCode&&<section className="customer-account-recovery" aria-live="polite">
