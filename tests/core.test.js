@@ -733,7 +733,8 @@ test('website QRIS checkout uses the customer cookie while Mini App Stars remain
   const page = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const ordersPage = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   const miniApp = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
-  assert.match(website, /paymentMode:'DIPAYUK_QRIS'/);
+  assert.match(website, /method==='WALLET_BALANCE'\?'WALLET_BALANCE'/);
+  assert.match(website, /method==='QRIS'\?'DIPAYUK_QRIS'/);
   assert.match(website, /router\.get\('\/orders\/mine',getMyOrders\)/);
   assert.match(website, /router\.post\('\/orders',checkoutRateLimit,/);
   assert.match(telegramOrdersRoute, /router\.post\('\/', checkoutRateLimit, createOrder\)/);

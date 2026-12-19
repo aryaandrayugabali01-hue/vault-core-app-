@@ -1,4 +1,5 @@
 import { pool } from '../db/pool.js';
+import { settleDipayukWalletTopup } from './walletController.js';
 import { deliverPaidOrder } from '../services/deliveryService.js';
 import { releaseExpiredPendingOrders } from '../services/reservationService.js';
 import {
@@ -203,12 +204,11 @@ export async function receiveDipayukWebhook(req,res) {
     if (!safe.id || !safe.ref || !Number.isSafeInteger(safe.amount) || safe.amount < 1) {
       return res.status(400).json({ error:'INVALID_DIPAYUK_EVENT' });
     }
-    await settleDipayukPayment({
-      id:safe.id,
-      ref:safe.ref,
-      amount:safe.amount,
-      raw:safe
-    });
+    if(safe.ref.startsWith('VCW-')){
+      await settleDipayukWalletTopup({id:safe.id,ref:safe.ref,amount:safe.amount,raw:safe});
+    }else{
+      await settleDipayukPayment({id:safe.id,ref:safe.ref,amount:safe.amount,raw:safe});
+    }
     return res.sendStatus(200);
   } catch (error) {
     console.error('[dipayuk-webhook]',error.message);

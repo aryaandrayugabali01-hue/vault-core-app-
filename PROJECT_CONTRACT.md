@@ -1973,3 +1973,48 @@ Urutan Home: header, search, hero promo ungu dengan artwork controller, empat ka
 CR-20 dianggap diterapkan hanya bila CI menguji struktur Home V4, V4 stylesheet marker, kelayakan harga website, privasi aktivitas, serta asset; dan deployment memverifikasi HTML Home, stylesheet dengan cache-busting V4, artwork controller, domain publik, API/database health, dan Telegram webhook read-back.
 
 **Akhir Addendum CR-20 — VAULT CORE Project Contract, 15 Desember 2026.**
+
+
+# 43. CR-21 — Saldo internal VAULT CORE, top up QRIS, dan pembayaran saldo — 19 Desember 2026
+
+**Status:** Instruksi Owner terbaru; memperluas metode pembayaran website pada Bagian 41.3.  
+**Lingkup:** Website VAULT CORE. Jalur Telegram Mini App tetap memakai Telegram Stars (XTR).
+
+## 43.1 Mata uang dan pembukuan saldo
+- Saldo VAULT CORE menggunakan IDR/Rupiah dan terikat ke `customers.id` yang sudah ada. Tidak membuat identitas pelanggan atau database akun baru.
+- Saldo dihitung dari ledger append-only `wallet_ledger`; saldo tidak dapat diubah langsung dari frontend atau disimpan sebagai angka yang dapat diedit pelanggan.
+- Kredit saldo hanya berasal dari top up QRIS yang telah diverifikasi atau kredit refund order yang telah diselesaikan Owner. Debit saldo berasal dari order website yang berhasil dibuat dan dibayar.
+- Setiap top up, debit pembelian, dan kredit refund mempunyai idempotency key unik. Webhook berulang tidak boleh menambah atau mengurangi saldo dua kali.
+- Nominal ledger berupa bilangan bulat IDR positif; tipe entry menentukan arah kredit atau debit. Saldo yang tersedia tidak boleh negatif.
+
+## 43.2 Top up
+- Pelanggan membuat top up dari halaman Profil menggunakan nominal IDR.
+- Backend membuat invoice QRIS dinamis melalui Dipayuk memakai API key server-only, reference top up unik, dan masa berlaku dari respons Dipayuk.
+- Saldo bertambah hanya setelah backend memverifikasi tanda tangan webhook HMAC-SHA256 atau membaca status invoice Dipayuk yang cocok pada invoice ID, reference, dan nominal.
+- Screenshot QR, pesan pelanggan, respons browser, dan invoice yang belum terverifikasi tidak dapat mengkredit saldo.
+- Webhook dan pemeriksaan status bersifat idempotent. Pembayaran terlambat dapat direkonsiliasi bila provider mengonfirmasi invoice, reference, dan nominal yang benar.
+
+## 43.3 Pembelian menggunakan saldo
+- Checkout website menyediakan pilihan **QRIS Dinamis** atau **Saldo VAULT CORE**.
+- Harga pembelian menggunakan snapshot resmi `products.sale_price_idr`; tidak mengonversi XTR ke IDR saat checkout.
+- Sebelum debit, backend mengunci baris pelanggan, menghitung saldo dari ledger, memverifikasi harga/stok dan reservasi, lalu membuat order berstatus `PAID` dan mencatat debit ledger dalam satu transaksi database.
+- Saldo kurang menyebabkan checkout ditolak tanpa order berbayar atau debit.
+- Debit, order, item order, reservasi inventori, dan status paid harus atomic. Request paralel atau retry tidak boleh menghasilkan debit ganda.
+- Order saldo menggunakan `payment_provider='WALLET_BALANCE'` dan snapshot `total_idr`. Riwayat order menampilkan nominal IDR.
+- Pemenuhan order saldo website mengikuti jalur pemenuhan website dan pemeriksaan Owner yang sudah ada.
+
+## 43.4 Refund dan pemisahan kanal
+- Refund order yang dibayar dengan saldo mengkredit kembali IDR ke ledger pelanggan sekali saja dengan referensi refund unik dan audit Owner.
+- Refund QRIS tetap mengikuti rekonsiliasi eksternal portal merchant. Refund Telegram Stars tetap menggunakan API refund Stars yang sudah ada.
+- Top up saldo bukan omzet penjualan produk. Laporan top up, penjualan QRIS, penjualan saldo, refund, dan XTR harus dapat dibedakan.
+- Saldo internal hanya berlaku pada website. Telegram Mini App tetap memakai Telegram Stars (XTR) dan tidak menerima saldo internal sebagai pengganti invoice XTR.
+- Migrasi database menambah `wallet_topups` dan `wallet_ledger` serta memperluas constraint `orders.payment_provider`; seluruh akun, order, inventory, dan Worker tetap memakai infrastruktur VAULT CORE yang sudah ada.
+
+## 43.5 Kriteria penerimaan
+- Top up: invoice QRIS terbentuk; nominal, ID invoice, reference, dan expiry tersimpan; callback valid mengkredit satu kali; callback tidak cocok ditolak; callback berulang tidak menggandakan saldo.
+- Checkout: QRIS lama tetap berfungsi; saldo cukup menghasilkan PAID dan debit tepat satu kali; saldo kurang tidak membuat debit; checkout paralel tidak dapat memakai saldo yang sama; order masuk ke riwayat pelanggan.
+- Refund: Owner menyelesaikan refund saldo dengan satu kredit ledger dan audit; transaksi Stars dan QRIS lama tetap regression-tested.
+- Security: seluruh endpoint wallet memerlukan customer session; customer hanya dapat membaca top up dan ledger miliknya; saldo tidak pernah diterima sebagai nilai dari client.
+- UAT browser nyata dilakukan pada website produksi setelah CI, migrasi, deployment, dan konfigurasi Dipayuk lulus.
+
+**Akhir Addendum CR-21 — VAULT CORE Project Contract, 19 Desember 2026.**

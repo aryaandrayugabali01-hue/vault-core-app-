@@ -82,6 +82,8 @@ function matchesMlbb(product, filters) {
 export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   const [variants,setVariants] = useState([]);
   const [customer,setCustomer] = useState(null);
+  const [walletBalanceIdr,setWalletBalanceIdr] = useState(null);
+  const [checkoutMethod,setCheckoutMethod] = useState('QRIS');
   const [customerInputs,setCustomerInputs] = useState({});
   const [game,setGame] = useState(initialCategory === 'ALL' ? 'ALL' : initialCategory);
   const [group,setGroup] = useState('ALL');
@@ -132,6 +134,20 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     return data.user || null;
   },[]);
 
+  const loadWallet = useCallback(async () => {
+    const initData=getInitData();
+    const response=await fetch(API+'/api/website/wallet',{
+      headers:initData?{'x-telegram-init-data':initData}:{},
+      credentials:'include',cache:'no-store'
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.message||'Saldo VAULT CORE belum dapat dimuat.');
+    const balance=Number(data.balanceIdr||0);
+    if(!Number.isSafeInteger(balance)||balance<0)throw new Error('Saldo VAULT CORE tidak valid.');
+    setWalletBalanceIdr(balance);
+    return {balanceIdr:balance,pendingTopup:data.pendingTopup||null};
+  },[]);
+
   const loadPendingQris = useCallback(async (orderNumber = null) => {
     const initData=getInitData();
     const suffix=orderNumber?'?orderNumber='+encodeURIComponent(orderNumber):'';
@@ -177,11 +193,14 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     tg?.ready();
     tg?.expand();
     loadCatalog();
-    loadCustomer().then((activeCustomer)=>activeCustomer&&loadPendingQris().catch(()=>{})).catch(() => setCustomer(null));
+    loadCustomer().then((activeCustomer)=>{
+      if(activeCustomer){loadPendingQris().catch(()=>{});loadWallet().catch(()=>setWalletBalanceIdr(null));}
+      else setWalletBalanceIdr(null);
+    }).catch(() => {setCustomer(null);setWalletBalanceIdr(null);});
     const paid = () => setNotice('Telegram mengonfirmasi pembayaran. Memperbarui pesanan…');
     window.addEventListener('vault:payment-paid',paid);
     return () => window.removeEventListener('vault:payment-paid',paid);
-  },[loadCatalog,loadCustomer,loadPendingQris]);
+  },[loadCatalog,loadCustomer,loadPendingQris,loadWallet]);
 
   const flatProducts = useMemo(() => variants.flatMap((variant) =>
     (variant.skus || []).map((sku) => ({
@@ -358,19 +377,34 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     }
     setCartError('');
     setBuying(true);
-    setNotice('Membuat tagihan QRIS dinamis…');
+    setNotice(checkoutMethod==='WALLET_BALANCE'?'Memeriksa saldo VAULT CORE…':'Membuat tagihan QRIS dinamis…');
     try {
+      if(checkoutMethod==='WALLET_BALANCE'){
+        const latestWallet=await loadWallet();
+        if(latestWallet.balanceIdr<totalIdr){
+          throw new Error('Saldo tidak cukup. Lakukan top up melalui Profil atau pilih QRIS.');
+        }
+      }
       const initData = getInitData();
       const response = await fetch(API + '/api/website/orders',{
         method:'POST',
         headers:{'content-type':'application/json',...(initData ? {'x-telegram-init-data':initData} : {})},
         credentials:'include',
-        body:JSON.stringify({items:cart.map(({productId,quantity,customerInput})=>({productId,quantity,customerInput:customerInput||{}}))})
+        body:JSON.stringify({
+          paymentMethod:checkoutMethod,
+          items:cart.map(({productId,quantity,customerInput})=>({productId,quantity,customerInput:customerInput||{}}))
+        })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Checkout QRIS gagal dibuat.');
+      if (!response.ok) throw new Error(data.message || 'Checkout belum dapat diproses.');
       setCart([]);
       setCartOpen(false);
+      if(data.paymentMethod==='WALLET_BALANCE'){
+        if(Number.isSafeInteger(Number(data.balanceIdr)))setWalletBalanceIdr(Number(data.balanceIdr));
+        else await loadWallet().catch(()=>{});
+        setNotice('Pembayaran saldo berhasil. Pesanan '+data.orderNumber+' sudah dibayar dan diteruskan ke pemenuhan.');
+        return;
+      }
       setQrisPayment({
         orderNumber:data.orderNumber,
         totalIdr:Number(data.totalIdr),
@@ -381,7 +415,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       setQrisPaymentOpen(true);
       setNotice('QRIS dinamis untuk pesanan ' + data.orderNumber + ' berhasil dibuat.');
     } catch(e) {
-      const message=e.message || 'Checkout QRIS gagal dibuat.';
+      const message=e.message || 'Checkout belum dapat diproses.';
       setCartError(message);
       setNotice(message);
     } finally {
@@ -422,6 +456,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   };
 
   const totalIdr = cart.reduce((sum,item) => sum + item.price * item.quantity,0);
+  const walletBalanceInsufficient=checkoutMethod==='WALLET_BALANCE'&&(!customer||walletBalanceIdr===null||walletBalanceIdr<totalIdr);
   const activeVariant = selected ? (variants.find((item) => Number(item.variant_id) === selected.variant_id) || {
     game:selected.product?.game,category:selected.product?.group,name:selected.product?.variant_name || selected.product?.name
   }) : null;
@@ -590,10 +625,26 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             <div><button type="button" onClick={()=>setQuantity(item.productId,item.quantity-1)}>−</button><b>{item.quantity}</b><button type="button" onClick={()=>setQuantity(item.productId,item.quantity+1)}>+</button></div>
           </div>)}
           <div className="vc4-total"><span>Total</span><strong>{fmtIdr(totalIdr)}</strong></div>
-          <button className="vc4-primary" type="button" disabled={!cart.length||buying} onClick={checkout}>{buying?'Menyiapkan QRIS…':'BAYAR'}</button>
+          <div className="vc4-payment-choice" role="radiogroup" aria-label="Metode pembayaran">
+            <label className={checkoutMethod==='QRIS'?'is-selected':''}>
+              <input type="radio" name="vc4-payment-method" value="QRIS" checked={checkoutMethod==='QRIS'} onChange={()=>setCheckoutMethod('QRIS')}/>
+              <span><b>QRIS Dinamis</b><small>Bayar langsung melalui QRIS.</small></span>
+            </label>
+            <label className={checkoutMethod==='WALLET_BALANCE'?'is-selected':''}>
+              <input type="radio" name="vc4-payment-method" value="WALLET_BALANCE" checked={checkoutMethod==='WALLET_BALANCE'} onChange={()=>setCheckoutMethod('WALLET_BALANCE')}/>
+              <span><b>Saldo VAULT CORE</b><small>{walletBalanceIdr===null?'Saldo belum dimuat':('Saldo tersedia '+fmtIdr(walletBalanceIdr))}</small></span>
+            </label>
+          </div>
+          {checkoutMethod==='WALLET_BALANCE'&&walletBalanceInsufficient&&(
+            <div className="vc4-wallet-insufficient" role="status">
+              <span>{!customer?'Masuk untuk melihat saldo.':walletBalanceIdr===null?'Memuat saldo akun…':'Saldo tidak mencukupi untuk pesanan ini.'}</span>
+              {customer&&walletBalanceIdr!==null&&<a href={WEB_ROUTES.account}>Top up saldo</a>}
+              {!customer&&<a href={customerLoginHref(WEB_ROUTES.catalog)}>Masuk akun</a>}
+            </div>
+          )}
+          <button className="vc4-primary" type="button" disabled={!cart.length||buying||walletBalanceInsufficient} onClick={checkout}>{buying?'Memproses pembayaran…':checkoutMethod==='WALLET_BALANCE'?'BAYAR DENGAN SALDO':'BAYAR DENGAN QRIS'}</button>
         </section>
       </div>}
-
       {qrisPayment && qrisPaymentOpen && <div className="vc4-overlay">
         <section className="vc4-dialog vc4-qris-payment" role="dialog" aria-modal="true" aria-label="Pembayaran QRIS" onClick={(e)=>e.stopPropagation()}>
           <button className="vc4-qris-minimize" type="button" onClick={() => setQrisPaymentOpen(false)} aria-label="Minimalkan pembayaran QRIS">− Minimalkan</button>

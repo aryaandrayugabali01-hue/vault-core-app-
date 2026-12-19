@@ -6,6 +6,7 @@ import { CustomerStoreHeader, CustomerHeaderAction } from '../../components/stor
 import './page.css';
 
 const API=process.env.NEXT_PUBLIC_API_BASE_URL||'';
+const formatIdr=value=>'Rp'+Number(value||0).toLocaleString('id-ID');
 function safeAccountReturnPath(value){
   if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||value.includes('\\\\'))return '';
   try{const target=new URL(value,'https://vaultcore.biz.id');const allowed=target.pathname==='/account'||target.pathname.startsWith('/account/')||target.pathname==='/catalog'||target.pathname.startsWith('/catalog/')||target.pathname==='/orders';
@@ -17,6 +18,9 @@ export default function CustomerAccountPage(){
   const [recoveryInput,setRecoveryInput]=useState(''),[issuedRecoveryCode,setIssuedRecoveryCode]=useState('');
   const [nextPath,setNextPath]=useState('');
   const [googleEnabled,setGoogleEnabled]=useState(false);
+  const [wallet,setWallet]=useState({balanceIdr:null,entries:[],pendingTopup:null});
+  const [walletLoading,setWalletLoading]=useState(false),[walletBusy,setWalletBusy]=useState(false),[walletChecking,setWalletChecking]=useState(false);
+  const [topupAmount,setTopupAmount]=useState(''),[walletMessage,setWalletMessage]=useState('');
   const loadSession=useCallback(async()=>{
     setStatus('checking');
     try{const response=await fetch(API+'/api/customer-auth/session',{credentials:'include',cache:'no-store'});
@@ -25,6 +29,19 @@ export default function CustomerAccountPage(){
       if(!response.ok)throw new Error(data.message||'Sesi akun belum dapat diperiksa.');
       setCustomer(data.user||null);setStatus('signed-in');return data.user||null;
     }catch(error){setCustomer(null);setStatus('unavailable');setMessage(error.message||'Koneksi akun tidak tersedia.');return null;}
+  },[]);
+  const loadWallet=useCallback(async()=>{
+    setWalletLoading(true);
+    try{
+      const response=await fetch(API+'/api/website/wallet',{credentials:'include',cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.message||'Saldo belum dapat dimuat.');
+      const balance=Number(data.balanceIdr||0);
+      if(!Number.isSafeInteger(balance)||balance<0)throw new Error('Saldo VAULT CORE tidak valid.');
+      const next={balanceIdr:balance,entries:Array.isArray(data.entries)?data.entries:[],pendingTopup:data.pendingTopup||null};
+      setWallet(next);
+      return next;
+    }finally{setWalletLoading(false);}
   },[]);
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search),next=params.get('next');
@@ -41,6 +58,7 @@ export default function CustomerAccountPage(){
       .catch(()=>setGoogleEnabled(false));
     loadSession();
   },[loadSession]);
+  useEffect(()=>{if(status==='signed-in')loadWallet().catch(error=>setWalletMessage(error.message||'Saldo belum dapat dimuat.'));},[status,loadWallet]);
   const submit=async(event)=>{
     event.preventDefault();
     if(mode==='register'&&password!==confirmPassword){setMessage('Password dan ulangi password harus sama.');return;}
@@ -60,6 +78,47 @@ export default function CustomerAccountPage(){
   const copyRecoveryCode=async()=>{
     try{await navigator.clipboard.writeText(issuedRecoveryCode);setMessage('Kode pemulihan berhasil disalin. Simpan di tempat aman.');}
     catch{setMessage('Salin kode pemulihan secara manual dan simpan di tempat aman.');}
+  };
+  const createTopup=async(event)=>{
+    event.preventDefault();
+    const amountIdr=Number(topupAmount);
+    if(!Number.isSafeInteger(amountIdr)||amountIdr<1){setWalletMessage('Masukkan nominal top up berupa bilangan bulat Rupiah yang positif.');return;}
+    setWalletBusy(true);setWalletMessage('Membuat tagihan QRIS top up…');
+    try{
+      const response=await fetch(API+'/api/website/wallet/topups',{
+        method:'POST',credentials:'include',headers:{'content-type':'application/json'},
+        body:JSON.stringify({amountIdr})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok){
+        if(data.topup)setWallet(prev=>({...prev,pendingTopup:data.topup}));
+        throw new Error(data.message||'Tagihan top up belum dapat dibuat.');
+      }
+      setWallet(prev=>({...prev,pendingTopup:data.topup||null}));
+      setWalletMessage('Tagihan QRIS top up berhasil dibuat. Saldo bertambah setelah pembayaran terverifikasi.');
+      setTopupAmount('');
+    }catch(error){setWalletMessage(error.message||'Top up belum dapat diproses.');}
+    finally{setWalletBusy(false);}
+  };
+  const checkTopup=async()=>{
+    const reference=wallet.pendingTopup?.reference;
+    if(!reference)return;
+    setWalletChecking(true);
+    try{
+      const response=await fetch(API+'/api/website/wallet/topups/'+encodeURIComponent(reference),{credentials:'include',cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.message||'Status top up belum dapat diverifikasi.');
+      if(data.topup)setWallet(prev=>({...prev,pendingTopup:data.topup}));
+      if(data.paid){
+        await loadWallet();
+        setWalletMessage('Top up berhasil diverifikasi. Saldo '+formatIdr(data.balanceIdr)+' sudah diperbarui.');
+      }else if(data.topup?.status==='EXPIRED'){
+        setWalletMessage('Tagihan top up kedaluwarsa dan belum terverifikasi. Saldo belum berubah.');
+      }else{
+        setWalletMessage('Pembayaran belum terdeteksi. Saldo belum berubah.');
+      }
+    }catch(error){setWalletMessage(error.message||'Status top up belum dapat diperiksa.');}
+    finally{setWalletChecking(false);}
   };
   const logout=async()=>{
     setBusy(true);try{const response=await fetch(API+'/api/customer-auth/logout',{method:'POST',credentials:'include'});
@@ -144,6 +203,32 @@ export default function CustomerAccountPage(){
             <span className="customer-profile-active-badge">Aktif</span>
           </section>
 
+          <section className="customer-wallet-card" aria-label="Saldo VAULT CORE">
+            <div className="customer-wallet-head">
+              <div><span>SALDO VAULT CORE</span><strong>{walletLoading&&wallet.balanceIdr===null?'Memuat saldo…':formatIdr(wallet.balanceIdr??0)}</strong><small>Saldo Rupiah untuk pembelian melalui website.</small></div>
+              <span className="customer-wallet-symbol">Rp</span>
+            </div>
+            <form className="customer-wallet-form" onSubmit={createTopup}>
+              <label htmlFor="customer-wallet-topup">Nominal top up (IDR)</label>
+              <input id="customer-wallet-topup" type="number" inputMode="numeric" min="1" step="1" value={topupAmount} onChange={event=>setTopupAmount(event.target.value)} placeholder="Contoh: 50000" required/>
+              <button type="submit" disabled={walletBusy||walletLoading||wallet.pendingTopup?.status==='PENDING'}>{walletBusy?'Membuat tagihan…':'Top up saldo melalui QRIS'}</button>
+            </form>
+            {wallet.pendingTopup&&<section className="customer-wallet-pending" aria-live="polite">
+              <strong>{wallet.pendingTopup.status==='EXPIRED'?'Tagihan top up perlu diperiksa':'Tagihan top up menunggu pembayaran'}</strong>
+              <span>{wallet.pendingTopup.reference} · {formatIdr(wallet.pendingTopup.amountIdr)}</span>
+              {wallet.pendingTopup.qrisImage&&<img src={wallet.pendingTopup.qrisImage} alt="QRIS top up saldo VAULT CORE"/>}
+              {wallet.pendingTopup.expiresAt&&<small>Batas pembayaran: {new Date(wallet.pendingTopup.expiresAt).toLocaleString('id-ID')}</small>}
+              <button type="button" onClick={checkTopup} disabled={walletChecking}>{walletChecking?'Memeriksa…':'Periksa status top up'}</button>
+            </section>}
+            {walletMessage&&<p className="customer-wallet-message" role="status">{walletMessage}</p>}
+            <div className="customer-wallet-history"><strong>Aktivitas saldo</strong>
+              {wallet.entries.length===0?<small>Belum ada aktivitas saldo.</small>:wallet.entries.slice(0,8).map((entry,index)=>{
+                const credit=['TOPUP_CREDIT','ORDER_REFUND_CREDIT'].includes(entry.type);
+                const label=entry.type==='TOPUP_CREDIT'?'Top up QRIS':entry.type==='ORDER_REFUND_CREDIT'?'Pengembalian saldo':'Pembelian';
+                return <div key={entry.reference+'-'+index}><span><b>{label}</b><small>{entry.reference||'Transaksi saldo'} · {new Date(entry.createdAt).toLocaleDateString('id-ID')}</small></span><strong className={credit?'is-credit':'is-debit'}>{credit?'+':'−'}{formatIdr(entry.amountIdr)}</strong></div>;
+              })}
+            </div>
+          </section>
           <section className="customer-profile-provider">
             <div><strong>Akun Google</strong><small>{customer.googleLinked?'Terhubung ke '+(customer.email||'akun Google Anda'):'Tautkan Google untuk login lebih cepat'}</small></div>
             {customer.googleLinked
