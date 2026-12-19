@@ -30,14 +30,23 @@ async function getGoogleSigningKey(kid, fetchImpl) {
     if (!Array.isArray(data.keys)) throw new Error('GOOGLE_OIDC_KEYS_INVALID');
     jwksCache = { keys: data.keys, expiresAt: Date.now() + cacheLifetime(response) * 1000 };
   }
-  const jwk = jwksCache.keys.find((key) => key.kid === kid
+  let jwk = jwksCache.keys.find((key) => key.kid === kid
     && key.kty === 'RSA'
     && (key.alg === undefined || key.alg === 'RS256')
     && (key.use === undefined || key.use === 'sig'));
   if (!jwk) {
     jwksCache.expiresAt = 0;
-    throw new Error('GOOGLE_OIDC_SIGNING_KEY_NOT_FOUND');
+    const response = await fetchImpl(GOOGLE_JWKS_URL, { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error('GOOGLE_OIDC_KEYS_UNAVAILABLE');
+    const data = await response.json();
+    if (!Array.isArray(data.keys)) throw new Error('GOOGLE_OIDC_KEYS_INVALID');
+    jwksCache = { keys: data.keys, expiresAt: Date.now() + cacheLifetime(response) * 1000 };
+    jwk = jwksCache.keys.find((key) => key.kid === kid
+      && key.kty === 'RSA'
+      && (key.alg === undefined || key.alg === 'RS256')
+      && (key.use === undefined || key.use === 'sig'));
   }
+  if (!jwk) throw new Error('GOOGLE_OIDC_SIGNING_KEY_NOT_FOUND');
   return createPublicKey({ key: jwk, format: 'jwk' });
 }
 
@@ -87,7 +96,7 @@ export async function validateGoogleOidcIdToken(
 
   const sub = typeof claims.sub === 'string' ? claims.sub : '';
   const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : '';
-  if (!sub || sub.length > 255 || !email || claims.email_verified !== true) {
+  if (!sub || sub.length > 255 || !email || !(claims.email_verified === true || claims.email_verified === 'true')) {
     throw new Error('GOOGLE_OIDC_EMAIL_NOT_VERIFIED');
   }
 

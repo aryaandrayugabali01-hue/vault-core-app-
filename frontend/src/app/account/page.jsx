@@ -136,7 +136,7 @@ export default function CustomerAccountPage(){
 
         {status==='signed-in'&&customer&&<>
           <section className="customer-profile-identity">
-            <span className="customer-profile-avatar">{initials}</span>
+            <span className="customer-profile-avatar">{customer.profileImageUrl?<img src={customer.profileImageUrl} alt="" referrerPolicy="no-referrer"/>:initials}</span>
             <span className="customer-profile-identity-copy">
               <strong>{name}</strong>
               <small>{customer.email||(customer.username?'@'+customer.username:'Akun pelanggan VAULT CORE')}</small>

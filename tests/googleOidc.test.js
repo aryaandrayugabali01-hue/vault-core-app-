@@ -67,6 +67,11 @@ test('Google ID token is signature- and claim-verified', async () => {
   });
 });
 
+test('Google ID token accepts string-form verified email claim', async () => {
+  const result = await validateGoogleOidcIdToken(makeToken({ email_verified: 'true' }), { clientId, nonce, fetchImpl: fetchKeys(), now });
+  assert.equal(result.email, 'customer@example.com');
+});
+
 test('Google ID token rejects an unverified email', async () => {
   await assert.rejects(
     validateGoogleOidcIdToken(makeToken({ email_verified: false }), { clientId, nonce, fetchImpl: fetchKeys(), now }),

@@ -52,7 +52,7 @@ async function syncTelegramCustomer(user){
     `INSERT INTO customers (telegram_user_id, username, first_name)
      VALUES ($1,$2,$3)
      ON CONFLICT (telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name
-     RETURNING id,telegram_user_id,username,login_username,first_name`,
+     RETURNING id,telegram_user_id,username,login_username,first_name,google_sub,email,profile_image_url,password_hash,password_recovery_hash`,
     [String(user.id),user.username??null,user.first_name??'']);
   if(!rows[0]) throw new Error('CUSTOMER_PROFILE_SYNC_FAILED');
   return rows[0];
@@ -63,7 +63,7 @@ async function linkTelegramCustomer(customerId,user){
   try{
     await client.query('BEGIN');
     const {rows}=await client.query(
-      'SELECT id,telegram_user_id,login_username,password_hash FROM customers WHERE id=$1 OR telegram_user_id=$2 ORDER BY id FOR UPDATE',
+      'SELECT id,telegram_user_id,login_username,password_hash,google_sub,email,profile_image_url FROM customers WHERE id=$1 OR telegram_user_id=$2 ORDER BY id FOR UPDATE',
       [String(customerId),String(user.id)]);
     const target=rows.find(row=>String(row.id)===String(customerId));
     if(!target) throw new Error('CUSTOMER_ACCOUNT_NOT_FOUND');
@@ -79,7 +79,7 @@ async function linkTelegramCustomer(customerId,user){
       await client.query('DELETE FROM customers WHERE id=$1',[duplicate.id]);
     }
     const {rows:linkedRows}=await client.query(
-      'UPDATE customers SET telegram_user_id=$1,username=$2,first_name=$3,auth_updated_at=NOW() WHERE id=$4 AND (telegram_user_id IS NULL OR telegram_user_id=$1) RETURNING id,telegram_user_id,username,login_username,first_name',
+      'UPDATE customers SET telegram_user_id=$1,username=$2,first_name=$3,auth_updated_at=NOW() WHERE id=$4 AND (telegram_user_id IS NULL OR telegram_user_id=$1) RETURNING id,telegram_user_id,username,login_username,first_name,google_sub,email,profile_image_url,password_hash,password_recovery_hash',
       [String(user.id),user.username??null,user.first_name??'',String(customerId)]);
     if(!linkedRows[0]) throw new Error('TELEGRAM_ACCOUNT_ALREADY_LINKED');
     await client.query('COMMIT');
@@ -165,7 +165,7 @@ router.post('/register',ownerRateLimit,async(req,res)=>{
     const recoveryHash=await hashCustomerSecret(recoveryCode);
     const {rows}=await pool.query(
       `INSERT INTO customers(login_username,password_hash,password_recovery_hash,first_name)
-       VALUES($1,$2,$3,$1) RETURNING id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name`,
+       VALUES($1,$2,$3,$1) RETURNING id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name,google_sub,email,profile_image_url`,
       [username,passwordHash,recoveryHash]);
     await issueSession(res,rows[0]);
     return res.status(201).json({authenticated:true,user:publicCustomer(rows[0]),recoveryCode});
@@ -183,7 +183,7 @@ router.post('/login',ownerRateLimit,async(req,res)=>{
     return res.status(400).json({error:'INVALID_CREDENTIALS',message:'Username atau password tidak valid.'});
   try{
     const {rows}=await pool.query(
-      'SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name FROM customers WHERE LOWER(login_username)=LOWER($1) LIMIT 1',[username]);
+      'SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name,google_sub,email,profile_image_url FROM customers WHERE LOWER(login_username)=LOWER($1) LIMIT 1',[username]);
     const row=rows[0];
     if(!row||!await verifyCustomerSecret(password,row.password_hash))
       return res.status(401).json({error:'LOGIN_FAILED',message:'Username atau password salah.'});
@@ -206,7 +206,7 @@ router.post('/forgot-password',ownerRateLimit,async(req,res)=>{
   try{
     await client.query('BEGIN');
     const {rows}=await client.query(
-      'SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name FROM customers WHERE LOWER(login_username)=LOWER($1) FOR UPDATE',
+      'SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name,google_sub,email,profile_image_url FROM customers WHERE LOWER(login_username)=LOWER($1) FOR UPDATE',
       [username]);
     const row=rows[0];
     const passwordService=createCustomerPasswordService((...args)=>client.query(...args));
@@ -263,7 +263,7 @@ router.get('/session',async(req,res)=>{
     const session=sessionFromRequest(req);
     if(!session) return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED'});
     const {rows}=await pool.query(
-      `SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name
+      `SELECT id,telegram_user_id,username,login_username,password_hash,password_recovery_hash,first_name,google_sub,email,profile_image_url
        FROM customers WHERE id=$1 LIMIT 1`,[session.customerId||session.id]);
     if(!rows[0]) return res.status(401).json({error:'CUSTOMER_AUTH_REQUIRED'});
     const ownerRows=rows[0].telegram_user_id
