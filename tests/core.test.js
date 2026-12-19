@@ -1311,7 +1311,7 @@ test('Home uses the approved two-row header with search below brand and notifica
   assert.match(styles, /VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT/);
   assert.match(styles, /\.home-v4 \.home-v4-header-row/);
   assert.match(styles, /\.home-v4 \.home-v4-search/);
-  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-qris/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-detail-viewport/);
 });
 
 test('Customer profile is concise, preserves shortcuts and does not require Telegram linking', () => {
@@ -2166,7 +2166,7 @@ test('Home hero uses the compact V4 controller artwork and a fixed-height copy c
   assert.ok(theme.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT'));
   assert.match(theme, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/);
   assert.match(theme, /\.home-v4 \.vc-home-hero-background/);
-  assert.ok(layout.includes('href="/vault-core-premium.css?v=20261219-v4-qris"'));
+  assert.ok(layout.includes('href="/vault-core-premium.css?v=20261219-v4-detail-viewport"'));
   assert.doesNotMatch(layout, /golden-theme\.css/);
 });
 
@@ -2368,7 +2368,7 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(activity, /o\.status IN \('PAID','FULFILLING','FULFILLED'\)/);
   assert.match(activity, /LIMIT 3/);
   assert.doesNotMatch(activity, /JOIN customers|telegram_user_id|order_number|total_idr|total_xtr/);
-  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-qris/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-detail-viewport/);
   const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(storePage, /className="vc4-detail-back"/);
   assert.ok(premium.includes('.vc4-detail-header'));
