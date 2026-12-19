@@ -234,13 +234,11 @@ jobs:
           echo "$hyperdrive" | jq -e '.success == true and .result.name == "vault-core-neon"' >/dev/null
           bot="$(curl --fail --silent --show-error "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getMe")"
           echo "$bot" | jq -e '.ok == true and .result.is_bot == true and (.result.username | type == "string")' >/dev/null
-          if [[ -n "$GOOGLE_OAUTH_CLIENT_ID" || -n "$GOOGLE_OAUTH_CLIENT_SECRET" ]]; then
-            if [[ -z "$GOOGLE_OAUTH_CLIENT_ID" || -z "$GOOGLE_OAUTH_CLIENT_SECRET" ]]; then
-              echo "::error::GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET must both be configured."
-              exit 1
-            fi
+          if [[ -z "$GOOGLE_OAUTH_CLIENT_ID" || -z "$GOOGLE_OAUTH_CLIENT_SECRET" ]]; then
+            echo "::error::Google customer login requires both GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET GitHub Actions secrets. Configure both before deploying."
+            exit 1
           fi
-          echo "Required secrets, Cloudflare token, Hyperdrive read access, and Telegram bot identity passed preflight."
+          echo "Required secrets, Google OAuth credentials, Cloudflare token, Hyperdrive read access, and Telegram bot identity passed preflight."
 
       - name: Run backend and core tests
         run: npm test
@@ -377,6 +375,9 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 20 --retry-delay 6 --retry-all-errors https://api.vaultcore.biz.id/health -o /tmp/vault-public-api-health.json
+          google_auth_config="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors https://api.vaultcore.biz.id/api/customer-auth/google/config)"
+          echo "$google_auth_config" | jq -e '.enabled == true' >/dev/null || { echo "::error::Google Sign-In is not enabled on the production API."; exit 1; }
+          echo "Google Sign-In is enabled on the public production API."
           node --input-type=module -e '
             const fs = await import("node:fs");
             const h = JSON.parse(fs.readFileSync("/tmp/vault-public-api-health.json", "utf8"));
