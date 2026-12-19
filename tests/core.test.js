@@ -2373,7 +2373,8 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(storePage, /className="vc4-detail-back"/);
   assert.ok(premium.includes('.vc4-detail-header'));
 
-  assert.match(premium, /\.home-v4 \.vc-home-hero-copy\s*\{[^}]*min-height:0!important;[^}]*height:100%!important;/);
+  assert.match(premium, /\.home-v4 \.vc-home-hero-copy\s*\{[^}]*min-height:0!important;/);
+  assert.match(premium, /\.home-v4 \.vc-home-hero-copy\s*\{[^}]*height:100%!important;/);
   assert.match(premium, /\.home-v4 \.vc-home-hero-copy h1\s*\{[^}]*font-size:16px!important;[^}]*line-height:1\.04!important;/);
   assert.match(premium, /\.vc-mobile-app \.vc4-main\s*\{[^}]*max-width:430px!important;/);
   assert.match(premium, /\.vc-mobile-app \.customer-account-primary\s*\{[^}]*background:#A3F52B!important;[^}]*color:#11150A!important;/);
