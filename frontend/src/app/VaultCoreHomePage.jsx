@@ -39,7 +39,7 @@ const HOME_PROMO_SLIDES = [
     eyebrow:'PILIH SESUAI GAME',
     title:'Bandingkan detail',
     highlight:'sebelum membeli',
-    description:'Periksa spesifikasi, status ketersediaan dan harga website dari katalog.',
+    description:'Cek spesifikasi, stok, dan harga sebelum checkout.',
     cta:'Lihat Pilihan Akun',
     href:catalogHref({group:'Akun'})
   },
