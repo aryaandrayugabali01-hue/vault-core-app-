@@ -1311,7 +1311,7 @@ test('Home uses the approved two-row header with search below brand and notifica
   assert.match(styles, /VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT/);
   assert.match(styles, /\.home-v4 \.home-v4-header-row/);
   assert.match(styles, /\.home-v4 \.home-v4-search/);
-  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-qris/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-detail-viewport/);
 });
 
 test('Customer profile is concise, preserves shortcuts and does not require Telegram linking', () => {
