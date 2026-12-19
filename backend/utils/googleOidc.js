@@ -97,7 +97,10 @@ export async function validateGoogleOidcIdToken(
 
   const sub = typeof claims.sub === 'string' ? claims.sub : '';
   const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : '';
-  if (!/^[\\x21-\\x7E]{1,255}$/.test(sub) || !email || !(claims.email_verified === true || claims.email_verified === 'true')) {
+  if (!sub || sub.length > 255 || /[^!-~]/.test(sub)) {
+    throw new Error('GOOGLE_OIDC_SUBJECT_INVALID');
+  }
+  if (!email || !(claims.email_verified === true || claims.email_verified === 'true')) {
     throw new Error('GOOGLE_OIDC_EMAIL_NOT_VERIFIED');
   }
 
