@@ -165,7 +165,7 @@ export default function CustomerAccountPage(){
     </CustomerStoreHeader>
 
     <div className="customer-account-content">
-      {status==='signed-out'&&mode==='login'&&<section className="customer-profile-google-area" aria-label="Masuk dengan Google">
+      {status==='signed-out'&&(mode==='login'||mode==='register')&&<section className="customer-profile-google-area" aria-label="Login atau daftar dengan Google">
         <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
           <span className="customer-account-google-mark" aria-hidden="true">G</span>
           <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
@@ -218,7 +218,7 @@ export default function CustomerAccountPage(){
           {mode==='recover'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setShowCredentials(false);setMessage('');}}>Kembali ke halaman masuk</button>}
           {mode==='register'&&<>
             <small className="customer-account-note">Username minimal 5 karakter. Password minimal 6 karakter.</small>
-            <button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setShowCredentials(false);setMessage('');}}>Sudah punya akun? Masuk</button>
+            <p className="customer-profile-register-prompt">Sudah punya akun? <button type="button" onClick={()=>{setMode('login');setShowCredentials(false);setMessage('');}}>Masuk</button></p>
           </>}
           {mode==='login'&&showCredentials&&<a className="customer-account-secondary" href={WEB_ROUTES.catalog}>Jelajahi katalog tanpa masuk</a>}
         </>}
