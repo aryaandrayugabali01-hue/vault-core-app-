@@ -401,6 +401,7 @@ jobs:
           grep -Fq ".vc-mobile-app .customer-profile-panel" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the dark customer Profile panel."; exit 1; }
           grep -Fq ".vc-mobile-app .customer-profile-menu-item" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the customer Profile menu row layout."; exit 1; }
           grep -Fq ".vc-mobile-app .customer-profile-google-area" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the shared Google login/register entry."; exit 1; }
+          grep -Fq ".vc-mobile-app .customer-profile-panel.is-auth-mode" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the frameless login/register panel."; exit 1; }
           grep -Fq "border:0!important" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the frameless account layout."; exit 1; }
           activity_json="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors https://api.vaultcore.biz.id/api/catalog/v4/activity)"
           echo "$activity_json" | jq -e '(.items | type == "array" and length <= 3) and ([.items[] | has("customer_id") or has("telegram_user_id") or has("username") or has("order_number") or has("total_idr") or has("total_xtr")] | any | not)' >/dev/null
