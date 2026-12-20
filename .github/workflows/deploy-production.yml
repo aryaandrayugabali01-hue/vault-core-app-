@@ -306,10 +306,10 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors "$WEB_ORIGIN/" -o /tmp/vault-web-home.html
           curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "$WEB_ORIGIN/account" -o /tmp/vault-web-account.html
           grep -Fq 'class="customer-account-page"' /tmp/vault-web-account.html || { echo "::error::Frontend Worker /account did not render the customer Profile page."; exit 1; }
-          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'home-v4-hero' 'vault-core-premium.css?v=20261220-account-profile-reference' '/hero-vaultcore-controller.svg'; do
+          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'home-v4-hero' 'vault-core-premium.css?v=20261220-profile-auth-clean-layout' '/hero-vaultcore-controller.svg'; do
             grep -Fq "$marker" /tmp/vault-web-home.html || { echo "::error::Frontend Worker V4 marker missing: $marker"; exit 1; }
           done
-          curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "$WEB_ORIGIN/vault-core-premium.css?v=20261220-account-profile-reference" -o /tmp/vault-worker-v4.css
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "$WEB_ORIGIN/vault-core-premium.css?v=20261220-profile-auth-clean-layout" -o /tmp/vault-worker-v4.css
           grep -Fq "VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT" /tmp/vault-worker-v4.css || { echo "::error::Frontend Worker stylesheet did not serve V4 CSS."; exit 1; }
           curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "$WEB_ORIGIN/hero-vaultcore-controller.svg" -o /dev/null
           if grep -Fq 'class="not-found"' /tmp/vault-web-home.html; then echo "::error::Frontend Worker root rendered the visible Not Found page."; exit 1; fi
@@ -389,17 +389,20 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors https://vaultcore.biz.id/catalog -o /tmp/vault-public-catalog.html
           grep -Fq "Produk game dan layanan digital pilihan." /tmp/vault-public-catalog.html || { echo "::error::Public /catalog route did not render the catalog page."; exit 1; }
           curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "https://vaultcore.biz.id/?utm_source=chatgpt.com" -o /tmp/vault-public-utm-home.html
-          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'home-v4-hero' 'vault-core-premium.css?v=20261220-account-profile-reference' '/hero-vaultcore-controller.svg'; do
+          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'home-v4-hero' 'vault-core-premium.css?v=20261220-profile-auth-clean-layout' '/hero-vaultcore-controller.svg'; do
             grep -Fq "$marker" /tmp/vault-public-home.html || { echo "::error::V4 Home marker missing from live SSR HTML: $marker"; exit 1; }
           done
           if grep -Fq 'class="not-found"' /tmp/vault-public-home.html; then echo "::error::Public root rendered the visible Not Found page."; exit 1; fi
-          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'vault-core-premium.css?v=20261220-account-profile-reference'; do
+          for marker in 'class="home-v4-header"' 'class="home-v4-search"' 'vault-core-premium.css?v=20261220-profile-auth-clean-layout'; do
             grep -Fq "$marker" /tmp/vault-public-utm-home.html || { echo "::error::UTM URL did not preserve V4 Home: $marker"; exit 1; }
           done
-          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors "https://vaultcore.biz.id/vault-core-premium.css?v=20261220-account-profile-reference" -o /tmp/vault-v4-premium.css
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors "https://vaultcore.biz.id/vault-core-premium.css?v=20261220-profile-auth-clean-layout" -o /tmp/vault-v4-premium.css
           grep -Fq "VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet does not contain the V4 design block."; exit 1; }
           grep -Fq ".vc-mobile-app .customer-profile-panel" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the dark customer Profile panel."; exit 1; }
           grep -Fq ".vc-mobile-app .customer-profile-menu-item" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the customer Profile menu row layout."; exit 1; }
+          grep -Fq ".vc-mobile-app .customer-profile-google-area" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the shared Google login/register entry."; exit 1; }
+          grep -Fq ".vc-mobile-app .customer-profile-panel.is-auth-mode" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the frameless login/register panel."; exit 1; }
+          grep -Fq "border:0!important" /tmp/vault-v4-premium.css || { echo "::error::Public premium stylesheet is missing the frameless account layout."; exit 1; }
           activity_json="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors https://api.vaultcore.biz.id/api/catalog/v4/activity)"
           echo "$activity_json" | jq -e '(.items | type == "array" and length <= 3) and ([.items[] | has("customer_id") or has("telegram_user_id") or has("username") or has("order_number") or has("total_idr") or has("total_xtr")] | any | not)' >/dev/null
           echo "V4 Home HTML, cache-busted V4 CSS, and anonymous recent activity endpoint verified on public production domains."
