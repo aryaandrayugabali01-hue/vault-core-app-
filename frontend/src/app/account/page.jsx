@@ -309,7 +309,7 @@ export default function CustomerAccountPage(){
 
 
       </section>
-      {!isSignedIn&&<div className="col-12 col-sm-10 col-md-7 col-lg-5">{profileMenu}</div>}
+      {!isSignedIn&&<div className="col-12 customer-account-auth-links">{profileMenu}</div>}
       </div>
     </div>
   </main>;
