@@ -3977,7 +3977,7 @@ body {
   gap:8px!important;
   padding:0 8px!important;
 }
-.vc-mobile-app .customer-profile-panel {
+.vc-mobile-app .customer-profile-panel.is-auth-mode {
   width:100%!important;
   overflow:visible!important;
   border:0!important;
