@@ -172,7 +172,7 @@ html[data-bs-theme="dark"] {
 }
 
 /* Catalog and website checkout */
-.vc4-main.container {
+.vc4-main {
   width: 100%;
   max-width: 1120px;
   padding: 55px 24px 90px;
@@ -402,8 +402,7 @@ html[data-bs-theme="dark"] {
   padding: 28px 20px 44px;
 }
 
-.vc-orders-list.row {
-  display: flex;
+.vc-orders-list > .row {
   min-width: 0;
 }
 
