@@ -221,7 +221,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.match(account, /href=\{destination\}/);
   assert.ok(account.includes('href={WEB_ROUTES.orders}'));
   assert.ok(account.includes('Riwayat pesanan'));
-  assert.ok(account.includes('<h1>Akun</h1>'));
+  assert.ok(account.includes('customer-profile-google-area'));
   assert.match(account, /Riwayat pesanan/);
   assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun/);
   assert.match(account, /Lanjutkan dengan Telegram/);
@@ -1326,9 +1326,11 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.match(account, /customer-account-recovery/);
   assert.match(account, /customer-profile-logout/);
-  assert.ok(account.includes('<h1>Akun</h1>'));
+  assert.ok(account.includes('customer-profile-google-area'));
   assert.match(account, /Login dengan Username/);
   assert.match(account, /customer-profile-menu/);
+  assert.match(account, /customer-profile-panel/);
+  assert.match(account, /customer-profile-login-button/);
   assert.match(account, /customer-wallet-card/);
   const profileMenuOrder = ['Promo','Tentang VAULT CORE','Identitas Brand','Hubungi Kami','Aturan Penggunaan','Kebijakan Pengembalian Dana','Kebijakan Privasi'];
   let lastProfileMenuIndex = -1;
@@ -1340,6 +1342,9 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.match(account, /api\/customer-auth\/logout/);
   assert.match(styles, /\.customer-account-content\{/);
   assert.match(styles, /\.customer-profile-identity\{/);
+  const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  assert.ok(premium.includes('.vc-mobile-app .customer-profile-panel'));
+  assert.ok(premium.includes('background:transparent!important;color:#F4F3FA!important'));
 });
 
 test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
