@@ -118,7 +118,8 @@ export default function CustomerOrdersPage() {
             <a href={WEB_ROUTES.catalog}>Jelajahi Store</a>
           </section>
         ) : (
-          <section className="vc-orders-list row g-3" aria-label="Daftar pesanan">
+          <section className="vc-orders-list" aria-label="Daftar pesanan">
+            <div className="row g-3">
             {orders.map((order) => (
               <article className="vc-order-card card h-100 col-12 col-xl-6" key={order.order_number}>
                 <header className="vc-order-card-head">
@@ -162,6 +163,7 @@ export default function CustomerOrdersPage() {
                 )}
               </article>
             ))}
+            </div>
           </section>
         )}
       </main>
