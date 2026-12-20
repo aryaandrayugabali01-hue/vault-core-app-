@@ -140,7 +140,7 @@ export function StoreChrome() {
     };
     const syncNavigationState = (event) => {
       const next = event.detail;
-      if (next === 'account' || next === 'catalog' || next === 'help' || next === 'transactions') setActiveOverride(next);
+      if (next === 'account' || next === 'catalog' || next === 'favorites' || next === 'help' || next === 'transactions') setActiveOverride(next);
     };
 
     syncHash();
@@ -158,7 +158,7 @@ export function StoreChrome() {
       ? 'account'
       : pathname.startsWith('/orders')
         ? 'transactions'
-        : activeOverride || (pathname.startsWith('/catalog') ? 'catalog' : 'dashboard');
+        : activeOverride || (pathname.startsWith('/favorites') ? 'favorites' : pathname.startsWith('/catalog') ? 'catalog' : 'dashboard');
 
   const isOwnerPage = pathname.startsWith('/admin');
   const isAccountPage = pathname === '/account' || pathname.startsWith('/account/');
