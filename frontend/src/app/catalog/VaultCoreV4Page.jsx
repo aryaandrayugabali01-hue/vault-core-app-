@@ -470,7 +470,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         <CustomerHeaderAction onClick={() => setCartOpen(true)} icon="cart" label="Keranjang" badge={cart.reduce((n,item)=>n+item.quantity,0)}/>
       </CustomerStoreHeader>
 
-      <main className="vc4-main container">
+      <main className="vc4-main">
         {qrisPayment && !qrisPaymentOpen && (
           <section className="vc4-qris-resume" role="status" aria-label="Tagihan QRIS tertunda">
             <div className="vc4-qris-resume-copy">
