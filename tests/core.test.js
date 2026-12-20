@@ -1365,18 +1365,18 @@ test('Bootstrap desktop account and checkout layouts are not constrained by lega
   const custom = readFileSync(new URL('../frontend/public/custom.css', import.meta.url), 'utf8');
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
 
-  const mobileModalRule = premium.indexOf('@media(max-width:760px){\\n  .vc4-overlay{padding:0!important;align-items:stretch!important}');
+  const mobileModalRule = premium.indexOf('@media(max-width:760px){' + String.fromCharCode(10) + '  .vc4-overlay{padding:0!important;align-items:stretch!important}');
   assert.ok(mobileModalRule >= 0, 'full-screen dialog treatment must be scoped to mobile');
   assert.ok(premium.indexOf('.vc4-dialog{width:min(430px,100%)!important', mobileModalRule) > mobileModalRule);
 
-  assert.ok(premium.includes('.customer-account-content{\\n  width:100%!important;\\n  max-width:1200px!important;'));
-  assert.ok(premium.includes('.vc-mobile-app .customer-account-content {\\n  display:flex!important;width:100%!important;max-width:1200px!important;'));
+  assert.ok(premium.includes('.customer-account-content{' + String.fromCharCode(10) + '  width:100%!important;' + String.fromCharCode(10) + '  max-width:1200px!important;'));
+  assert.ok(premium.includes('.vc-mobile-app .customer-account-content {' + String.fromCharCode(10) + '  display:flex!important;width:100%!important;max-width:1200px!important;'));
   assert.doesNotMatch(premium, /\\.vc-mobile-app \\.customer-profile-panel \\{\\s*width:100%!important/);
   assert.doesNotMatch(premium, /\\.vc-mobile-app \\.customer-profile-panel\\.is-auth-mode \\{\\s*width:100%!important/);
 
   assert.ok(account.includes('className="col-12 customer-account-auth-links"'));
   assert.ok(custom.includes('.customer-account-auth-links > .customer-profile-menu'));
-  assert.ok(custom.includes('max-width: 520px;\\n  margin-inline: auto;'));
+  assert.ok(custom.includes('max-width: 520px;' + String.fromCharCode(10) + '  margin-inline: auto;'));
   assert.doesNotMatch(custom, /!important/);
 });
 
