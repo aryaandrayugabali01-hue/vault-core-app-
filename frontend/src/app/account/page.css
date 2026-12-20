@@ -200,6 +200,14 @@ button.customer-account-secondary {
   box-shadow:0 0 0 3px rgba(168,85,247,.12);
 }
 .customer-account-primary:disabled {opacity:.6;cursor:wait}
+.customer-account-social-login {
+  display:grid;
+  width:100%;
+  gap:9px;
+}
+.customer-account-social-login .customer-account-note {
+  margin:-2px 0 0;
+}
 .customer-account-divider {
   display:flex;
   align-items:center;

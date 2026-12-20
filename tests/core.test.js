@@ -2369,6 +2369,11 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(activity, /LIMIT 3/);
   assert.doesNotMatch(activity, /JOIN customers|telegram_user_id|order_number|total_idr|total_xtr/);
   assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-home-store-profile/);
+  const accountPage = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
+  const accountGoogleIndex = accountPage.indexOf('className="customer-account-google"');
+  const accountFormIndex = accountPage.indexOf('className="customer-account-form"');
+  assert.ok(accountGoogleIndex >= 0 && accountFormIndex >= 0 && accountGoogleIndex < accountFormIndex,
+    'Google sign-in must appear before the username/password form on Profile.');
   const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(storePage, /className="vc4-detail-back"/);
   assert.ok(premium.includes('.vc4-detail-header'));
