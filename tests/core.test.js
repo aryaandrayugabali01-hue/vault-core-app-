@@ -1371,13 +1371,13 @@ test('Bootstrap desktop account and checkout layouts are not constrained by lega
 
   assert.ok(premium.includes('.customer-account-content{' + String.fromCharCode(10) + '  width:100%!important;' + String.fromCharCode(10) + '  max-width:1200px!important;'));
   assert.ok(premium.includes('.vc-mobile-app .customer-account-content {' + String.fromCharCode(10) + '  display:flex!important;width:100%!important;max-width:1200px!important;'));
-  assert.doesNotMatch(premium, /\\.vc-mobile-app \\.customer-profile-panel \\{\\s*width:100%!important/);
-  assert.doesNotMatch(premium, /\\.vc-mobile-app \\.customer-profile-panel\\.is-auth-mode \\{\\s*width:100%!important/);
+  assert.equal(premium.includes('.vc-mobile-app .customer-profile-panel {' + String.fromCharCode(10) + '  width:100%!important'), false);
+  assert.equal(premium.includes('.vc-mobile-app .customer-profile-panel.is-auth-mode {' + String.fromCharCode(10) + '  width:100%!important'), false);
 
   assert.ok(account.includes('className="col-12 customer-account-auth-links"'));
   assert.ok(custom.includes('.customer-account-auth-links > .customer-profile-menu'));
   assert.ok(custom.includes('max-width: 520px;' + String.fromCharCode(10) + '  margin-inline: auto;'));
-  assert.match(custom, /\\.vc4-payment-choice\\.list-group\\s*\\{\\s*display:\\s*grid;/);
+  assert.ok(custom.includes('.vc4-payment-choice.list-group {' + String.fromCharCode(10) + '  display: grid;'));
   assert.ok(custom.includes('.customer-account-primary.btn.btn-success'));
   assert.doesNotMatch(custom, /!important/);
 });
