@@ -163,6 +163,17 @@ export default function CustomerAccountPage(){
 
           {mode==='recover'&&<div className="customer-account-status">Gunakan kode pemulihan sekali pakai yang Anda simpan saat mendaftar atau membuat kode pemulihan.</div>}
 
+          {mode!=='recover'&&<div className="customer-account-social-login">
+            <div className="customer-account-divider"><span>MASUK LEBIH CEPAT</span></div>
+            <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
+              <span className="customer-account-google-mark" aria-hidden="true">G</span>
+              <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
+            </button>
+            {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
+            <a className="customer-account-telegram" href={loginUrl}>Lanjutkan dengan Telegram</a>
+            <div className="customer-account-divider"><span>ATAU DENGAN USERNAME</span></div>
+          </div>}
+
           <form className="customer-account-form" onSubmit={submit}>
             <label>Username
               <input autoComplete="username" minLength={mode==='register'?5:4} maxLength={24} pattern={mode==='register'?'[A-Za-z0-9_]{5,24}':'[A-Za-z0-9_]{4,24}'} required value={username} onChange={e=>setUsername(e.target.value)} placeholder={mode==='register'?'Buat username (min. 5 karakter)':'Masukkan username'}/>
@@ -182,13 +193,6 @@ export default function CustomerAccountPage(){
           {mode==='login'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>}
           {mode==='recover'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setMessage('');}}>Kembali ke halaman masuk</button>}
 
-          <div className="customer-account-divider"><span>ATAU</span></div>
-          <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
-            <span className="customer-account-google-mark" aria-hidden="true">G</span>
-            <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
-          </button>
-          {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
-          <a className="customer-account-telegram" href={loginUrl}>Lanjutkan dengan Telegram</a>
           {mode==='register'&&<small className="customer-account-note">Username minimal 5 karakter. Password minimal 6 karakter.</small>}
           <a className="customer-account-secondary" href={WEB_ROUTES.catalog}>Jelajahi katalog tanpa masuk</a>
         </>}
