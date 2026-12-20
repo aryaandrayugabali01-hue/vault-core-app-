@@ -2454,3 +2454,17 @@ test('Telegram Mini App uses the V4 visual shell, backend-driven Home activity, 
   assert.match(styles, /#A3E645/);
   assert.match(styles, /#9CA9AF/);
 });
+
+
+test('customer bottom navigation replaces Store with persistent Favorites and provides a favorites route', () => {
+  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
+  const routes = readFileSync(new URL('../frontend/src/lib/routes.js', import.meta.url), 'utf8');
+  const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  assert.ok(navigation.includes("{ id: 'favorites', label: 'Favorit', icon: 'heart', href: WEB_ROUTES.favorites }"));
+  assert.ok(routes.includes("favorites: '/favorites'"));
+  assert.ok(catalog.includes("localStorage.getItem('vaultcore.web.favoriteProducts')"));
+  assert.ok(catalog.includes("localStorage.setItem('vaultcore.web.favoriteProducts'"));
+  assert.ok(catalog.includes('favoritesOnly'));
+  assert.ok(catalog.includes('vc4-favorite-toggle'));
+  assert.ok(!navigation.includes("{ id: 'catalog', label: 'Store', icon: 'catalog', href: WEB_ROUTES.catalog }"));
+});
