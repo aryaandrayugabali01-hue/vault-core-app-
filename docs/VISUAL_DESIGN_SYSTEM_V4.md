@@ -91,3 +91,17 @@ This is a presentation and public read-only activity-summary change.
 - [ ] Bottom navigation remains Home → Store → My Orders → Profile.
 - [ ] CI verifies Home structure, V4 CSS marker, asset availability and public CSS cache-busting URL.
 - [ ] Production smoke tests fetch the new Home HTML, stylesheet version and controller artwork from the public domain.
+
+## 9. CR-22 — Simplified website Home ending (20 December 2026)
+
+This Owner-approved change overrides the Home-only composition in Sections 2 and 6:
+
+- The website Home content ends immediately after the Joki section.
+- Do not render the Recent Activity section, VAULT CORE benefits section, or shared global footer on the root route (/).
+- The removed footer includes the Info Produk / Status Pesanan trust strip, brand description, footer links, and copyright line.
+- Keep the fixed customer bottom navigation unchanged: Home → Store → My Orders → Profile.
+- Keep the shared footer on the other routes where StoreChrome already renders it. This is a route-scoped Home change, not a global footer deletion.
+- Telegram Mini App Home and its activity feed remain unchanged. The shared read-only activity API remains available to the Mini App.
+- Catalog, pricing, inventory, checkout, QRIS, wallet, orders, authentication, fulfillment, backend routes, and database are outside this change.
+
+Acceptance: the website Home has no Recent Activity, benefits, or StoreFooter output; the customer bottom navigation remains visible; other routes retain their existing footer behavior; Telegram Mini App activity remains intact.
