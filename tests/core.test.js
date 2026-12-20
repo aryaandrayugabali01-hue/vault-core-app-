@@ -48,6 +48,9 @@ test('Telegram OIDC transaction creates independent state, nonce and PKCE values
 
 test('all website and Owner navigation uses the canonical route registry', () => {
   assert.equal(WEB_ROUTES.home, '/');
+  assert.equal(WEB_ROUTES.promo, '/#home-promotions');
+  assert.equal(WEB_ROUTES.brand, '/#brand-identity');
+  assert.equal(WEB_ROUTES.about, '/miniapp/index.html#/about');
   assert.equal(WEB_ROUTES.catalog, '/catalog');
   assert.equal(WEB_ROUTES.mlbbAccountCatalog, '/catalog/mlbb-akun');
   assert.equal(WEB_ROUTES.orders, '/orders');
@@ -1331,6 +1334,10 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.match(account, /customer-profile-menu/);
   assert.match(account, /customer-profile-panel/);
   assert.match(account, /customer-profile-login-button/);
+  const deploymentWorkflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
+  assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-account-profile-reference'));
+  assert.ok(deploymentWorkflow.includes('customer-profile-panel'));
+  assert.ok(deploymentWorkflow.includes('customer-profile-menu-item'));
   assert.match(account, /customer-wallet-card/);
   const profileMenuOrder = ['Promo','Tentang VAULT CORE','Identitas Brand','Hubungi Kami','Aturan Penggunaan','Kebijakan Pengembalian Dana','Kebijakan Privasi'];
   let lastProfileMenuIndex = -1;
