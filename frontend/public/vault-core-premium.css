@@ -3969,3 +3969,78 @@ body {
   .vc-mobile-app .customer-profile-menu-item {min-height:60px!important;padding-right:12px!important;padding-left:12px!important}
   .vc-mobile-app .customer-profile-menu-label {font-size:12px!important}
 }
+
+/* Account authentication consistency: shared Google entry and frameless login/register surfaces. */
+.vc-mobile-app .customer-profile-google-area {
+  display:grid!important;
+  width:100%!important;
+  gap:8px!important;
+  padding:0 8px!important;
+}
+.vc-mobile-app .customer-profile-panel {
+  width:100%!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.vc-mobile-app .customer-account-card {
+  width:100%!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.vc-mobile-app .customer-account-form {
+  display:grid!important;
+  width:100%!important;
+  gap:12px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.vc-mobile-app .customer-profile-auth-heading {
+  padding:2px 0 0!important;
+}
+.vc-mobile-app .customer-profile-auth-heading h2 {
+  color:#F4F3FA!important;
+  font-size:20px!important;
+  line-height:1.25!important;
+}
+.vc-mobile-app .customer-profile-auth-heading p {
+  color:#A7A5B5!important;
+  font-size:13px!important;
+  line-height:1.55!important;
+}
+.vc-mobile-app .customer-profile-register-prompt {
+  margin:2px 0 4px!important;
+  color:#D8D5E1!important;
+  font-size:14px!important;
+  line-height:1.5!important;
+  text-align:center!important;
+}
+.vc-mobile-app .customer-profile-register-prompt button {
+  border:0!important;
+  background:transparent!important;
+  color:#C084FC!important;
+  font:inherit!important;
+  font-weight:850!important;
+  cursor:pointer!important;
+}
+.vc-mobile-app .customer-account-form input {
+  border:1px solid rgba(168,85,247,.28)!important;
+  background:#111119!important;
+}
+.vc-mobile-app .customer-account-form input:focus {
+  border-color:#A855F7!important;
+  box-shadow:0 0 0 3px rgba(168,85,247,.12)!important;
+}
+@media(max-width:380px) {
+  .vc-mobile-app .customer-profile-auth-heading h2 {font-size:19px!important}
+  .vc-mobile-app .customer-profile-register-prompt {font-size:13px!important}
+}
