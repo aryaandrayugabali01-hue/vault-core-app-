@@ -156,15 +156,65 @@ export default function CustomerAccountPage(){
   const name=customer?.first_name||customer?.username||customer?.email||'Pelanggan VAULT CORE';
   const initials=String(name).trim().slice(0,1).toUpperCase()||'V';
   const isSignedIn=status==='signed-in'&&Boolean(customer);
+  const profileMenu = (
+      <nav className="customer-profile-menu list-group" aria-label="Informasi dan kebijakan VAULT CORE">
+        {PROFILE_MENU_ITEMS.map(item=><a key={item.label} className="customer-profile-menu-item list-group-item list-group-item-action" href={item.href} target={item.external?'_blank':undefined} rel={item.external?'noopener noreferrer':undefined}>
+          <span className="customer-profile-menu-icon"><ProfileMenuIcon name={item.icon}/></span>
+          <span className="customer-profile-menu-label">{item.label}</span>
+          <span className="customer-profile-menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+        </a>)}
+      </nav>
+  );
+  const profileSummary = isSignedIn&&customer ? (
+    <div className="customer-account-summary-inner">
+          <section className="customer-profile-identity">
+            <span className="customer-profile-avatar">{customer.profileImageUrl?<img src={customer.profileImageUrl} alt="" referrerPolicy="no-referrer"/>:initials}</span>
+            <span className="customer-profile-identity-copy">
+              <strong>{name}</strong>
+              <small>{customer.email||(customer.username?'@'+customer.username:'Akun pelanggan VAULT CORE')}</small>
+            </span>
+            <span className="customer-profile-active-badge">Aktif</span>
+          </section>
 
-  return <main className="customer-account-page">
+          <section className="customer-wallet-card" aria-label="Saldo VAULT CORE">
+            <div className="customer-wallet-head">
+              <div><span>SALDO VAULT CORE</span><strong>{walletLoading&&wallet.balanceIdr===null?'Memuat saldo…':formatIdr(wallet.balanceIdr??0)}</strong><small>Saldo Rupiah untuk pembelian melalui website.</small></div>
+              <span className="customer-wallet-symbol">Rp</span>
+            </div>
+            <form className="customer-wallet-form" onSubmit={createTopup}>
+              <label className="form-label" htmlFor="customer-wallet-topup">Nominal top up (IDR)</label>
+              <input className="form-control" id="customer-wallet-topup" type="number" inputMode="numeric" min="1" step="1" value={topupAmount} onChange={event=>setTopupAmount(event.target.value)} placeholder="Contoh: 50000" required/>
+              <button className="btn btn-outline-success" type="submit" disabled={walletBusy||walletLoading||wallet.pendingTopup?.status==='PENDING'}>{walletBusy?'Membuat tagihan…':'Top up saldo melalui QRIS'}</button>
+            </form>
+            {wallet.pendingTopup&&<section className="customer-wallet-pending" aria-live="polite">
+              <strong>{wallet.pendingTopup.status==='EXPIRED'?'Tagihan top up perlu diperiksa':'Tagihan top up menunggu pembayaran'}</strong>
+              <span>{wallet.pendingTopup.reference} · {formatIdr(wallet.pendingTopup.amountIdr)}</span>
+              {wallet.pendingTopup.qrisImage&&<img src={wallet.pendingTopup.qrisImage} alt="QRIS top up saldo VAULT CORE"/>}
+              {wallet.pendingTopup.expiresAt&&<small>Batas pembayaran: {new Date(wallet.pendingTopup.expiresAt).toLocaleString('id-ID')}</small>}
+              <button type="button" onClick={checkTopup} disabled={walletChecking}>{walletChecking?'Memeriksa…':'Periksa status top up'}</button>
+            </section>}
+            {walletMessage&&<p className="customer-wallet-message" role="status">{walletMessage}</p>}
+            <div className="customer-wallet-history"><strong>Riwayat saldo</strong>
+              {wallet.entries.length===0?<small>Belum ada aktivitas saldo.</small>:wallet.entries.slice(0,8).map((entry,index)=>{
+                const credit=['TOPUP_CREDIT','ORDER_REFUND_CREDIT'].includes(entry.type);
+                const label=entry.type==='TOPUP_CREDIT'?'Top up QRIS':entry.type==='ORDER_REFUND_CREDIT'?'Pengembalian saldo':'Pembelian';
+                return <div key={entry.reference+'-'+index}><span><b>{label}</b><small>{entry.reference||'Transaksi saldo'} · {new Date(entry.createdAt).toLocaleDateString('id-ID')}</small></span><strong className={credit?'is-credit':'is-debit'}>{credit?'+':'−'}{formatIdr(entry.amountIdr)}</strong></div>;
+              })}
+            </div>
+          </section>
+
+    </div>
+  ) : null;
+
+
+  return <main className="customer-account-page vc-fullwidth-page">
     <CustomerStoreHeader>
       <CustomerHeaderAction href={WEB_ROUTES.orders} icon="receipt" label="Riwayat pesanan"/>
       <CustomerHeaderAction href={WEB_ROUTES.catalog} icon="catalog" label="Buka store"/>
       {isSignedIn&&customer?.isOwner&&<CustomerHeaderAction href={WEB_ROUTES.owner} icon="user" label="Dashboard Owner"/>}
     </CustomerStoreHeader>
 
-    <div className="customer-account-content">
+    <div className="customer-account-content container">
       {status==='signed-out'&&(mode==='login'||mode==='register')&&<section className="customer-profile-google-area" aria-label="Login atau daftar dengan Google">
         <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
           <span className="customer-account-google-mark" aria-hidden="true">G</span>
@@ -173,8 +223,13 @@ export default function CustomerAccountPage(){
         {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
       </section>}
 
-      <section className={`customer-profile-panel ${status==='signed-out'?'is-auth-mode':''}`}>
-      <section className="customer-account-card">
+      <div className="row g-4 justify-content-center customer-account-layout">
+        {isSignedIn&&customer&&<aside className="col-12 col-lg-4 customer-account-sidebar">
+          <div className="customer-account-summary-card card">{profileSummary}</div>
+          {profileMenu}
+        </aside>}
+      <section className={`customer-profile-panel ${isSignedIn?'col-12 col-lg-8':'col-12 col-sm-10 col-md-7 col-lg-5'} ${status==='signed-out'?'is-auth-mode':''}`}>
+      <section className="customer-account-card card">
         {status==='checking'&&<div className="customer-account-status customer-account-status-loading">Memeriksa akun Anda…</div>}
 
         {status==='signed-out'&&<>
@@ -197,19 +252,19 @@ export default function CustomerAccountPage(){
           {mode==='recover'&&<div className="customer-account-status">Gunakan kode pemulihan sekali pakai yang Anda simpan saat mendaftar atau membuat kode pemulihan.</div>}
 
           {(mode!=='login'||showCredentials)&&<form className="customer-account-form" onSubmit={submit}>
-            <label>Username
-              <input autoComplete="username" minLength={mode==='register'?5:4} maxLength={24} pattern={mode==='register'?'[A-Za-z0-9_]{5,24}':'[A-Za-z0-9_]{4,24}'} required value={username} onChange={e=>setUsername(e.target.value)} placeholder={mode==='register'?'Buat username (min. 5 karakter)':'Masukkan username'}/>
+            <label className="form-label">Username
+              <input className="form-control" autoComplete="username" minLength={mode==='register'?5:4} maxLength={24} pattern={mode==='register'?'[A-Za-z0-9_]{5,24}':'[A-Za-z0-9_]{4,24}'} required value={username} onChange={e=>setUsername(e.target.value)} placeholder={mode==='register'?'Buat username (min. 5 karakter)':'Masukkan username'}/><span className="invalid-feedback">Format username tidak sesuai.</span>
             </label>
-            {mode==='recover'&&<label>Kode pemulihan
-              <input autoComplete="off" minLength={32} maxLength={32} required value={recoveryInput} onChange={e=>setRecoveryInput(e.target.value.toUpperCase())} placeholder="Masukkan 32 karakter kode"/>
+            {mode==='recover'&&<label className="form-label">Kode pemulihan
+              <input className="form-control" autoComplete="off" minLength={32} maxLength={32} required value={recoveryInput} onChange={e=>setRecoveryInput(e.target.value.toUpperCase())} placeholder="Masukkan 32 karakter kode"/><span className="invalid-feedback">Kode pemulihan harus berisi 32 karakter.</span>
             </label>}
-            <label>{mode==='recover'?'Password baru':'Password'}
-              <input autoComplete={mode==='register'||mode==='recover'?'new-password':'current-password'} type="password" minLength={mode==='register'||mode==='recover'?6:1} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'||mode==='recover'?'Minimal 6 karakter':'Masukkan password'}/>
+            <label className="form-label">{mode==='recover'?'Password baru':'Password'}
+              <input className="form-control" autoComplete={mode==='register'||mode==='recover'?'new-password':'current-password'} type="password" minLength={mode==='register'||mode==='recover'?6:1} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'||mode==='recover'?'Minimal 6 karakter':'Masukkan password'}/><span className="invalid-feedback">Periksa panjang password.</span>
             </label>
-            {mode==='register'&&<label>Ulangi password
-              <input autoComplete="new-password" type="password" minLength={6} maxLength={128} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Masukkan kembali password"/>
+            {mode==='register'&&<label className="form-label">Ulangi password
+              <input className="form-control" autoComplete="new-password" type="password" minLength={6} maxLength={128} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Masukkan kembali password"/><span className="invalid-feedback">Password konfirmasi wajib diisi.</span>
             </label>}
-            <button className="customer-account-primary" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Buat Akun':mode==='recover'?'Simpan Password Baru':'Masuk'}</button>
+            <button className="customer-account-primary btn btn-success" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Buat Akun':mode==='recover'?'Simpan Password Baru':'Masuk'}</button>
           </form>}
           {mode==='login'&&showCredentials&&<>
             <button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>
@@ -224,41 +279,6 @@ export default function CustomerAccountPage(){
         </>}
 
         {status==='signed-in'&&customer&&<>
-          <section className="customer-profile-identity">
-            <span className="customer-profile-avatar">{customer.profileImageUrl?<img src={customer.profileImageUrl} alt="" referrerPolicy="no-referrer"/>:initials}</span>
-            <span className="customer-profile-identity-copy">
-              <strong>{name}</strong>
-              <small>{customer.email||(customer.username?'@'+customer.username:'Akun pelanggan VAULT CORE')}</small>
-            </span>
-            <span className="customer-profile-active-badge">Aktif</span>
-          </section>
-
-          <section className="customer-wallet-card" aria-label="Saldo VAULT CORE">
-            <div className="customer-wallet-head">
-              <div><span>SALDO VAULT CORE</span><strong>{walletLoading&&wallet.balanceIdr===null?'Memuat saldo…':formatIdr(wallet.balanceIdr??0)}</strong><small>Saldo Rupiah untuk pembelian melalui website.</small></div>
-              <span className="customer-wallet-symbol">Rp</span>
-            </div>
-            <form className="customer-wallet-form" onSubmit={createTopup}>
-              <label htmlFor="customer-wallet-topup">Nominal top up (IDR)</label>
-              <input id="customer-wallet-topup" type="number" inputMode="numeric" min="1" step="1" value={topupAmount} onChange={event=>setTopupAmount(event.target.value)} placeholder="Contoh: 50000" required/>
-              <button type="submit" disabled={walletBusy||walletLoading||wallet.pendingTopup?.status==='PENDING'}>{walletBusy?'Membuat tagihan…':'Top up saldo melalui QRIS'}</button>
-            </form>
-            {wallet.pendingTopup&&<section className="customer-wallet-pending" aria-live="polite">
-              <strong>{wallet.pendingTopup.status==='EXPIRED'?'Tagihan top up perlu diperiksa':'Tagihan top up menunggu pembayaran'}</strong>
-              <span>{wallet.pendingTopup.reference} · {formatIdr(wallet.pendingTopup.amountIdr)}</span>
-              {wallet.pendingTopup.qrisImage&&<img src={wallet.pendingTopup.qrisImage} alt="QRIS top up saldo VAULT CORE"/>}
-              {wallet.pendingTopup.expiresAt&&<small>Batas pembayaran: {new Date(wallet.pendingTopup.expiresAt).toLocaleString('id-ID')}</small>}
-              <button type="button" onClick={checkTopup} disabled={walletChecking}>{walletChecking?'Memeriksa…':'Periksa status top up'}</button>
-            </section>}
-            {walletMessage&&<p className="customer-wallet-message" role="status">{walletMessage}</p>}
-            <div className="customer-wallet-history"><strong>Riwayat saldo</strong>
-              {wallet.entries.length===0?<small>Belum ada aktivitas saldo.</small>:wallet.entries.slice(0,8).map((entry,index)=>{
-                const credit=['TOPUP_CREDIT','ORDER_REFUND_CREDIT'].includes(entry.type);
-                const label=entry.type==='TOPUP_CREDIT'?'Top up QRIS':entry.type==='ORDER_REFUND_CREDIT'?'Pengembalian saldo':'Pembelian';
-                return <div key={entry.reference+'-'+index}><span><b>{label}</b><small>{entry.reference||'Transaksi saldo'} · {new Date(entry.createdAt).toLocaleDateString('id-ID')}</small></span><strong className={credit?'is-credit':'is-debit'}>{credit?'+':'−'}{formatIdr(entry.amountIdr)}</strong></div>;
-              })}
-            </div>
-          </section>
           <section className="customer-profile-provider">
             <div><strong>Akun Google</strong><small>{customer.googleLinked?'Terhubung ke '+(customer.email||'akun Google Anda'):'Tautkan Google untuk login lebih cepat'}</small></div>
             {customer.googleLinked
@@ -287,14 +307,10 @@ export default function CustomerAccountPage(){
         {message&&<p className="customer-account-message" role="status">{message}</p>}
       </section>
 
-      <nav className="customer-profile-menu" aria-label="Informasi dan kebijakan VAULT CORE">
-        {PROFILE_MENU_ITEMS.map(item=><a key={item.label} className="customer-profile-menu-item" href={item.href} target={item.external?'_blank':undefined} rel={item.external?'noopener noreferrer':undefined}>
-          <span className="customer-profile-menu-icon"><ProfileMenuIcon name={item.icon}/></span>
-          <span className="customer-profile-menu-label">{item.label}</span>
-          <span className="customer-profile-menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
-        </a>)}
-      </nav>
+
       </section>
+      {!isSignedIn&&<div className="col-12 col-sm-10 col-md-7 col-lg-5">{profileMenu}</div>}
+      </div>
     </div>
   </main>;
 }
