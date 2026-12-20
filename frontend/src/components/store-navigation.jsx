@@ -107,7 +107,7 @@ export function StoreFooter() {
         <div className="store-trust-item"><span className="store-trust-icon trust-blue" aria-hidden="true">◎</span><span>Status Pesanan</span></div>
       </div>
       <div className="store-footer-columns">
-        <section className="store-footer-brand">
+        <section id="brand-identity" className="store-footer-brand">
           <a href={WEB_ROUTES.home} aria-label="VAULT CORE Beranda"><img src="/assets/01-brand/vaultcore-horizontal.svg" alt="VAULT CORE"/></a>
           <h2>Lebih Yakin Bersama <span>Vault Core</span></h2>
           <p>Jelajahi katalog melalui website atau Telegram Mini App. Website menerima QRIS dinamis dalam Rupiah. Telegram Mini App tetap menggunakan Telegram Stars (XTR).</p>
