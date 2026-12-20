@@ -48,6 +48,9 @@ test('Telegram OIDC transaction creates independent state, nonce and PKCE values
 
 test('all website and Owner navigation uses the canonical route registry', () => {
   assert.equal(WEB_ROUTES.home, '/');
+  assert.equal(WEB_ROUTES.promo, '/#home-promotions');
+  assert.equal(WEB_ROUTES.brand, '/#brand-identity');
+  assert.equal(WEB_ROUTES.about, '/miniapp/index.html#/about');
   assert.equal(WEB_ROUTES.catalog, '/catalog');
   assert.equal(WEB_ROUTES.mlbbAccountCatalog, '/catalog/mlbb-akun');
   assert.equal(WEB_ROUTES.orders, '/orders');
@@ -221,7 +224,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.match(account, /href=\{destination\}/);
   assert.ok(account.includes('href={WEB_ROUTES.orders}'));
   assert.ok(account.includes('Riwayat pesanan'));
-  assert.match(account, /Akun Anda aktif/);
+  assert.ok(account.includes('customer-profile-google-area'));
   assert.match(account, /Riwayat pesanan/);
   assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun/);
   assert.match(account, /Lanjutkan dengan Telegram/);
@@ -1311,7 +1314,7 @@ test('Home uses the approved two-row header with search below brand and notifica
   assert.match(styles, /VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT/);
   assert.match(styles, /\.home-v4 \.home-v4-header-row/);
   assert.match(styles, /\.home-v4 \.home-v4-search/);
-  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-home-store-profile/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261220-account-profile-reference/);
 });
 
 test('Customer profile is concise, preserves shortcuts and does not require Telegram linking', () => {
@@ -1326,9 +1329,29 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.match(account, /customer-account-recovery/);
   assert.match(account, /customer-profile-logout/);
+  assert.ok(account.includes('customer-profile-google-area'));
+  assert.match(account, /Login dengan Username/);
+  assert.match(account, /customer-profile-menu/);
+  assert.match(account, /customer-profile-panel/);
+  assert.match(account, /customer-profile-login-button/);
+  const deploymentWorkflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
+  assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-account-profile-reference'));
+  assert.ok(deploymentWorkflow.includes('customer-profile-panel'));
+  assert.ok(deploymentWorkflow.includes('customer-profile-menu-item'));
+  assert.match(account, /customer-wallet-card/);
+  const profileMenuOrder = ['Promo','Tentang VAULT CORE','Identitas Brand','Hubungi Kami','Aturan Penggunaan','Kebijakan Pengembalian Dana','Kebijakan Privasi'];
+  let lastProfileMenuIndex = -1;
+  for (const label of profileMenuOrder) {
+    const nextIndex = account.indexOf(`label:'${label}'`);
+    assert.ok(nextIndex > lastProfileMenuIndex, `Profile menu order must be preserved: ${label}`);
+    lastProfileMenuIndex = nextIndex;
+  }
   assert.match(account, /api\/customer-auth\/logout/);
   assert.match(styles, /\.customer-account-content\{/);
   assert.match(styles, /\.customer-profile-identity\{/);
+  const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  assert.ok(premium.includes('.vc-mobile-app .customer-profile-panel'));
+  assert.ok(premium.includes('background:transparent!important;color:#F4F3FA!important'));
 });
 
 test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
@@ -2166,7 +2189,7 @@ test('Home hero uses the compact V4 controller artwork and a fixed-height copy c
   assert.ok(theme.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT'));
   assert.match(theme, /\.home-v4 \.home-promo\.vc-home-hero-carousel\s*\{[^}]*height:150px!important/);
   assert.match(theme, /\.home-v4 \.vc-home-hero-background/);
-  assert.ok(layout.includes('href="/vault-core-premium.css?v=20261219-v4-home-store-profile"'));
+  assert.ok(layout.includes('href="/vault-core-premium.css?v=20261220-account-profile-reference"'));
   assert.doesNotMatch(layout, /golden-theme\.css/);
 });
 
@@ -2368,7 +2391,7 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(activity, /o\.status IN \('PAID','FULFILLING','FULFILLED'\)/);
   assert.match(activity, /LIMIT 3/);
   assert.doesNotMatch(activity, /JOIN customers|telegram_user_id|order_number|total_idr|total_xtr/);
-  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-home-store-profile/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261220-account-profile-reference/);
   const accountPage = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const accountGoogleIndex = accountPage.indexOf('className="customer-account-google"');
   const accountFormIndex = accountPage.indexOf('className="customer-account-form"');
@@ -2383,7 +2406,7 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(premium, /\.home-v4 \.vc-home-hero-copy h1\s*\{[^}]*font-size:16px!important;[^}]*line-height:1\.04!important;/);
   assert.match(premium, /\.vc-mobile-app \.vc4-main\s*\{[^}]*max-width:430px!important;/);
   assert.match(premium, /\.vc-mobile-app \.customer-account-primary\s*\{[^}]*background:#A3F52B!important;[^}]*color:#11150A!important;/);
-  assert.match(layout, /vault-core-premium\.css\?v=20261219-v4-home-store-profile/);
+  assert.match(layout, /vault-core-premium\.css\?v=20261220-account-profile-reference/);
   assert.ok(home.includes('Cek spesifikasi, stok, dan harga sebelum checkout.'));
   assert.match(premium, /\.vc-mobile-app \.vc4-detail-overlay\s*\{[^}]*align-items:stretch!important;[^}]*padding:0!important;/);
 });

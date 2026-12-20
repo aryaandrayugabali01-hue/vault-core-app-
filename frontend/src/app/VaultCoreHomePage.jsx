@@ -281,6 +281,7 @@ export default function VaultCoreHomePage() {
       </header>
 
       <section
+        id="home-promotions"
         className="home-promo promo-board vc-home-hero-carousel home-v4-hero"
         role="region"
         aria-roledescription="carousel"

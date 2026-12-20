@@ -3894,3 +3894,78 @@ body {
   .home-v4 .vc-home-hero-copy p {font-size:7.5px!important;line-height:1.3!important}
   .vc-mobile-app .vc4-main {padding:24px 15px calc(130px + env(safe-area-inset-bottom,0px))!important}
 }
+
+/* VAULT CORE Profile: image-3 composition with native dark surfaces and locked brand accents. */
+.vc-mobile-app .customer-account-page {
+  min-height:100dvh!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(124,58,237,.15),transparent 42%),#0B0B0F!important;
+}
+.vc-mobile-app .customer-account-content {
+  display:flex!important;width:min(100%,430px)!important;flex-direction:column!important;gap:14px!important;
+  padding:16px 10px calc(118px + env(safe-area-inset-bottom,0px))!important;
+}
+.vc-mobile-app .customer-profile-google-area {display:grid!important;gap:8px!important;padding:0 8px!important}
+.vc-mobile-app .customer-account-google {
+  display:flex!important;width:100%!important;min-height:62px!important;align-items:center!important;justify-content:center!important;
+  gap:13px!important;padding:12px 16px!important;border:1px solid rgba(255,255,255,.88)!important;border-radius:16px!important;
+  background:#FFFFFF!important;color:#202124!important;font-size:15px!important;font-weight:800!important;box-shadow:0 5px 16px rgba(0,0,0,.16)!important;
+}
+.vc-mobile-app .customer-profile-panel {
+  width:100%!important;overflow:hidden!important;border:1px solid rgba(168,85,247,.36)!important;border-radius:20px!important;
+  background:linear-gradient(155deg,#191923 0%,#16161E 58%,#12121A 100%)!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.22),0 0 22px rgba(124,58,237,.06)!important;
+}
+.vc-mobile-app .customer-account-card {
+  display:flex!important;width:100%!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;
+  margin:0!important;padding:18px 16px 0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;color:#F4F3FA!important;
+}
+.vc-mobile-app .customer-profile-auth-actions {display:grid!important;gap:14px!important;padding:0 0 8px!important}
+.vc-mobile-app .customer-profile-login-button {
+  display:flex!important;width:100%!important;min-height:58px!important;align-items:center!important;justify-content:center!important;
+  gap:12px!important;padding:12px 16px!important;border:1px solid rgba(163,245,43,.60)!important;border-radius:14px!important;
+  background:#A3F52B!important;color:#11150A!important;font-size:15px!important;font-weight:850!important;cursor:pointer!important;
+  box-shadow:0 7px 18px rgba(163,245,43,.12)!important;
+}
+.vc-mobile-app .customer-profile-login-button svg {width:23px!important;height:23px!important;flex:0 0 23px!important}
+.vc-mobile-app .customer-profile-register-prompt {margin:0!important;color:#D8D5E1!important;font-size:14px!important;text-align:center!important}
+.vc-mobile-app .customer-profile-register-prompt button {
+  padding:0!important;border:0!important;background:transparent!important;color:#C084FC!important;font:inherit!important;font-weight:850!important;cursor:pointer!important;
+}
+.vc-mobile-app .customer-profile-telegram-link {justify-self:center!important;color:#C084FC!important;font-size:12px!important;font-weight:750!important;text-decoration:none!important}
+.vc-mobile-app .customer-profile-auth-heading {display:grid!important;gap:6px!important;padding:0 0 2px!important}
+.vc-mobile-app .customer-profile-auth-heading h2 {margin:0!important;color:#F4F3FA!important;font-size:18px!important}
+.vc-mobile-app .customer-profile-auth-heading p {margin:0!important;color:#A7A5B5!important;font-size:11px!important;line-height:1.5!important}
+.vc-mobile-app .customer-account-form {
+  display:grid!important;gap:12px!important;margin:0!important;padding:15px!important;
+  border:1px solid rgba(168,85,247,.22)!important;border-radius:15px!important;background:#111119!important;
+}
+.vc-mobile-app .customer-account-status,
+.vc-mobile-app .customer-account-message,
+.vc-mobile-app .customer-account-note {margin:0!important}
+.vc-mobile-app .customer-profile-menu {width:100%!important;margin:12px 0 0!important;border-top:1px solid rgba(255,255,255,.09)!important;background:transparent!important}
+.vc-mobile-app .customer-profile-menu-item {
+  display:flex!important;width:100%!important;min-height:64px!important;align-items:center!important;gap:14px!important;
+  padding:10px 16px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.09)!important;border-radius:0!important;
+  background:transparent!important;color:#F4F3FA!important;text-decoration:none!important;
+}
+.vc-mobile-app .customer-profile-menu-item:last-child {border-bottom:0!important}
+.vc-mobile-app .customer-profile-menu-item:active {background:rgba(124,58,237,.10)!important}
+.vc-mobile-app .customer-profile-menu-icon {
+  display:grid!important;width:34px!important;height:34px!important;flex:0 0 34px!important;place-items:center!important;
+  border:0!important;border-radius:9px!important;background:transparent!important;color:#C084FC!important;
+}
+.vc-mobile-app .customer-profile-menu-icon svg {width:23px!important;height:23px!important}
+.vc-mobile-app .customer-profile-menu-label {min-width:0!important;flex:1!important;color:#F4F3FA!important;font-size:13px!important;font-weight:650!important;line-height:1.4!important}
+.vc-mobile-app .customer-profile-menu-chevron {
+  display:grid!important;width:22px!important;height:22px!important;flex:0 0 22px!important;place-items:center!important;color:#A7A5B5!important;
+}
+.vc-mobile-app .customer-profile-menu-chevron svg {display:block!important;width:20px!important;height:20px!important}
+.vc-mobile-app .customer-profile-menu-item:focus-visible,
+.vc-mobile-app .customer-profile-login-button:focus-visible,
+.vc-mobile-app .customer-profile-register-prompt button:focus-visible {outline:2px solid #A855F7!important;outline-offset:3px!important}
+@media(max-width:380px) {
+  .vc-mobile-app .customer-account-content {padding:14px 8px calc(118px + env(safe-area-inset-bottom,0px))!important}
+  .vc-mobile-app .customer-profile-menu-item {min-height:60px!important;padding-right:12px!important;padding-left:12px!important}
+  .vc-mobile-app .customer-profile-menu-label {font-size:12px!important}
+}

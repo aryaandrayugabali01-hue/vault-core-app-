@@ -7,6 +7,30 @@ import './page.css';
 
 const API=process.env.NEXT_PUBLIC_API_BASE_URL||'';
 const formatIdr=value=>'Rp'+Number(value||0).toLocaleString('id-ID');
+
+const PROFILE_MENU_ITEMS = [
+  { label:'Promo', href:WEB_ROUTES.promo, icon:'tag' },
+  { label:'Tentang VAULT CORE', href:WEB_ROUTES.about, icon:'info' },
+  { label:'Identitas Brand', href:WEB_ROUTES.brand, icon:'badge' },
+  { label:'Hubungi Kami', href:WEB_ROUTES.support, icon:'phone', external:true },
+  { label:'Aturan Penggunaan', href:WEB_ROUTES.terms, icon:'file' },
+  { label:'Kebijakan Pengembalian Dana', href:WEB_ROUTES.refund, icon:'refund' },
+  { label:'Kebijakan Privasi', href:WEB_ROUTES.privacy, icon:'eye' }
+];
+
+function ProfileMenuIcon({ name }) {
+  const common={viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true};
+  switch(name) {
+    case 'tag': return <svg {...common}><path d="M20.5 13.5 13.5 20.5 3 10V3h7z"/><circle cx="7.5" cy="7.5" r="1.1"/></svg>;
+    case 'info': return <svg {...common}><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"/><path d="M12 11v5M12 7.5h.01"/></svg>;
+    case 'badge': return <svg {...common}><path d="m12 2.8 2.1 2.1 3-.1.8 2.9 2.5 1.8-1.2 2.8 1.2 2.8-2.5 1.8-.8 2.9-3-.1L12 21.8l-2.1-2.1-3 .1-.8-2.9-2.5-1.8 1.2-2.8-1.2-2.8 2.5-1.8.8-2.9 3 .1z"/><circle cx="12" cy="12" r="3.1"/></svg>;
+    case 'phone': return <svg {...common}><path d="M7 3.5 4.8 4.7c-.9.5-1.3 1.6-1 2.6 2 6.2 6.7 10.9 12.9 12.9 1 .3 2.1-.1 2.6-1l1.2-2.2-4.2-2.8-2 1.8a14 14 0 0 1-5.3-5.3l1.8-2z"/></svg>;
+    case 'file': return <svg {...common}><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h6"/></svg>;
+    case 'refund': return <svg {...common}><path d="M4 8h13a3 3 0 0 1 0 6h-2"/><path d="m8 4-4 4 4 4M20 16H7a3 3 0 0 0 0 6h2"/><path d="m16 12 4 4-4 4"/></svg>;
+    case 'eye': return <svg {...common}><path d="M2.8 12s3.2-6 9.2-6 9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>;
+    default: return <svg {...common}><circle cx="12" cy="12" r="9"/></svg>;
+  }
+}
 function safeAccountReturnPath(value){
   if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||value.includes('\\\\'))return '';
   try{const target=new URL(value,'https://vaultcore.biz.id');const allowed=target.pathname==='/account'||target.pathname.startsWith('/account/')||target.pathname==='/catalog'||target.pathname.startsWith('/catalog/')||target.pathname==='/orders';
@@ -14,7 +38,7 @@ function safeAccountReturnPath(value){
 }
 export default function CustomerAccountPage(){
   const [customer,setCustomer]=useState(null),[status,setStatus]=useState('checking'),[message,setMessage]=useState('');
-  const [busy,setBusy]=useState(false),[mode,setMode]=useState('login'),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[confirmPassword,setConfirmPassword]=useState('');
+  const [busy,setBusy]=useState(false),[mode,setMode]=useState('login'),[showCredentials,setShowCredentials]=useState(false),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[confirmPassword,setConfirmPassword]=useState('');
   const [recoveryInput,setRecoveryInput]=useState(''),[issuedRecoveryCode,setIssuedRecoveryCode]=useState('');
   const [nextPath,setNextPath]=useState('');
   const [googleEnabled,setGoogleEnabled]=useState(false);
@@ -141,40 +165,38 @@ export default function CustomerAccountPage(){
     </CustomerStoreHeader>
 
     <div className="customer-account-content">
-      <header className="customer-account-page-heading">
-        <span className="customer-account-kicker">AKUN VAULT CORE</span>
-        <h1>Profil</h1>
-        <p>{isSignedIn?`Selamat datang, ${name}. Akun Anda aktif.`:'Masuk atau buat akun untuk melihat dan mengelola pesanan Anda.'}</p>
-      </header>
+      {status==='signed-out'&&mode==='login'&&<section className="customer-profile-google-area" aria-label="Masuk dengan Google">
+        <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
+          <span className="customer-account-google-mark" aria-hidden="true">G</span>
+          <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
+        </button>
+        {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
+      </section>}
 
+      <section className="customer-profile-panel">
       <section className="customer-account-card">
         {status==='checking'&&<div className="customer-account-status customer-account-status-loading">Memeriksa akun Anda…</div>}
 
         {status==='signed-out'&&<>
-          <div className="customer-profile-auth-heading">
-            <h2>{mode==='register'?'Buat akun VAULT CORE':mode==='recover'?'Pulihkan akses akun':'Selamat datang kembali'}</h2>
-            <p>{mode==='register'?'Daftarkan username dan password untuk mulai menggunakan akun Anda.':mode==='recover'?'Masukkan kode pemulihan untuk membuat password baru.':'Masuk untuk melihat pesanan dan mengelola akun Anda.'}</p>
-          </div>
+          {mode==='login'&&<section className="customer-profile-auth-actions" aria-label="Pilihan masuk akun">
+            <button className="customer-profile-login-button" type="button" aria-expanded={showCredentials} onClick={()=>setShowCredentials(value=>!value)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+              <span>{showCredentials?'Tutup login akun':'Login dengan Username'}</span>
+            </button>
+            <p className="customer-profile-register-prompt">Belum punya akun? <button type="button" onClick={()=>{setMode('register');setShowCredentials(false);setMessage('');setIssuedRecoveryCode('');}}>Daftar</button></p>
+          </section>}
 
-          {mode!=='recover'&&<div className="customer-account-tabs" role="tablist" aria-label="Jenis akses akun">
-            <button type="button" role="tab" aria-selected={mode==='login'} className={mode==='login'?'is-active':''} onClick={()=>{setMode('login');setMessage('');setIssuedRecoveryCode('');}}>Masuk</button>
-            <button type="button" role="tab" aria-selected={mode==='register'} className={mode==='register'?'is-active':''} onClick={()=>{setMode('register');setMessage('');setIssuedRecoveryCode('');}}>Daftar</button>
+          {mode==='register'&&<div className="customer-profile-auth-heading">
+            <h2>Buat akun VAULT CORE</h2>
+            <p>Daftarkan username dan password untuk mulai menggunakan akun Anda.</p>
           </div>}
-
+          {mode==='recover'&&<div className="customer-profile-auth-heading">
+            <h2>Pulihkan akses akun</h2>
+            <p>Masukkan kode pemulihan untuk membuat password baru.</p>
+          </div>}
           {mode==='recover'&&<div className="customer-account-status">Gunakan kode pemulihan sekali pakai yang Anda simpan saat mendaftar atau membuat kode pemulihan.</div>}
 
-          {mode!=='recover'&&<div className="customer-account-social-login">
-            <div className="customer-account-divider"><span>MASUK LEBIH CEPAT</span></div>
-            <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
-              <span className="customer-account-google-mark" aria-hidden="true">G</span>
-              <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
-            </button>
-            {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
-            <a className="customer-account-telegram" href={loginUrl}>Lanjutkan dengan Telegram</a>
-            <div className="customer-account-divider"><span>ATAU DENGAN USERNAME</span></div>
-          </div>}
-
-          <form className="customer-account-form" onSubmit={submit}>
+          {(mode!=='login'||showCredentials)&&<form className="customer-account-form" onSubmit={submit}>
             <label>Username
               <input autoComplete="username" minLength={mode==='register'?5:4} maxLength={24} pattern={mode==='register'?'[A-Za-z0-9_]{5,24}':'[A-Za-z0-9_]{4,24}'} required value={username} onChange={e=>setUsername(e.target.value)} placeholder={mode==='register'?'Buat username (min. 5 karakter)':'Masukkan username'}/>
             </label>
@@ -188,13 +210,17 @@ export default function CustomerAccountPage(){
               <input autoComplete="new-password" type="password" minLength={6} maxLength={128} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Masukkan kembali password"/>
             </label>}
             <button className="customer-account-primary" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Buat Akun':mode==='recover'?'Simpan Password Baru':'Masuk'}</button>
-          </form>
-
-          {mode==='login'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>}
-          {mode==='recover'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setMessage('');}}>Kembali ke halaman masuk</button>}
-
-          {mode==='register'&&<small className="customer-account-note">Username minimal 5 karakter. Password minimal 6 karakter.</small>}
-          <a className="customer-account-secondary" href={WEB_ROUTES.catalog}>Jelajahi katalog tanpa masuk</a>
+          </form>}
+          {mode==='login'&&showCredentials&&<>
+            <button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>
+            <a className="customer-profile-telegram-link" href={loginUrl}>Lanjutkan dengan Telegram</a>
+          </>}
+          {mode==='recover'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setShowCredentials(false);setMessage('');}}>Kembali ke halaman masuk</button>}
+          {mode==='register'&&<>
+            <small className="customer-account-note">Username minimal 5 karakter. Password minimal 6 karakter.</small>
+            <button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setShowCredentials(false);setMessage('');}}>Sudah punya akun? Masuk</button>
+          </>}
+          {mode==='login'&&showCredentials&&<a className="customer-account-secondary" href={WEB_ROUTES.catalog}>Jelajahi katalog tanpa masuk</a>}
         </>}
 
         {status==='signed-in'&&customer&&<>
@@ -259,6 +285,15 @@ export default function CustomerAccountPage(){
         </div>}
 
         {message&&<p className="customer-account-message" role="status">{message}</p>}
+      </section>
+
+      <nav className="customer-profile-menu" aria-label="Informasi dan kebijakan VAULT CORE">
+        {PROFILE_MENU_ITEMS.map(item=><a key={item.label} className="customer-profile-menu-item" href={item.href} target={item.external?'_blank':undefined} rel={item.external?'noopener noreferrer':undefined}>
+          <span className="customer-profile-menu-icon"><ProfileMenuIcon name={item.icon}/></span>
+          <span className="customer-profile-menu-label">{item.label}</span>
+          <span className="customer-profile-menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+        </a>)}
+      </nav>
       </section>
     </div>
   </main>;
