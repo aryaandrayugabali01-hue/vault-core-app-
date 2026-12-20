@@ -1377,6 +1377,8 @@ test('Bootstrap desktop account and checkout layouts are not constrained by lega
   assert.ok(account.includes('className="col-12 customer-account-auth-links"'));
   assert.ok(custom.includes('.customer-account-auth-links > .customer-profile-menu'));
   assert.ok(custom.includes('max-width: 520px;' + String.fromCharCode(10) + '  margin-inline: auto;'));
+  assert.match(custom, /\\.vc4-payment-choice\\.list-group\\s*\\{\\s*display:\\s*grid;/);
+  assert.ok(custom.includes('.customer-account-primary.btn.btn-success'));
   assert.doesNotMatch(custom, /!important/);
 });
 
