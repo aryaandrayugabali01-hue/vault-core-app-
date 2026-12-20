@@ -357,8 +357,7 @@ test('storefront click targets and Mini App actions resolve to working routes or
   assert.ok(home.includes('className="home-v4-search"'));
   assert.match(navigation, /export function CustomerStoreHeader/);
   assert.match(navigation, /customer-header-action/);
-  assert.match(home, /id="recent-activity"/);
-  assert.match(home, /className="home-v4-activity-row"/);
+  assert.doesNotMatch(home, /recent-activity|home-v4-activity|Keunggulan VAULT CORE|home-v4-benefits/);
   assert.match(catalog, /onClick=\{\(\) => setSearchOpen\(true\)\}/);
   assert.match(catalog, /vc4-search-dialog/);
   assert.doesNotMatch(catalog, /vc4-purchase-journey|catalog-footer-buy-guide/);
@@ -2064,7 +2063,7 @@ test('clean /miniapp route and Telegram bot still open the canonical static Mini
   assert.ok(config.includes('"TELEGRAM_MINI_APP_URL": "https://vaultcore.biz.id/miniapp/index.html"'));
 });
 
-test('shared storefront chrome hides the global footer on Owner and customer account pages', () => {
+test('shared storefront chrome hides the footer on Home, Owner and customer account pages while preserving bottom navigation', () => {
   const styles = readFileSync(new URL('../frontend/src/app/globals.css', import.meta.url), 'utf8');
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   for (const selector of ['.dashboard-topbar{','.dashboard-brand{','.dashboard-header-label{','.dashboard-header-actions{','.dashboard-search{']) {
@@ -2075,7 +2074,8 @@ test('shared storefront chrome hides the global footer on Owner and customer acc
   assert.ok(navigation.includes("const isAccountPage = pathname === '/account' || pathname.startsWith('/account/');"));
   assert.ok(navigation.includes("const isCatalogPage = pathname.startsWith('/catalog');"));
   assert.ok(navigation.includes("const isOrdersPage = pathname.startsWith('/orders');"));
-  assert.ok(navigation.includes("{!isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}"));
+  assert.ok(navigation.includes("const isHomePage = pathname === '/';"));
+  assert.ok(navigation.includes("{!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}"));
   assert.ok(navigation.includes("pathname.startsWith('/orders')"));
   assert.ok(navigation.includes('<StoreBottomNav active={active}/>'));
 });
@@ -2392,7 +2392,7 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.ok(home.includes('return product?.is_website_purchaseable === true && product?.is_available === true;'));
   assert.ok(home.includes('HOME_TIER_FILTERS'));
   assert.ok(home.includes('home-v4-quick-filters'));
-  assert.ok(home.includes('home-v4-activity-list'));
+  assert.doesNotMatch(home, /recent-activity|home-v4-activity|Keunggulan VAULT CORE|home-v4-benefits/);
   assert.ok(!home.includes('label="Profil akun"'));
   assert.match(activity, /router\.get\('\/activity'/);
   assert.match(activity, /o\.status IN \('PAID','FULFILLING','FULFILLED'\)/);
