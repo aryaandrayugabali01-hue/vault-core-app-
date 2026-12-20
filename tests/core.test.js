@@ -1326,7 +1326,7 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.match(account, /customer-account-recovery/);
   assert.match(account, /customer-profile-logout/);
-  assert.match(account, /<h1>Akun<\\/h1>/);
+  assert.ok(account.includes('<h1>Akun</h1>'));
   assert.match(account, /Login dengan Username/);
   assert.match(account, /customer-profile-menu/);
   assert.match(account, /customer-wallet-card/);
