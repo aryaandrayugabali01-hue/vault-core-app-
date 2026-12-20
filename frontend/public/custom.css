@@ -33,6 +33,18 @@ html[data-bs-theme="dark"] {
   margin: 0 auto;
 }
 
+.customer-account-auth-links {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.customer-account-auth-links > .customer-profile-menu {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
 .customer-account-layout {
   align-items: start;
 }
@@ -440,6 +452,10 @@ html[data-bs-theme="dark"] {
 }
 
 @media (min-width: 992px) {
+  .customer-account-page > .customer-store-header {
+    max-width: 1200px;
+  }
+
   .customer-account-summary-card.card {
     position: sticky;
     top: 1rem;
