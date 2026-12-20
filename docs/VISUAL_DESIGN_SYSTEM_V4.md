@@ -105,3 +105,13 @@ This Owner-approved change overrides the Home-only composition in Sections 2 and
 - Catalog, pricing, inventory, checkout, QRIS, wallet, orders, authentication, fulfillment, backend routes, and database are outside this change.
 
 Acceptance: the website Home has no Recent Activity, benefits, or StoreFooter output; the customer bottom navigation remains visible; other routes retain their existing footer behavior; Telegram Mini App activity remains intact.
+
+
+## 10. CR-23 — Customer Favorites navigation (20 December 2026)
+
+- Replace customer bottom-nav Store with Favorit.
+- Customer navigation order: Home → Favorit → My Orders → Profile.
+- Favorites route is /favorites and reuses backend catalog product data.
+- Product cards and detail view allow adding/removing favorites. IDs persist locally in browser storage under vaultcore.web.favoriteProducts.
+- /catalog remains reachable; owner navigation and Telegram Mini App favorites remain unchanged.
+- CI verifies route, navigation label and local persistence.
