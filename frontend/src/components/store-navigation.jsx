@@ -67,6 +67,7 @@ export function StoreBottomNav({ active = 'dashboard', embedded = false }) {
   const selected = {
     dashboard: active === 'dashboard',
     catalog: active === 'catalog' || active === 'categories',
+    favorites: active === 'favorites',
     transactions: active === 'transactions',
     help: active === 'help',
     account: accountView || active === 'account'
@@ -79,7 +80,7 @@ export function StoreBottomNav({ active = 'dashboard', embedded = false }) {
   ];
   const customerItems = [
     { id: 'dashboard', label: 'Home', icon: 'home', href: WEB_ROUTES.home },
-    { id: 'catalog', label: 'Store', icon: 'catalog', href: WEB_ROUTES.catalog },
+    { id: 'favorites', label: 'Favorit', icon: 'heart', href: WEB_ROUTES.favorites },
     { id: 'transactions', label: 'My Orders', icon: 'receipt', href: WEB_ROUTES.orders },
     { id: 'account', label: 'Profile', icon: 'user', href: WEB_ROUTES.account }
   ];
