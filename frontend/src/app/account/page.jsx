@@ -173,7 +173,7 @@ export default function CustomerAccountPage(){
         {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
       </section>}
 
-      <section className="customer-profile-panel">
+      <section className={`customer-profile-panel ${status==='signed-out'?'is-auth-mode':''}`}>
       <section className="customer-account-card">
         {status==='checking'&&<div className="customer-account-status customer-account-status-loading">Memeriksa akun Anda…</div>}
 
