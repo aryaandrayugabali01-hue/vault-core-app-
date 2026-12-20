@@ -221,7 +221,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.match(account, /href=\{destination\}/);
   assert.ok(account.includes('href={WEB_ROUTES.orders}'));
   assert.ok(account.includes('Riwayat pesanan'));
-  assert.match(account, /Akun Anda aktif/);
+  assert.ok(account.includes('<h1>Akun</h1>'));
   assert.match(account, /Riwayat pesanan/);
   assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun/);
   assert.match(account, /Lanjutkan dengan Telegram/);
