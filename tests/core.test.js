@@ -1333,6 +1333,7 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.match(account, /Login dengan Username/);
   assert.match(account, /customer-profile-menu/);
   assert.match(account, /customer-profile-panel/);
+  assert.match(account, /is-auth-mode/);
   assert.match(account, /customer-profile-login-button/);
   assert.match(account, /status==='signed-out'&&\(mode==='login'\|\|mode==='register'\)/);
   assert.match(account, /Sudah punya akun\? <button/);
@@ -1355,7 +1356,7 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   assert.ok(premium.includes('.vc-mobile-app .customer-profile-panel'));
   assert.ok(premium.includes('background:transparent!important;color:#F4F3FA!important'));
-  assert.ok(premium.includes('.vc-mobile-app .customer-profile-panel') && premium.includes('border:0!important'));
+  assert.ok(premium.includes('.vc-mobile-app .customer-profile-panel.is-auth-mode') && premium.includes('border:0!important'));
   assert.ok(premium.includes('.vc-mobile-app .customer-account-form') && premium.includes('padding:0!important'));
   assert.ok(premium.includes('.vc-mobile-app .customer-profile-google-area'));
 });
