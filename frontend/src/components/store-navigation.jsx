@@ -163,9 +163,10 @@ export function StoreChrome() {
   const isAccountPage = pathname === '/account' || pathname.startsWith('/account/');
   const isCatalogPage = pathname.startsWith('/catalog');
   const isOrdersPage = pathname.startsWith('/orders');
+  const isHomePage = pathname === '/';
 
   return <>
-    {!isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}
+    {!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}
     <div className="store-bottom-nav-shell">
       <StoreBottomNav active={active}/>
     </div>

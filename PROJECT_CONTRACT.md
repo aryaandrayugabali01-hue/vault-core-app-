@@ -2018,3 +2018,31 @@ CR-20 dianggap diterapkan hanya bila CI menguji struktur Home V4, V4 stylesheet 
 - UAT browser nyata dilakukan pada website produksi setelah CI, migrasi, deployment, dan konfigurasi Dipayuk lulus.
 
 **Akhir Addendum CR-21 — VAULT CORE Project Contract, 19 Desember 2026.**
+
+
+# 44. CR-22 — Penyederhanaan akhir halaman Home website — 20 Desember 2026
+
+**Status:** Instruksi Owner; menjadi override khusus untuk komposisi Home pada CR-20 Bagian 42.2.  
+**Lingkup:** Hanya halaman website pada rute root `/`.
+
+## 44.1 Perubahan Home
+- Konten Home berakhir tepat setelah bagian **Layanan Joki**.
+- Hapus bagian **Aktivitas Terbaru**.
+- Hapus bagian **Keunggulan VAULT CORE**.
+- Jangan render shared global footer pada halaman Home. Ini mencakup strip **Info Produk / Status Pesanan**, identitas dan deskripsi brand di footer, tautan footer, serta baris copyright.
+- Bottom navigation pelanggan tetap tampil dengan urutan Home → Store → My Orders → Profile.
+
+## 44.2 Batas penerapan
+- Penghilangan footer hanya berlaku pada rute `/`. Footer pada rute lain tetap mengikuti aturan StoreChrome yang sudah ada.
+- Telegram Mini App tidak termasuk perubahan ini. Feed aktivitas Mini App dan endpoint read-only `/api/catalog/v4/activity` tetap tersedia.
+- Header, search, hero, empat kategori game, filter dinamis, rekomendasi produk, dan Joki tetap dipertahankan.
+- Tidak mengubah API, database, data katalog, stok, harga, QRIS, saldo VAULT CORE, order, autentikasi, refund, fulfillment, bot, atau Worker.
+
+## 44.3 Kriteria penerimaan
+- Home website tidak merender Aktivitas Terbaru, Keunggulan VAULT CORE, atau StoreFooter.
+- Bottom navigation Home → Store → My Orders → Profile tetap tersedia.
+- Footer pada halaman selain Home tetap berfungsi sesuai kondisi rute sebelumnya.
+- Telegram Mini App masih memuat aktivitas sesuai implementasi sebelumnya.
+- CI memverifikasi struktur Home dan pemisahan footer berdasarkan rute.
+
+**Akhir Addendum CR-22 — VAULT CORE Project Contract, 20 Desember 2026.**

@@ -80,12 +80,6 @@ function matchesTier(product, tierId) {
   return source.includes(tierId);
 }
 
-function formatActivityDate(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short'}).format(date);
-}
-
 function HomeSkeleton() {
   return (
     <div className="home-skeleton-grid" aria-label="Memuat katalog">
@@ -152,27 +146,10 @@ function JokiCard({ variant }) {
   );
 }
 
-function RecentActivityRow({ item }) {
-  const status = item.status === 'FULFILLED' ? 'Selesai' : item.status === 'PROCESSING' ? 'Diproses' : 'Dibayar';
-  const statusClass = item.status === 'FULFILLED' ? 'is-done' : 'is-processing';
-  return (
-    <li className="home-v4-activity-row">
-      <span className="home-v4-activity-icon"><NavigationIcon name="receipt"/></span>
-      <span className="home-v4-activity-copy">
-        <b>{item.product_name}</b>
-        <small>{item.game} · {formatActivityDate(item.activity_at)}</small>
-      </span>
-      <span className={'home-v4-activity-status '+statusClass}>{status}</span>
-    </li>
-  );
-}
-
 export default function VaultCoreHomePage() {
   const [variants,setVariants] = useState([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
-  const [activity,setActivity] = useState([]);
-  const [activityError,setActivityError] = useState('');
   const [activePromoSlide,setActivePromoSlide] = useState(0);
   const [homeAccountFilter,setHomeAccountFilter] = useState('READY');
   const promoTouchStartX = useRef(null);
@@ -189,19 +166,6 @@ export default function VaultCoreHomePage() {
       .then((data) => {if(alive)setVariants(data);})
       .catch((cause) => {if(alive)setError(cause.message || 'Katalog belum dapat dimuat.');})
       .finally(() => {if(alive)setLoading(false);});
-    return () => {alive=false;};
-  },[]);
-
-  useEffect(() => {
-    let alive = true;
-    fetch(API+'/api/catalog/v4/activity',{cache:'no-store'})
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.message || 'Aktivitas belum dapat dimuat.');
-        return Array.isArray(data.items) ? data.items : [];
-      })
-      .then((items) => {if(alive)setActivity(items.slice(0,3));})
-      .catch((cause) => {if(alive)setActivityError(cause.message || 'Aktivitas belum dapat dimuat.');});
     return () => {alive=false;};
   },[]);
 
@@ -371,27 +335,7 @@ export default function VaultCoreHomePage() {
         </>
       )}
 
-      <section className="vc-home-section home-v4-section" id="recent-activity">
-        <SectionHeading title="Aktivitas Terbaru" href={WEB_ROUTES.orders} action="My Orders"/>
-        {activity.length ? (
-          <ul className="home-v4-activity-list">
-            {activity.map((item) => <RecentActivityRow item={item} key={String(item.product_name)+'-'+String(item.activity_at)}/>)}
-          </ul>
-        ) : (
-          <div className="home-v4-activity-empty">
-            <span className="home-v4-activity-icon"><NavigationIcon name="receipt"/></span>
-            <span><b>{activityError?'Aktivitas belum dapat dimuat':'Belum ada transaksi terbaru'}</b><small>{activityError||'Transaksi yang telah dibayar akan tampil di sini tanpa menampilkan identitas pelanggan.'}</small></span>
-          </div>
-        )}
-      </section>
 
-      <section className="vc-home-section home-v4-section">
-        <SectionHeading title="Keunggulan VAULT CORE"/>
-        <div className="home-benefits home-v4-benefits">
-          <div><span className="ic">◇</span><b>Keamanan Transaksi</b><small>Proses pembayaran dan status pesanan tercatat pada sistem.</small></div>
-          <div><span className="ic">☏</span><b>Pusat Bantuan</b><small>Dukungan melalui kanal resmi VAULT CORE.</small></div>
-        </div>
-      </section>
     </main>
   );
 }
