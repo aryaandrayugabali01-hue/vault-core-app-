@@ -4,6 +4,9 @@
  */
 export const WEB_ROUTES = Object.freeze({
   home: '/',
+  promo: '/#home-promotions',
+  brand: '/#brand-identity',
+  about: '/miniapp/index.html#/about',
   catalog: '/catalog',
   mlbbAccountCatalog: '/catalog/mlbb-akun',
   orders: '/orders',
