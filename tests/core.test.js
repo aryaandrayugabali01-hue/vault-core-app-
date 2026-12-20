@@ -1334,8 +1334,11 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.match(account, /customer-profile-menu/);
   assert.match(account, /customer-profile-panel/);
   assert.match(account, /customer-profile-login-button/);
+  assert.match(account, /status==='signed-out'&&\(mode==='login'\|\|mode==='register'\)/);
+  assert.match(account, /Sudah punya akun\? <button/);
+  assert.doesNotMatch(account, /className="customer-account-secondary"[^>]*>Sudah punya akun/);
   const deploymentWorkflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
-  assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-account-profile-reference'));
+  assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-profile-auth-clean-layout'));
   assert.ok(deploymentWorkflow.includes('customer-profile-panel'));
   assert.ok(deploymentWorkflow.includes('customer-profile-menu-item'));
   assert.match(account, /customer-wallet-card/);
@@ -1352,6 +1355,9 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   assert.ok(premium.includes('.vc-mobile-app .customer-profile-panel'));
   assert.ok(premium.includes('background:transparent!important;color:#F4F3FA!important'));
+  assert.ok(premium.includes('.vc-mobile-app .customer-profile-panel') && premium.includes('border:0!important'));
+  assert.ok(premium.includes('.vc-mobile-app .customer-account-form') && premium.includes('padding:0!important'));
+  assert.ok(premium.includes('.vc-mobile-app .customer-profile-google-area'));
 });
 
 test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
