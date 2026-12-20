@@ -165,26 +165,25 @@ export default function CustomerAccountPage(){
     </CustomerStoreHeader>
 
     <div className="customer-account-content">
-      <header className="customer-account-page-heading">
-        <h1>Akun</h1>
-      </header>
+      {status==='signed-out'&&mode==='login'&&<section className="customer-profile-google-area" aria-label="Masuk dengan Google">
+        <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
+          <span className="customer-account-google-mark" aria-hidden="true">G</span>
+          <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
+        </button>
+        {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
+      </section>}
 
+      <section className="customer-profile-panel">
       <section className="customer-account-card">
         {status==='checking'&&<div className="customer-account-status customer-account-status-loading">Memeriksa akun Anda…</div>}
 
         {status==='signed-out'&&<>
           {mode==='login'&&<section className="customer-profile-auth-actions" aria-label="Pilihan masuk akun">
-            <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
-              <span className="customer-account-google-mark" aria-hidden="true">G</span>
-              <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
-            </button>
-            {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
             <button className="customer-profile-login-button" type="button" aria-expanded={showCredentials} onClick={()=>setShowCredentials(value=>!value)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
               <span>{showCredentials?'Tutup login akun':'Login dengan Username'}</span>
             </button>
             <p className="customer-profile-register-prompt">Belum punya akun? <button type="button" onClick={()=>{setMode('register');setShowCredentials(false);setMessage('');setIssuedRecoveryCode('');}}>Daftar</button></p>
-            <a className="customer-profile-telegram-link" href={loginUrl}>Lanjutkan dengan Telegram</a>
           </section>}
 
           {mode==='register'&&<div className="customer-profile-auth-heading">
@@ -212,7 +211,10 @@ export default function CustomerAccountPage(){
             </label>}
             <button className="customer-account-primary" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Buat Akun':mode==='recover'?'Simpan Password Baru':'Masuk'}</button>
           </form>}
-          {mode==='login'&&showCredentials&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>}
+          {mode==='login'&&showCredentials&&<>
+            <button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>
+            <a className="customer-profile-telegram-link" href={loginUrl}>Lanjutkan dengan Telegram</a>
+          </>}
           {mode==='recover'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setShowCredentials(false);setMessage('');}}>Kembali ke halaman masuk</button>}
           {mode==='register'&&<>
             <small className="customer-account-note">Username minimal 5 karakter. Password minimal 6 karakter.</small>
@@ -292,6 +294,7 @@ export default function CustomerAccountPage(){
           <span className="customer-profile-menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
         </a>)}
       </nav>
+      </section>
     </div>
   </main>;
 }
