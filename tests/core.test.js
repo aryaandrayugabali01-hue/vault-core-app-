@@ -1946,6 +1946,8 @@ test('active CSS rules do not contain repeated declarations that can reintroduce
   const files = [
     '../frontend/src/app/globals.css',
     '../frontend/src/app/mobile-app.css',
+    '../frontend/src/app/account/page.css',
+    '../frontend/src/app/orders/page.css',
     '../frontend/src/app/catalog/page.css',
     '../frontend/src/app/admin/v4/page.css',
     '../frontend/public/miniapp/app.css'
