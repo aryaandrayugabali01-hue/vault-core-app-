@@ -23,7 +23,7 @@
 .vc-order-inputs dt{color:#9996A7;font-size:10px}
 .vc-order-inputs dd{margin:0;color:#E8E5F0;font-size:10px;overflow-wrap:anywhere}
 .vc-order-card-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:11px;border-top:1px solid rgba(168,85,247,.16)}
-.vc-order-card-footer strong{color:#A3FF2E;font-size:13px;font-weight:850}
+.vc-order-card-footer strong{color:#A3FF2E;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .vc-order-card-footer time{color:#9996A7;font-size:10px;font-variant-numeric:tabular-nums}
 .vc-order-card-note{margin:10px 0 0;color:#A6A3B4;font-size:11px;line-height:1.55}
 .vc-order-card-action{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin-top:12px;padding:8px 13px;border:1px solid rgba(163,255,46,.3);border-radius:11px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:11px;font-weight:750;text-decoration:none}
@@ -33,3 +33,48 @@
 .vc-orders-error button:disabled{opacity:.65;cursor:wait}
 .vc-orders-state h2{margin:0;color:#F4F3FA;font-size:18px}
 @media(min-width:700px){.vc-orders-page{padding-top:34px}.vc-orders-list{gap:14px}.vc-order-card{padding:18px}}
+
+.vc-orders-page.container {
+  width: 100%;
+  max-width: 1120px;
+  padding: 28px 20px 44px;
+}
+
+.vc-orders-list > .row {
+  min-width: 0;
+}
+
+.vc-order-card.card {
+  margin: 0;
+  border: 1px solid rgba(168, 85, 247, .28);
+  border-radius: 17px;
+  background: #15151d;
+  color: var(--vc-color-text, #f4f8f3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+
+.vc-order-status.badge {
+  max-width: 48%;
+  padding: 6px 9px;
+  border: 1px solid rgba(168, 85, 247, .22);
+  background: rgba(124, 58, 237, .12);
+  color: var(--vc-color-text, #f4f8f3);
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vc-order-card-action.btn {
+  min-height: 40px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+
+@media (max-width: 575.98px) {
+  .vc-orders-page.container { padding: 22px 14px 36px; }
+  .vc-order-card-footer { align-items: flex-start; }
+}
