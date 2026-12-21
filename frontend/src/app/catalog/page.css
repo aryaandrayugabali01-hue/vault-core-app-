@@ -703,9 +703,13 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
 
 .vc4-checkout-summary-heading small,
 .vc4-checkout-security-note {
+  display: block;
+  margin: 0;
+
   color: var(--vc4-muted, #a5b6a7);
   font-size: 11px;
   line-height: 1.5;
+
 }
 
 .vc4-checkout-summary .vc4-total {
@@ -728,11 +732,6 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
   min-height: 48px;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-.vc4-checkout-security-note {
-  display: block;
-  margin: 0;
 }
 
 .vc4-qris-payment .vc4-qris-amount {
