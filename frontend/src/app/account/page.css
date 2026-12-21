@@ -306,7 +306,8 @@ button.customer-account-secondary {
 .customer-profile-identity-copy{display:grid;gap:4px;min-width:0;flex:1}
 .customer-profile-identity-copy strong{color:#F4F3FA;font-size:15px;overflow-wrap:anywhere}
 .customer-profile-identity-copy small{color:#A7A5B5;font-size:11px;overflow-wrap:anywhere}
-.customer-profile-active-badge,.customer-profile-state{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:23px;padding:4px 8px;border:1px solid rgba(163,255,46,.22);border-radius:999px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:9px;font-weight:850;white-space:nowrap}
+.customer-profile-active-badge{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:23px;padding:4px 8px;border:1px solid rgba(163,255,46,.22);border-radius:999px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:9px;font-weight:850;white-space:nowrap}
+.customer-profile-state{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:22px;padding:4px 7px;border:1px solid rgba(255,255,255,.10);border-radius:999px;background:rgba(255,255,255,.04);color:#B7B4C5;font-size:8px;font-weight:850;white-space:nowrap}
 .customer-profile-section{display:grid;gap:11px;padding-top:16px;border-top:1px solid rgba(168,85,247,.17)}
 .customer-profile-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .customer-profile-section-heading h2{margin:0;color:#F4F3FA;font-size:14px;font-weight:850}
@@ -322,7 +323,6 @@ button.customer-account-secondary {
 .customer-profile-row-copy{display:grid;gap:4px;min-width:0;flex:1}
 .customer-profile-row-copy strong{color:#F4F3FA;font-size:12px;font-weight:850}
 .customer-profile-row-copy small{color:#9692A3;font-size:10px;line-height:1.45}
-.customer-profile-state{min-height:22px;padding:4px 7px;border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.04);color:#B7B4C5;font-size:8px}
 .customer-profile-state.is-success{border-color:rgba(163,255,46,.22);background:rgba(163,255,46,.08);color:#C7F69A}
 .customer-profile-inline-action{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 9px;border:1px solid rgba(168,85,247,.35);border-radius:9px;background:rgba(124,58,237,.12);color:#D8B4FE;font-size:10px;font-weight:850;text-decoration:none;white-space:nowrap}
 .customer-profile-menu-item>svg{width:16px;height:16px;flex:0 0 16px;color:#8F8B9C}
@@ -331,12 +331,12 @@ button.customer-account-secondary {
 .customer-profile-recovery-action>div{display:grid;gap:4px;min-width:0}
 .customer-profile-recovery-action strong{color:#F4F3FA;font-size:11px}
 .customer-profile-recovery-action small{color:#9692A3;font-size:10px;line-height:1.4}
-.customer-profile-recovery-action button,.customer-account-recovery button{min-height:34px;padding:6px 10px;border:1px solid rgba(168,85,247,.32);border-radius:9px;background:rgba(124,58,237,.12);color:#D8B4FE;font-size:10px;font-weight:850;white-space:nowrap}
+.customer-profile-recovery-action button{min-height:34px;padding:6px 10px;border:1px solid rgba(168,85,247,.32);border-radius:9px;background:rgba(124,58,237,.12);color:#D8B4FE;font-size:10px;font-weight:850;white-space:nowrap}
 .customer-account-recovery{text-align:left}
 .customer-account-recovery strong{color:#D8B4FE}
 .customer-account-recovery p{text-align:left}
 .customer-account-recovery code{text-align:center}
-.customer-account-recovery button{width:100%;color:#C7F69A;border-color:rgba(163,255,46,.3);background:rgba(163,255,46,.08)}
+.customer-account-recovery button{width:100%;min-height:34px;padding:6px 10px;border:1px solid rgba(163,255,46,.3);border-radius:9px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:10px;font-weight:850;white-space:nowrap}
 .customer-profile-logout{width:100%;min-height:44px;padding:10px 14px;border:1px solid rgba(255,105,120,.24);border-radius:11px;background:rgba(255,76,96,.07);color:#FF9AAA;font-size:12px;font-weight:850}
 .customer-profile-logout:disabled{opacity:.55;cursor:wait}
 .customer-account-unavailable{display:grid;gap:10px}
@@ -607,7 +607,7 @@ button.customer-account-secondary {
 }
 
 
-.customer-wallet-form .form-control {
+#customer-wallet-topup {
   font-variant-numeric: tabular-nums;
 }
 
