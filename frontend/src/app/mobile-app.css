@@ -175,3 +175,15 @@ background:rgba(9,13,20,.95);}
     line-height:1.15!important;
   }
 }
+
+/* Full-width desktop layout is opt-in for approved customer routes. */
+.vc-fullwidth-page {
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 992px) {
+  .vc-mobile-app:has(.vc-fullwidth-page) {
+    width: 100%;
+    max-width: none;
+  }
+}
