@@ -79,8 +79,9 @@ function matchesMlbb(product, filters) {
   return true;
 }
 
-export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
+export default function VaultCoreV4Catalog({ initialCategory = 'ALL', favoritesOnly = false } = {}) {
   const [variants,setVariants] = useState([]);
+  const [favoriteIds,setFavoriteIds] = useState([]);
   const [customer,setCustomer] = useState(null);
   const [walletBalanceIdr,setWalletBalanceIdr] = useState(null);
   const [checkoutMethod,setCheckoutMethod] = useState('QRIS');
@@ -281,6 +282,22 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
 
 
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('vaultcore.web.favoriteProducts') || '[]');
+      setFavoriteIds(Array.isArray(stored) ? stored.map(String) : []);
+    } catch { setFavoriteIds([]); }
+  },[]);
+
+  const toggleFavorite = (productId) => {
+    setFavoriteIds((current) => {
+      const id = String(productId);
+      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current,id];
+      try { localStorage.setItem('vaultcore.web.favoriteProducts',JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
   const featuredProduct = useMemo(() =>
     flatProducts.find((product) => product.is_available === true && product.is_website_purchaseable === true)
       || flatProducts.find((product) => product.is_website_purchaseable === true)
@@ -288,13 +305,14 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   [flatProducts]);
 
   const visibleProducts = useMemo(() => flatProducts.filter((product) => {
+    if (favoritesOnly && !favoriteIds.includes(String(product.id))) return false;
     if (game !== 'ALL' && product.game_code !== game) return false;
     if (group !== 'ALL' && product.group !== group) return false;
     const haystack = [product.name,product.description,product.variant_name,product.game].join(' ').toLowerCase();
     if (search && !haystack.includes(search.toLowerCase())) return false;
     if (product.game_code === 'MLBB' && product.group === 'Akun' && !matchesMlbb(product,filters)) return false;
     return true;
-  }),[flatProducts,game,group,search,filters]);
+  }),[flatProducts,game,group,search,filters,favoritesOnly,favoriteIds]);
 
   const availableGroups = useMemo(() => {
     const present = GROUPS.filter((category) =>
@@ -535,7 +553,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         {loading
           ? <div className="vc4-product-skeleton-grid" aria-label="Memuat produk">{Array.from({length:4},(_,i)=><div className="vc4-product-skeleton" key={i}><b className="vc4-skeleton-art"/><i className="vc4-skeleton-line"/><i className="vc4-skeleton-line short"/></div>)}</div>
           : <section className="vc4-products-section">
-              <div className="vc4-products-heading"><div><span>STORE · KATALOG AKTIF</span><h2>{group==='ALL'?'Produk tersedia':group==='Jasa Joki'?'Layanan Joki':group==='Item In-Game'?'Item In-Game':group==='Produk Lainnya'?'Produk Lainnya':['Skin','Gift Hero','Gift Item'].includes(group)?group:'Akun game'}</h2></div><small>{visibleProducts.length} produk</small></div>
+              <div className="vc4-products-heading"><div><span>{favoritesOnly?'KOLEKSI PRIBADI':'STORE · KATALOG AKTIF'}</span><h2>{favoritesOnly?'Produk Favorit':group==='ALL'?'Produk tersedia':group==='Jasa Joki'?'Layanan Joki':group==='Item In-Game'?'Item In-Game':group==='Produk Lainnya'?'Produk Lainnya':['Skin','Gift Hero','Gift Item'].includes(group)?group:'Akun game'}</h2></div><small>{visibleProducts.length} produk</small></div>
               {visibleProducts.length>0
                 ? <div className="vc4-product-grid">
                     {visibleProducts.map((product)=>{
@@ -559,12 +577,13 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                           </span>
                         </button>
                         <div className="vc4-product-tile-actions">
+                          <button type="button" className={'vc4-favorite-toggle'+(favoriteIds.includes(String(product.id))?' is-active':'')} onClick={()=>toggleFavorite(product.id)} aria-pressed={favoriteIds.includes(String(product.id))} aria-label={favoriteIds.includes(String(product.id))?'Hapus dari favorit':'Simpan ke favorit'}>♥ {favoriteIds.includes(String(product.id))?'Tersimpan':'Favorit'}</button>
                           <button type="button" disabled={!available} onClick={()=>addToCart(product)}>{available?'Tambah':'Tidak tersedia'}</button>
                         </div>
                       </article>;
                     })}
                   </div>
-                : <div className="vc4-empty"><h2>Produk tidak ditemukan.</h2><p>Ubah game, jenis produk, atau kata pencarian.</p></div>}
+                : <div className="vc4-empty"><h2>Produk tidak ditemukan.</h2><p>{favoritesOnly?'Produk yang Anda simpan akan muncul di sini. Tekan ikon hati pada produk untuk menyimpannya.':'Ubah game, jenis produk, atau kata pencarian.'}</p></div>}
             </section>}
       </main>
 
@@ -609,7 +628,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             </> : <p>Produk belum tersedia pada varian ini.</p>}
           </div>
           {selected.product && <div className="vc4-detail-buybar">
-            <PriceDisplay product={selected.product}/>
+            <div className="vc4-detail-actions"><button type="button" className={'vc4-favorite-toggle'+(favoriteIds.includes(String(selected.product.id))?' is-active':'')} onClick={()=>toggleFavorite(selected.product.id)} aria-pressed={favoriteIds.includes(String(selected.product.id))}>♥ {favoriteIds.includes(String(selected.product.id))?'Tersimpan':'Favorit'}</button><PriceDisplay product={selected.product}/></div>
             <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_website_purchaseable} onClick={()=>{if(addToCart(selected.product))setCartOpen(true);}} aria-label="Tambah ke keranjang, lanjut ke checkout">{selected.product.is_available&&selected.product.is_website_purchaseable?'Lanjut ke Checkout':'Tidak tersedia'}</button>
           </div>}
         </section>
