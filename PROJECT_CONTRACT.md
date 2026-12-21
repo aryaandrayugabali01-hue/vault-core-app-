@@ -2074,7 +2074,7 @@ CR-20 dianggap diterapkan hanya bila CI menguji struktur Home V4, V4 stylesheet 
 - CSS riwayat pesanan berada pada `frontend/src/app/orders/page.css`.
 - `frontend/public/custom.css` dipensiunkan setelah aturan spesifik halaman dipindahkan ke pemilik route masing-masing.
 - `frontend/public/vault-core-premium.css` tetap digunakan bersama oleh website dan Telegram Mini App. Aturan legacy/responsif yang masih dipakai tidak dihapus massal sebagai bagian dari pembersihan ini.
-- Selector dalam satu stylesheet dan konteks cascade yang sama harus unik; aturan yang membutuhkan breakpoint berbeda tetap ditempatkan pada konteks media query yang sesuai.
+- CSS route yang dibersihkan dan stylesheet yang masuk uji unik-selector pada `tests/core.test.js` harus menghindari selector ganda dalam konteks cascade yang sama. `vault-core-premium.css` dan `vault-core-miniapp-v4.css` tetap diperlakukan sebagai stylesheet legacy bersama; pengulangan state/tema/breakpoint di sana memerlukan audit tersendiri dan tidak dihapus massal.
 
 Pembersihan CSS ini tidak mengubah endpoint, session/auth, state bisnis, transaksi, QRIS, saldo, inventory, order, fulfillment, database, Worker, atau perilaku Telegram Mini App.
 
