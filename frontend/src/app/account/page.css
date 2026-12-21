@@ -430,3 +430,197 @@ button.customer-account-secondary {
 .customer-wallet-history>div>strong{flex:0 0 auto;font-size:10px;font-variant-numeric:tabular-nums}
 .customer-wallet-history .is-credit{color:#C7F69A}
 .customer-wallet-history .is-debit{color:#FFB4C0}
+
+/* Account, Login, Register and recovery */
+.customer-account-page.vc-fullwidth-page {
+  align-items: stretch;
+}
+
+.customer-account-content.container {
+  width: 100%;
+  max-width: 1200px;
+  padding: 24px 20px 32px;
+}
+
+.customer-profile-google-area {
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+.customer-account-auth-links {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.customer-account-auth-links > .customer-profile-menu {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.customer-account-layout {
+  align-items: start;
+}
+
+.customer-account-layout > .customer-profile-panel {
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.customer-account-card.card {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--vc-color-border, rgba(143, 190, 145, .2));
+  background: linear-gradient(155deg, #191923 0%, #16161e 58%, #12121a 100%);
+  color: var(--vc-color-text, #f4f8f3);
+}
+
+.customer-account-summary-card.card {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--vc-color-border, rgba(143, 190, 145, .2));
+  border-radius: 20px;
+  background: var(--vc-color-surface, #111a13);
+  color: var(--vc-color-text, #f4f8f3);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .2);
+}
+
+.customer-account-summary-inner {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.customer-account-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.customer-profile-menu.list-group {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.customer-profile-menu-item.list-group-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--vc-color-border, rgba(143, 190, 145, .2));
+  border-radius: 13px;
+  background: var(--vc-color-surface, #111a13);
+  color: var(--vc-color-text, #f4f8f3);
+  text-decoration: none;
+}
+
+.customer-profile-menu-item.list-group-item-action:hover,
+.customer-profile-menu-item.list-group-item-action:focus {
+  border-color: var(--vc-color-brand-border, rgba(168, 240, 106, .42));
+  background: var(--vc-color-surface-raised, #1b2a1d);
+  color: var(--vc-color-text, #f4f8f3);
+}
+
+.customer-account-form .form-label,
+.customer-wallet-form .form-label {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  color: var(--vc-color-text, #f4f8f3);
+}
+
+.customer-account-form .form-control,
+.customer-wallet-form .form-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--vc-color-border, rgba(143, 190, 145, .2));
+  border-radius: 11px;
+  background: var(--vc-color-detail, #061009);
+  color: var(--vc-color-text, #f4f8f3);
+  font: inherit;
+  font-size: 14px;
+}
+
+.customer-account-form .form-control:focus,
+.customer-wallet-form .form-control:focus {
+  border-color: var(--vc-color-brand, #a8f06a);
+  background: var(--vc-color-detail, #061009);
+  color: var(--vc-color-text, #f4f8f3);
+  box-shadow: 0 0 0 .2rem var(--vc-color-brand-soft, rgba(168, 240, 106, .14));
+}
+
+.customer-account-form .form-control::placeholder,
+.customer-wallet-form .form-control::placeholder {
+  color: var(--vc-color-muted, #a5b6a7);
+  opacity: .85;
+}
+
+.customer-account-form .invalid-feedback {
+  margin: 0;
+  color: #ff9eaa;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.customer-account-form input:user-invalid + .invalid-feedback {
+  display: block;
+}
+
+.customer-account-form .btn,
+.customer-wallet-form .btn {
+  min-height: 48px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+
+.customer-account-primary.btn.btn-success {
+  background: var(--vc-color-brand, #a8f06a);
+  border-color: var(--vc-color-brand-border, rgba(168, 240, 106, .42));
+  color: var(--vc-color-brand-foreground, #10200e);
+}
+
+.customer-account-primary.btn.btn-success:hover:not(:disabled) {
+  background: var(--vc-color-brand-hover, #c7fb8f);
+  border-color: var(--vc-color-brand-hover, #c7fb8f);
+  color: var(--vc-color-brand-foreground, #10200e);
+}
+
+.customer-wallet-form .btn-outline-success {
+  border-color: var(--vc-color-brand-border, rgba(168, 240, 106, .42));
+  background: var(--vc-color-brand-soft, rgba(168, 240, 106, .14));
+  color: var(--vc-color-brand-hover, #c7fb8f);
+}
+
+
+.customer-wallet-form .form-control {
+  font-variant-numeric: tabular-nums;
+}
+
+.customer-wallet-history > div > strong,
+.customer-wallet-head > div > strong {
+  font-variant-numeric: tabular-nums;
+}
+
+
+@media (min-width: 992px) {
+  .customer-account-page > .customer-store-header { max-width: 1200px; }
+  .customer-account-summary-card.card { position: sticky; top: 1rem; }
+}
+@media (max-width: 575.98px) {
+  .customer-account-content.container { padding: 16px 12px 28px; }
+}
