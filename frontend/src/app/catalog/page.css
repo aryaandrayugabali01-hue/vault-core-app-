@@ -534,3 +534,15 @@ border-color:rgba(143,190,145,.25);background:rgba(15,32,20,.78);color:#e4f0e7;}
 .vc4-wallet-insufficient a{color:#D8B4FE;font-weight:850;text-decoration:none;white-space:nowrap}
 .vc4-wallet-insufficient a:focus-visible{outline:2px solid #A855F7;outline-offset:3px}
 @media(max-width:360px){.vc4-payment-choice{grid-template-columns:1fr}}
+
+
+/* Favorites controls keep the product action area usable at phone and desktop widths. */
+.vc4-product-tile-actions{display:flex!important;align-items:center!important;gap:7px!important}
+.vc4-product-tile-actions>button:first-child{flex:1 1 auto!important;width:auto!important;min-width:0!important}
+.vc4-product-tile-actions>.vc4-favorite-toggle{display:grid!important;flex:0 0 36px!important;width:36px!important;min-height:34px!important;place-items:center!important;padding:0!important;border:1px solid rgba(168,85,247,.36)!important;border-radius:9px!important;background:rgba(124,58,237,.10)!important;color:#D8B4FE!important}
+.vc4-product-tile-actions>.vc4-favorite-toggle.is-active{border-color:rgba(163,245,43,.5)!important;background:rgba(163,245,43,.08)!important;color:#C7F69A!important}
+.vc4-product-tile-actions>.vc4-favorite-toggle svg{width:17px!important;height:17px!important}
+.vc4-detail-favorite{display:grid!important;width:34px!important;height:34px!important;flex:0 0 34px!important;place-items:center!important;border:1px solid rgba(168,85,247,.3)!important;border-radius:10px!important;background:rgba(124,58,237,.12)!important;color:#D8B4FE!important}
+.vc4-detail-favorite.is-active{border-color:rgba(163,245,43,.5)!important;background:rgba(163,245,43,.08)!important;color:#C7F69A!important}
+.vc4-detail-favorite svg{width:17px!important;height:17px!important}
+@media(max-width:380px){.vc4-product-tile-actions>.vc4-favorite-toggle{flex-basis:32px!important;width:32px!important}.vc4-detail-favorite{width:32px!important;height:32px!important;flex-basis:32px!important}}
