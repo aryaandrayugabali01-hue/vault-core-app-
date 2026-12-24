@@ -1402,7 +1402,8 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.match(account, /<CustomerStoreHeader>/);
   assert.match(account, /customer-profile-identity/);
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.orders}'));
-  assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.catalog}'));
+  assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.favorites}'));
+  assert.doesNotMatch(account, /CustomerHeaderAction href=\\{WEB_ROUTES\\.catalog\\}/);
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.owner}'));
   assert.doesNotMatch(account, /customer-profile-section|Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
@@ -1820,7 +1821,7 @@ test('Mini App Home uses live account recommendations and a truthful 2x2 Joki ca
   assert.ok(app.includes("available.filter((product) => product.variant_category === 'Akun').slice(0,2)"));
   assert.ok(app.includes('id="catalog-products"') === false || app.includes('function paintCatalogProducts()'));
   assert.ok(app.includes("class=\"home-featured-grid\""));
-  assert.ok(app.includes("GAME_CODES.map((code) => services.find((variant) => variant.game_code === code)).filter(Boolean)"));
+  assert.ok(app.includes("GAME_CODES.map((code) => services.find((variant) => variant.game_code === code && productsOf(variant).some(isBuyable))).filter(Boolean)"));
   assert.ok(app.includes("class=\"home-joki-grid\""));
   assert.ok(app.includes("'Belum tersedia'"));
   assert.ok(app.includes("data-store-group=\"Jasa Joki\""));
