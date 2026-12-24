@@ -1,0 +1,13 @@
+name = "vault-core-gateway"
+main = "cloudflare/vault-core-gateway.js"
+compatibility_date = "2026-11-21"
+workers_dev = true
+
+services = [
+  { binding = "API", service = "vault-core-api" },
+  { binding = "WEB", service = "vault-core-web" }
+]
+
+[observability]
+enabled = true
+head_sampling_rate = 1

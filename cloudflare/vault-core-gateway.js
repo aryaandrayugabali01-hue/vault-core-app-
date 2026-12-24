@@ -88,7 +88,9 @@ export default {
     }
 
     try {
-      return await fetch(new Request(target, init));
+      const binding = isApi ? env.API : env.WEB;
+      const upstream = new Request(target, init);
+      return await (binding ? binding.fetch(upstream) : fetch(upstream));
     } catch {
       return json(
         {
