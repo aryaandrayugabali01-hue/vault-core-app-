@@ -1987,6 +1987,7 @@ test('CR-05 rights review and inventory source binding remain mandatory under CR
   assert.doesNotMatch(migration030, /DROP TRIGGER IF EXISTS trg_inventory_rights_source/);
   assert.match(migration038, /CREATE TRIGGER trg_products_rights_activation/);
   assert.match(migration038, /CREATE TRIGGER trg_inventory_rights_source/);
+  assert.match(migration038, /BEFORE INSERT OR UPDATE OF product_id, rights_review_id, source_reference, status/);
   assert.match(migration038, /CREATE TRIGGER trg_product_rights_review_restrictions/);
   assert.match(rights, /review\.review_status !== 'APPROVED'/);
   assert.match(rights, /review\.owner_attested !== true/);
