@@ -103,7 +103,7 @@ test('customer navigation replaces Store with a persistent Favorites destination
 
 test('Home recommendations only include live website-purchasable SKUs', () => {
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
-  assert.match(home, /const isWebsiteSellable = \(product\) =>/);
+  assert.match(home, /function isWebsiteSellable\(product\)/);
   assert.match(home, /\.filter\(isWebsiteSellable\)/);
   assert.match(home, /services\.find\(\(variant\) => variant\.game_code === code && \(variant\.skus \|\| \[\]\)\.some\(isWebsiteSellable\)\)/);
   assert.match(home, /recommendedProducts\.map\(\(product\) => <ProductCard/);
@@ -128,7 +128,7 @@ test('Profile and Home layouts declare desktop and mobile responsive geometry', 
   assert.match(miniCss, /#app\{position:relative;width:min\(100%,430px\)/);
   assert.match(profile, /@media\(max-width:800px\)/);
   assert.match(profile, /@media\(max-width:520px\)/);
-  assert.match(premium, /\.customer-profile-panel:not\(\.is-auth-mode\)[\s\S]*?grid-template-columns:minmax\(0,1\.35fr\)/);
+  assert.match(profile, /\.customer-profile-panel\{[^}]*grid-template-columns:minmax\(0,1\.35fr\)/);
   assert.match(premium, /@media\(min-width:800px\)/);
   assert.match(premium, /\.home-v3 \.home-featured-grid[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
@@ -1368,7 +1368,7 @@ test('Customer web navigation opens My Orders as a dedicated page, not a catalog
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /label: 'Home'.*href: WEB_ROUTES\.home/);
-  assert.match(navigation, /label: 'Favorit'.*href: WEB_ROUTES\.catalog/);
+  assert.match(navigation, /label: 'Favorit'.*href: WEB_ROUTES\.favorites/);
   assert.match(navigation, /label: 'My Orders'.*href: WEB_ROUTES\.orders/);
   assert.match(navigation, /label: 'Profile'.*href: WEB_ROUTES\.account/);
   assert.match(navigation, /pathname\.startsWith\('\/orders'\)[\s\S]*?'transactions'/);
@@ -1403,7 +1403,7 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.match(account, /customer-profile-identity/);
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.orders}'));
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.favorites}'));
-  assert.doesNotMatch(account, /CustomerHeaderAction href=\\{WEB_ROUTES\\.catalog\\}/);
+  assert.ok(!account.includes('CustomerHeaderAction href={WEB_ROUTES.catalog}'));
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.owner}'));
   assert.doesNotMatch(account, /customer-profile-section|Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
@@ -2169,7 +2169,7 @@ test('shared storefront chrome hides the footer on Home, Owner and customer acco
   assert.ok(navigation.includes("const isCatalogPage = pathname.startsWith('/catalog');"));
   assert.ok(navigation.includes("const isOrdersPage = pathname.startsWith('/orders');"));
   assert.ok(navigation.includes("const isHomePage = pathname === '/';"));
-  assert.ok(navigation.includes("{!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}"));
+  assert.ok(navigation.includes("{!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && !isFavoritesPage && <StoreFooter/>}"));
   assert.ok(navigation.includes("pathname.startsWith('/orders')"));
   assert.ok(navigation.includes('<StoreBottomNav active={active}/>'));
 });
