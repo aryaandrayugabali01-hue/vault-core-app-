@@ -151,3 +151,35 @@ Connected Neon database `vault_core` was inspected read-only:
 ## Production deployment and sales readiness
 
 **DEPLOYED — CATALOG READY FOR TRANSACTION TESTING; GENERAL-SALES UAT PENDING.** Neon read-back confirms 16 ACTIVE commercial SKUs, 16 current Owner-attested APPROVED reviews, 16 available source-bound inventory units, and 17 active marketplace categories. TEST fixtures remain isolated. Actual customer payment/delivery/refund acceptance, IDOR, backup/restore, and Owner release approval remain pending.
+
+
+## Latest verified production state — 24 December 2026
+
+This dated addendum supersedes older migration counts and deployment references above where they differ.
+
+### Application deployment
+- PR [#77](https://github.com/aryaandrayugabali01-hue/vault-core-app-/pull/77) was merged to `main`.
+- Merged source commit: `0a6bb798af8dd1ebf51f6d06f38c9e19daaf6fb6`.
+- CI [run 51469742119](https://github.com/aryaandrayugabali01-hue/vault-core-app-/actions/runs/51469742119) passed: 156 tests, frontend build, and API Worker dry-run.
+- Production deployment [run 51469937962](https://github.com/aryaandrayugabali01-hue/vault-core-app-/actions/runs/51469937962) completed SUCCESS. The existing `vault-core-api`, `vault-core-web`, `vault-core-gateway`, Hyperdrive, three custom domains, and Telegram webhook were retained and verified. No replacement Worker or database was created.
+
+### CR-05 rights enforcement
+- The historical CR-18 migration `030_product_availability_and_account_sales.sql` was corrected so it no longer removes CR-05 rights-review/source-binding protections.
+- Migration `038_restore_cr05_rights_enforcement.sql` was applied to the existing Neon production database.
+- Neon migration registry now contains 39 entries, through migration 038. The exact applied checksums are recorded in `schema_migrations`.
+- Database triggers verified active:
+  - `trg_products_rights_activation`
+  - `trg_inventory_rights_source`
+  - `trg_product_rights_review_restrictions`
+- A rollback-only production probe confirmed invalid review changes and unbound available inventory are rejected, and invalidating a review pauses the SKU and quarantines unreserved stock. All probe changes were rolled back.
+- Post-migration read-back: 16 commercial products remain ACTIVE; 16/16 have an APPROVED, Owner-attested, complete, unexpired current review; 16/16 AVAILABLE inventory units remain bound to the current review with a source reference.
+- Post-migration order/transaction state was unchanged: 19 orders, 2 Dipayuk transactions, 0 wallet top-ups, and 0 wallet ledger entries. The 16 rights-review events also remain unchanged.
+
+### Remaining release gates
+- No successful live customer XTR payment, Dipayuk QRIS payment, refund, wallet top-up, or customer handover was established by this verification. Transaction acceptance remains pending UAT.
+- IDOR/customer-object isolation has new source-level regression coverage; a full dynamic penetration test remains pending.
+- Automated database backup and a tested restore rehearsal remain outstanding.
+- API rate limiting still uses the in-process default store. Edge-level/shared-store protection is required before multi-instance scaling.
+- General-sales release approval and Owner UAT remain pending.
+
+**Current disposition: application deployment SUCCESS; CR-05 rights enforcement deployed and verified; production transaction/security recovery UAT remains OPEN.**
