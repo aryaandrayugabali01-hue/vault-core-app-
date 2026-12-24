@@ -69,10 +69,10 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- Owner V4 may stage a non-sellable stock slot before the rights review exists.
-  -- Such a row is always UNAVAILABLE and cannot be reserved or sold. The Owner
-  -- approval endpoint binds it to the approved review before making it AVAILABLE.
-  IF NEW.status = 'UNAVAILABLE' AND NEW.rights_review_id IS NULL THEN
+  -- UNAVAILABLE inventory is a non-sellable staging/holding state. It may retain
+  -- an expired or superseded review while Owner resolves or rebinds it. Every
+  -- transition to AVAILABLE is validated below, including direct SQL updates.
+  IF NEW.status = 'UNAVAILABLE' THEN
     RETURN NEW;
   END IF;
 
