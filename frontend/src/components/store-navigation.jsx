@@ -11,6 +11,7 @@ function NavigationIcon({ name }) {
   if (name === 'cart') return <svg {...common}><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 1.9-1.4L21 9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>;
   if (name === 'user') return <svg {...common}><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"/></svg>;
   if (name === 'home') return <svg {...common}><path d="m3.5 10 8.5-7 8.5 7M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg>;
+  if (name === 'heart') return <svg {...common}><path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z"/></svg>;
   if (name === 'catalog') return <svg {...common}><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg>;
   if (name === 'category') return <svg {...common}><path d="m12 2.8 9.2 9.2-9.2 9.2L2.8 12z"/><circle cx="12" cy="12" r="2"/></svg>;
   if (name === 'help') return <svg {...common}><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-2.4A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 10a3 3 0 0 1 6 0c0 1.5-3 2-3 4M12 16.8h.01"/></svg>;
@@ -67,6 +68,7 @@ export function StoreBottomNav({ active = 'dashboard', embedded = false }) {
   const selected = {
     dashboard: active === 'dashboard',
     catalog: active === 'catalog' || active === 'categories',
+    favorites: active === 'favorites',
     transactions: active === 'transactions',
     help: active === 'help',
     account: accountView || active === 'account'
@@ -79,7 +81,7 @@ export function StoreBottomNav({ active = 'dashboard', embedded = false }) {
   ];
   const customerItems = [
     { id: 'dashboard', label: 'Home', icon: 'home', href: WEB_ROUTES.home },
-    { id: 'catalog', label: 'Store', icon: 'catalog', href: WEB_ROUTES.catalog },
+    { id: 'favorites', label: 'Favorit', icon: 'heart', href: WEB_ROUTES.favorites },
     { id: 'transactions', label: 'My Orders', icon: 'receipt', href: WEB_ROUTES.orders },
     { id: 'account', label: 'Profile', icon: 'user', href: WEB_ROUTES.account }
   ];
@@ -132,14 +134,14 @@ export function StoreChrome() {
       if (hash === '#catalog-footer-support' || hash === '#catalog-footer-buy-guide' || hash === '#catalog-footer-warranty') {
         setActiveOverride('help');
       } else if (hash === '#categories') {
-        setActiveOverride('catalog');
+        setActiveOverride('dashboard');
       } else {
         setActiveOverride(null);
       }
     };
     const syncNavigationState = (event) => {
       const next = event.detail;
-      if (next === 'account' || next === 'catalog' || next === 'help' || next === 'transactions') setActiveOverride(next);
+      if (next === 'account' || next === 'catalog' || next === 'favorites' || next === 'help' || next === 'transactions') setActiveOverride(next);
     };
 
     syncHash();
@@ -155,18 +157,21 @@ export function StoreChrome() {
     ? 'owner'
     : pathname.startsWith('/account')
       ? 'account'
-      : pathname.startsWith('/orders')
-        ? 'transactions'
+      : pathname.startsWith('/favorites')
+        ? 'favorites'
+        : pathname.startsWith('/orders')
+          ? 'transactions'
         : activeOverride || (pathname.startsWith('/catalog') ? 'catalog' : 'dashboard');
 
   const isOwnerPage = pathname.startsWith('/admin');
   const isAccountPage = pathname === '/account' || pathname.startsWith('/account/');
   const isCatalogPage = pathname.startsWith('/catalog');
   const isOrdersPage = pathname.startsWith('/orders');
+  const isFavoritesPage = pathname.startsWith('/favorites');
   const isHomePage = pathname === '/';
 
   return <>
-    {!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}
+    {!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && !isFavoritesPage && <StoreFooter/>}
     <div className="store-bottom-nav-shell">
       <StoreBottomNav active={active}/>
     </div>

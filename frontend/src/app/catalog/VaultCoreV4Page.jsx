@@ -9,6 +9,7 @@ import { WEB_ROUTES, customerLoginHref } from '../../lib/routes.js';
 import { CustomerStoreHeader, CustomerHeaderAction, NavigationIcon } from '../../components/store-navigation.jsx';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+const FAVORITES_STORAGE_KEY = 'vault-core-web-favorites-v1';
 const GROUPS = ['Akun','Jasa Joki','Skin','Gift Hero','Gift Item','Item In-Game','Produk Lainnya'];
 const GAME_NAMES = { MLBB:'Mobile Legends', FF:'Free Fire', ROBLOX:'Roblox', GI:'Genshin Impact' };
 const MARKET_GAME_CODE = { MLBB:'MLBB', FF:'FREE_FIRE', ROBLOX:'ROBLOX', GI:'GENSHIN' };
@@ -79,8 +80,10 @@ function matchesMlbb(product, filters) {
   return true;
 }
 
-export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
+export default function VaultCoreV4Catalog({ initialCategory = 'ALL', favoritesOnly = false } = {}) {
   const [variants,setVariants] = useState([]);
+  const [favoriteIds,setFavoriteIds] = useState([]);
+  const [favoritesRestored,setFavoritesRestored] = useState(false);
   const [customer,setCustomer] = useState(null);
   const [walletBalanceIdr,setWalletBalanceIdr] = useState(null);
   const [checkoutMethod,setCheckoutMethod] = useState('QRIS');
@@ -117,6 +120,29 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       setLoading(false);
     }
   },[]);
+
+  useEffect(() => {
+    const syncFavorites = () => {
+      try {
+        const stored = JSON.parse(window.localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]');
+        const ids = Array.isArray(stored) ? stored.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0) : [];
+        setFavoriteIds([...new Set(ids)]);
+      } catch {
+        setFavoriteIds([]);
+      }
+      setFavoritesRestored(true);
+    };
+    syncFavorites();
+    window.addEventListener('storage',syncFavorites);
+    return () => window.removeEventListener('storage',syncFavorites);
+  },[]);
+
+  useEffect(() => {
+    if (!favoritesRestored) return;
+    try {
+      window.localStorage.setItem(FAVORITES_STORAGE_KEY,JSON.stringify(favoriteIds));
+    } catch {}
+  },[favoriteIds,favoritesRestored]);
 
   const loadCustomer = useCallback(async () => {
     const initData = getInitData();
@@ -288,13 +314,20 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   [flatProducts]);
 
   const visibleProducts = useMemo(() => flatProducts.filter((product) => {
+    if (favoritesOnly && !favoriteIds.includes(product.id)) return false;
     if (game !== 'ALL' && product.game_code !== game) return false;
     if (group !== 'ALL' && product.group !== group) return false;
     const haystack = [product.name,product.description,product.variant_name,product.game].join(' ').toLowerCase();
     if (search && !haystack.includes(search.toLowerCase())) return false;
     if (product.game_code === 'MLBB' && product.group === 'Akun' && !matchesMlbb(product,filters)) return false;
     return true;
-  }),[flatProducts,game,group,search,filters]);
+  }),[flatProducts,game,group,search,filters,favoritesOnly,favoriteIds]);
+
+  const toggleFavorite = (productId) => {
+    const id = Number(productId);
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    setFavoriteIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current,id]);
+  };
 
   const availableGroups = useMemo(() => {
     const present = GROUPS.filter((category) =>
@@ -481,29 +514,29 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           </section>
         )}
         <section className="vc4-page-head">
-          <h1>Katalog<span>.</span></h1>
+          <h1>{favoritesOnly ? 'Favorit' : 'Katalog'}<span>.</span></h1>
           <div>
-            <h2>Produk game dan layanan digital pilihan.</h2>
-            <p>Pilih game dan jenis produk. Harga, ketersediaan, dan estimasi mengikuti listing backend.</p>
+            <h2>{favoritesOnly ? 'Koleksi produk yang kamu simpan.' : 'Produk game dan layanan digital pilihan.'}</h2>
+            <p>{favoritesOnly ? 'Semua produk yang kamu tandai dengan ikon hati akan muncul di sini.' : 'Pilih game dan jenis produk. Harga, ketersediaan, dan estimasi mengikuti listing backend.'}</p>
           </div>
         </section>
 
-        <section className="vc4-game-row" id="game-catalog" aria-label="Pilih game">
+        {!favoritesOnly && <section className="vc4-game-row" id="game-catalog" aria-label="Pilih game">
           <button type="button" className={game==='ALL'?'selected':''} onClick={() => setGame('ALL')}>
             <span className="vc4-game-tile vc4-all-games">VC</span><span>Semua</span>
           </button>
           {Object.entries(GAME_NAMES).map(([code,label]) => <button type="button" key={code} className={game===code?'selected':''} onClick={() => setGame(code)}>
             <span className="vc4-game-tile"><img src={GAME_ART[MARKET_GAME_CODE[code]]} alt="" loading="lazy"/></span><span>{label}</span>
           </button>)}
-        </section>
+        </section>}
 
-        <section className="vc4-filter-bar" aria-label="Jenis produk">
+        {!favoritesOnly && <section className="vc4-filter-bar" aria-label="Jenis produk">
           {['ALL',...availableGroups].map((item) => <button type="button" key={item} className={group===item?'active':''} onClick={() => setGroup(item)}>
             {item==='ALL'?'Semua jenis':item==='Jasa Joki'?'Joki':item}
           </button>)}
-        </section>
+        </section>}
 
-        <section className={"vc4-featured-hero vc4-featured-hero-compact " + (featuredProduct ? "has-product" : "no-product")} aria-label="Sorotan katalog">
+        {!favoritesOnly && <section className={"vc4-featured-hero vc4-featured-hero-compact " + (featuredProduct ? "has-product" : "no-product")} aria-label="Sorotan katalog">
           <div className="vc4-featured-copy">
             <div className="vc4-featured-kicker"><span>VAULT CORE PICKS</span><span className="vc4-featured-live">KATALOG AKTIF</span></div>
             <h2>{featuredProduct ? featuredProduct.name : 'Temukan akun game pilihanmu.'}</h2>
@@ -516,9 +549,9 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           <div className="vc4-featured-art" aria-hidden="true">
             <img src={GAME_ART[MARKET_GAME_CODE[featuredProduct?.game_code]] || GAME_ART.MLBB} alt="" loading="lazy"/>
           </div>
-        </section>
+        </section>}
 
-        {game==='MLBB' && group==='Akun' && <section className="vc4-mlbb-filters">
+        {!favoritesOnly && game==='MLBB' && group==='Akun' && <section className="vc4-mlbb-filters">
           <div className="vc4-mlbb-head"><strong>Filter akun MLBB</strong><button type="button" onClick={()=>setFiltersOpen((v)=>!v)}>{filtersOpen?'Tutup filter':'Tampilkan filter'}</button></div>
           {filtersOpen && <div className="vc4-mlbb-grid">
             <label>Win Rate (%)<span><input type="number" min="0" max="100" placeholder="Min" value={filters.winMin} onChange={(e)=>setFilters({...filters,winMin:e.target.value})}/><input type="number" min="0" max="100" placeholder="Maks" value={filters.winMax} onChange={(e)=>setFilters({...filters,winMax:e.target.value})}/></span></label>
@@ -532,10 +565,10 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
         {notice && <div className="vc4-notice" role="status">{notice}<button type="button" onClick={()=>setNotice('')} aria-label="Tutup">×</button></div>}
         {error && <div className="vc4-error">{error}<button type="button" onClick={loadCatalog}>Coba lagi</button></div>}
-        {loading
+        {(loading || (favoritesOnly && !favoritesRestored))
           ? <div className="vc4-product-skeleton-grid" aria-label="Memuat produk">{Array.from({length:4},(_,i)=><div className="vc4-product-skeleton" key={i}><b className="vc4-skeleton-art"/><i className="vc4-skeleton-line"/><i className="vc4-skeleton-line short"/></div>)}</div>
           : <section className="vc4-products-section">
-              <div className="vc4-products-heading"><div><span>STORE · KATALOG AKTIF</span><h2>{group==='ALL'?'Produk tersedia':group==='Jasa Joki'?'Layanan Joki':group==='Item In-Game'?'Item In-Game':group==='Produk Lainnya'?'Produk Lainnya':['Skin','Gift Hero','Gift Item'].includes(group)?group:'Akun game'}</h2></div><small>{visibleProducts.length} produk</small></div>
+              <div className="vc4-products-heading"><div><span>{favoritesOnly ? 'KOLEKSI PRIBADI' : 'KATALOG · PRODUK AKTIF'}</span><h2>{favoritesOnly ? 'Produk favorit' : group==='ALL'?'Produk tersedia':group==='Jasa Joki'?'Layanan Joki':group==='Item In-Game'?'Item In-Game':group==='Produk Lainnya'?'Produk Lainnya':['Skin','Gift Hero','Gift Item'].includes(group)?group:'Akun game'}</h2></div><small>{visibleProducts.length} {favoritesOnly ? 'tersimpan' : 'produk'}</small></div>
               {visibleProducts.length>0
                 ? <div className="vc4-product-grid">
                     {visibleProducts.map((product)=>{
@@ -544,6 +577,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                         && Number.isSafeInteger(Number(product.sale_price_idr)) && Number(product.sale_price_idr)>0;
                       const statusLabel=isIndent?'Inden':available?'Ready':'Habis';
                       const statusClass=isIndent?'is-pending':available?'is-ready':'is-unavailable';
+                      const favorite = favoriteIds.includes(product.id);
                       return <article className="vc4-product-tile" key={product.id}>
                         <button type="button" className="vc4-product-tile-main" onClick={()=>setSelected({variant_id:Number(product.variant_id),product})} aria-label={'Detail '+product.name}>
                           <span className="vc4-product-tile-art">
@@ -558,13 +592,14 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                             <PriceDisplay product={product} compact/>
                           </span>
                         </button>
+                        <button type="button" className={'vc4-favorite-toggle'+(favorite?' is-active':'')} onClick={()=>toggleFavorite(product.id)} aria-label={favorite?'Hapus '+product.name+' dari favorit':'Simpan '+product.name+' ke favorit'} aria-pressed={favorite} title={favorite?'Hapus dari favorit':'Simpan ke favorit'}><NavigationIcon name="heart"/></button>
                         <div className="vc4-product-tile-actions">
                           <button type="button" disabled={!available} onClick={()=>addToCart(product)}>{available?'Tambah':'Tidak tersedia'}</button>
                         </div>
                       </article>;
                     })}
                   </div>
-                : <div className="vc4-empty"><h2>Produk tidak ditemukan.</h2><p>Ubah game, jenis produk, atau kata pencarian.</p></div>}
+                : <div className="vc4-empty"><h2>{favoritesOnly ? 'Belum ada produk favorit.' : 'Produk tidak ditemukan.'}</h2><p>{favoritesOnly ? 'Tekan ikon hati pada kartu produk untuk menyimpannya di daftar ini.' : 'Ubah game, jenis produk, atau kata pencarian.'}</p>{favoritesOnly && <a className="vc4-favorites-browse" href={WEB_ROUTES.catalog}>Jelajahi katalog</a>}</div>}
             </section>}
       </main>
 
@@ -585,11 +620,11 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
       {selected && <div className="vc4-overlay vc4-detail-overlay" role="presentation" onClick={()=>setSelected(null)}>
         <section className="vc4-dialog vc4-detail-dialog" role="dialog" aria-modal="true" aria-label="Detail produk" onClick={(e)=>e.stopPropagation()}>
           <header className="vc4-detail-header">
-            <button type="button" className="vc4-detail-back" onClick={()=>setSelected(null)} aria-label="Kembali ke katalog">
+            <button type="button" className="vc4-detail-back" onClick={()=>setSelected(null)} aria-label={favoritesOnly ? 'Kembali ke favorit' : 'Kembali ke katalog'}>
               <span aria-hidden="true">‹</span> Kembali
             </button>
             <span>Detail Produk</span>
-            <span className="vc4-detail-header-spacer" aria-hidden="true"/>
+            {selected.product && <button type="button" className={'vc4-detail-favorite'+(favoriteIds.includes(selected.product.id)?' is-active':'')} onClick={()=>toggleFavorite(selected.product.id)} aria-label={favoriteIds.includes(selected.product.id)?'Hapus '+selected.product.name+' dari favorit':'Simpan '+selected.product.name+' ke favorit'} aria-pressed={favoriteIds.includes(selected.product.id)}><NavigationIcon name="heart"/></button>}
           </header>
           <div className="vc4-detail-scroll">
             <span className="vc4-eyebrow">{activeVariant?.game} · {activeVariant?.category}</span>

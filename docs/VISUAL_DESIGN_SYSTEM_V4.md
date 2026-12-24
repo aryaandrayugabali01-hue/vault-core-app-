@@ -62,11 +62,11 @@ Checkout behavior is unchanged: website order creation and dynamic Dipayuk QRIS 
 Customer bottom-navigation order is fixed:
 
 1. Home
-2. Store
+2. Favorit
 3. My Orders
 4. Profile
 
-The dock uses a near-black/charcoal surface, violet outline and lime active item. It respects the device safe area and must not cover page content. The footer uses the same dark/purple tokens.
+The Store tab is removed from the customer dock. The catalogue route /catalog remains available through Home and product links. The Favorit tab opens /favorites; saved product IDs persist in the current browser and are rendered against the live backend catalogue. The dock uses a near-black/charcoal surface, violet outline and lime active item. It respects the device safe area and must not cover page content. The footer uses the same dark/purple tokens.
 
 ## 7. Protected application behavior
 
@@ -88,7 +88,7 @@ This is a presentation and public read-only activity-summary change.
 - [ ] Joki cards are based on actual master variants and backend website-listable SKUs.
 - [ ] Activity shows no more than three paid-order summaries and no personal or payment data.
 - [ ] Store and Detail use the same dark/purple/lime system.
-- [ ] Bottom navigation remains Home → Store → My Orders → Profile.
+- [ ] Bottom navigation remains Home → Favorit → My Orders → Profile.
 - [ ] CI verifies Home structure, V4 CSS marker, asset availability and public CSS cache-busting URL.
 - [ ] Production smoke tests fetch the new Home HTML, stylesheet version and controller artwork from the public domain.
 
@@ -99,7 +99,7 @@ This Owner-approved change overrides the Home-only composition in Sections 2 and
 - The website Home content ends immediately after the Joki section.
 - Do not render the Recent Activity section, VAULT CORE benefits section, or shared global footer on the root route (/).
 - The removed footer includes the Info Produk / Status Pesanan trust strip, brand description, footer links, and copyright line.
-- Keep the fixed customer bottom navigation unchanged: Home → Store → My Orders → Profile.
+- Keep the fixed customer bottom navigation in the approved order: Home → Favorit → My Orders → Profile.
 - Keep the shared footer on the other routes where StoreChrome already renders it. This is a route-scoped Home change, not a global footer deletion.
 - Telegram Mini App Home and its activity feed remain unchanged. The shared read-only activity API remains available to the Mini App.
 - Catalog, pricing, inventory, checkout, QRIS, wallet, orders, authentication, fulfillment, backend routes, and database are outside this change.
