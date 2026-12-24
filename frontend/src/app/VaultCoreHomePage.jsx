@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WEB_ROUTES, catalogHref } from '../lib/routes.js';
 import { CustomerHeaderAction, NavigationIcon } from '../components/store-navigation.jsx';
+import { getFavoriteProductIds, toggleFavoriteProduct } from '../lib/favorites.js';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const GAME_CARDS = [
@@ -32,7 +33,7 @@ const HOME_PROMO_SLIDES = [
     title:'Akun Game Pilihan',
     highlight:'Premium Vault Core',
     description:'Temukan akun MLBB, Free Fire, Roblox dan Genshin sesuai kebutuhanmu.',
-    cta:'Jelajahi Store',
+    cta:'Jelajahi Katalog',
     href:WEB_ROUTES.catalog
   },
   {
@@ -98,6 +99,7 @@ function SectionHeading({ title, href = WEB_ROUTES.catalog, action = 'Lihat Semu
 }
 
 function ProductCard({ product }) {
+  const [favorite,setFavorite] = useState(false);
   const price = Number(product.sale_price_idr || 0);
   const availability = getHomeProductAvailability(product);
   const isIndent = availability.toLowerCase().startsWith('inden');
@@ -107,26 +109,46 @@ function ProductCard({ product }) {
   const href = catalogHref({game:product.game_code,group:product.group || 'Akun',product:product.id});
   const fallback = ART_BY_CODE[product.game_code] || ART_BY_CODE.MLBB;
 
+  useEffect(() => {
+    const sync = () => setFavorite(getFavoriteProductIds().includes(String(product.id)));
+    sync();
+    window.addEventListener('vaultcore:favorites-changed',sync);
+    window.addEventListener('storage',sync);
+    return () => {
+      window.removeEventListener('vaultcore:favorites-changed',sync);
+      window.removeEventListener('storage',sync);
+    };
+  },[product.id]);
+
+  const toggle = () => {
+    const ids = toggleFavoriteProduct(product.id);
+    setFavorite(ids.includes(String(product.id)));
+  };
+
   return (
-    <a href={href} className={'product-card'+(gold?' tier-gold':'')}>
-      <div className="product-art">
-        <img className={product.image_url?'is-product-image':'is-game-icon'} src={product.image_url||fallback} alt="" loading="lazy"/>
-      </div>
-      <span className={'product-availability-dot'+availabilityClass}><i/>{statusLabel}</span>
-      {gold && <span className="tier-gold-label">GOLD · BEST VALUE</span>}
-      <div className="product-copy">
-        <small>{product.game} · {product.variant_subtype || product.group}</small>
-        <b>{product.name}</b>
-        <div className="price small"><b>{formatIdr(price)}</b></div>
-        {isIndent && <small className="product-stock-caption">{availability}</small>}
-      </div>
-    </a>
+    <article className={'product-card'+(gold?' tier-gold':'')}>
+      <a href={href} className="product-card-link">
+        <div className="product-art">
+          <img className={product.image_url?'is-product-image':'is-game-icon'} src={product.image_url||fallback} alt="" loading="lazy"/>
+        </div>
+        <span className={'product-availability-dot'+availabilityClass}><i/>{statusLabel}</span>
+        {gold && <span className="tier-gold-label">GOLD · BEST VALUE</span>}
+        <div className="product-copy">
+          <small>{product.game} · {product.variant_subtype || product.group}</small>
+          <b>{product.name}</b>
+          <div className="price small"><b>{formatIdr(price)}</b></div>
+          {isIndent && <small className="product-stock-caption">{availability}</small>}
+        </div>
+      </a>
+      <button className={'home-favorite-toggle'+(favorite?' is-active':'')} type="button" onClick={toggle} aria-label={favorite?'Hapus dari favorit':'Tambahkan ke favorit'} aria-pressed={favorite}>
+        <NavigationIcon name="heart"/>
+      </button>
+    </article>
   );
 }
-
 function JokiCard({ variant }) {
   const readyCount = (Array.isArray(variant.skus) ? variant.skus : [])
-    .filter((product) => product.is_available === true && product.is_website_purchaseable === true).length;
+    .filter(isWebsiteSellable).length;
   const art = ART_BY_CODE[variant.game_code] || ART_BY_CODE.MLBB;
   const href = catalogHref({game:variant.game_code,group:'Jasa Joki'});
 
@@ -223,7 +245,7 @@ export default function VaultCoreHomePage() {
     return accountProducts.filter((product) => matchesTier(product,activeFilter)).slice(0,2);
   },[activeFilter,accountProducts,jokiProducts]);
   const jokiByGame = ['MLBB','FF','ROBLOX','GI']
-    .map((code) => services.find((variant) => variant.game_code === code))
+    .map((code) => services.find((variant) => variant.game_code === code && (variant.skus || []).some(isWebsiteSellable)))
     .filter(Boolean);
 
   return (
