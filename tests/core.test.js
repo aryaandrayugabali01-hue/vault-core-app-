@@ -1422,10 +1422,6 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-profile-auth-clean-layout'));
   assert.ok(deploymentWorkflow.includes('customer-profile-panel'));
   assert.ok(deploymentWorkflow.includes('customer-profile-menu-item'));
-
-});
-
-
   assert.match(account, /customer-wallet-card/);
   const profileMenuOrder = ['Promo','Tentang VAULT CORE','Identitas Brand','Hubungi Kami','Aturan Penggunaan','Kebijakan Pengembalian Dana','Kebijakan Privasi'];
   let lastProfileMenuIndex = -1;
