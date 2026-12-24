@@ -121,6 +121,11 @@ test('workers.dev is disabled for API and Web in committed Worker configurations
 test('Profile and Home layouts declare desktop and mobile responsive geometry', () => {
   const profile = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
   const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('../frontend/src/app/mobile-app.css', import.meta.url), 'utf8');
+  const miniCss = readFileSync(new URL('../frontend/public/miniapp/app.css', import.meta.url), 'utf8');
+  assert.match(shell, /\.vc-mobile-app\{width:100%;max-width:none/);
+  assert.match(shell, /@media\(min-width:768px\)/);
+  assert.match(miniCss, /#app\{position:relative;width:min\(100%,430px\)/);
   assert.match(profile, /@media\(max-width:800px\)/);
   assert.match(profile, /@media\(max-width:520px\)/);
   assert.match(premium, /\.customer-profile-panel:not\(\.is-auth-mode\)[\s\S]*?grid-template-columns:minmax\(0,1\.35fr\)/);
