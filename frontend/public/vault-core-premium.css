@@ -4044,3 +4044,32 @@ body {
   .vc-mobile-app .customer-profile-auth-heading h2 {font-size:19px!important}
   .vc-mobile-app .customer-profile-register-prompt {font-size:13px!important}
 }
+
+
+/* Responsive Home cards: two columns on phones, four on desktop; favourite action stays separate from the product link. */
+.home-v3{width:min(100%,1200px)!important;max-width:1200px!important;margin:0 auto!important;min-width:0!important}
+.home-v3 .home-v4-header,.home-v3 .vc-home-section{min-width:0!important}
+.home-v3 .home-featured-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+.home-v3 .home-featured-grid .product-card{position:relative!important;display:block!important;min-width:0!important;max-width:100%!important;overflow:hidden!important}
+.home-v3 .home-featured-grid .product-card-link{display:block!important;min-width:0!important;color:inherit!important;text-decoration:none!important}
+.home-v3 .home-featured-grid .product-art{width:100%!important;aspect-ratio:1.35!important;height:auto!important;overflow:hidden!important}
+.home-v3 .home-featured-grid .product-art img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+.home-v3 .home-favorite-toggle{position:absolute!important;z-index:5!important;top:9px!important;right:9px!important;display:grid!important;width:34px!important;height:34px!important;place-items:center!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:10px!important;background:rgba(11,11,15,.84)!important;color:#D8B4FE!important;backdrop-filter:blur(8px)}
+.home-v3 .home-favorite-toggle svg{width:18px!important;height:18px!important}
+.home-v3 .home-favorite-toggle.is-active{border-color:rgba(163,245,43,.5)!important;background:rgba(20,35,10,.92)!important;color:#C7F69A!important}
+.home-v3 .home-featured-grid .product-copy{min-width:0!important;overflow-wrap:anywhere!important}
+.home-v3 .home-featured-grid .product-copy>b{min-height:2.7em!important;overflow:hidden!important}
+.home-v3 .home-joki-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.home-v3 .home-joki-card{min-width:0!important}
+@media(min-width:800px){
+  .home-v3{padding-right:clamp(20px,4vw,42px)!important;padding-left:clamp(20px,4vw,42px)!important}
+  .home-v3 .home-featured-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}
+  .home-v3 .home-joki-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .home-v3 .home-v4-games{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(max-width:420px){
+  .home-v3{padding-right:12px!important;padding-left:12px!important}
+  .home-v3 .home-featured-grid{gap:8px!important}
+  .home-v3 .home-favorite-toggle{top:7px!important;right:7px!important;width:31px!important;height:31px!important}
+  .home-v3 .home-v4-header-row{min-width:0!important}
+}
