@@ -1,6 +1,6 @@
 /* VAULT CORE mobile-only app shell: a consistent smartphone canvas on every route. */
 
-.vc-mobile-app{width:min(100%,430px);max-width:430px;min-height:100dvh;margin:0 auto;position:relative;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.vc-mobile-app{width:100%;max-width:none;min-height:100dvh;margin:0 auto;position:relative;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 
 .vc-mobile-app>*{min-width:0}
 
@@ -174,4 +174,48 @@ background:rgba(9,13,20,.95);}
     font-size:9px!important;
     line-height:1.15!important;
   }
+}
+
+
+/* Desktop presentation: the website uses the available viewport; Telegram Mini App keeps its own 430px canvas in #app. */
+@media(min-width:768px){
+  .vc-mobile-app{width:100%!important;max-width:none!important;margin:0!important;padding-bottom:110px!important}
+  .vc-mobile-app .vc4-shell>.customer-store-header{width:min(100%,1120px)!important;max-width:1120px!important;margin-inline:auto!important}
+  .vc-mobile-app .vc4-main{width:min(100%,1120px)!important;max-width:1120px!important;margin-inline:auto!important;padding:48px 28px 110px!important}
+  .vc-mobile-app .vc4-page-head{grid-template-columns:1.2fr 1fr!important;gap:38px!important;margin-bottom:38px!important}
+  .vc-mobile-app .vc4-page-head h1{font-size:clamp(48px,6vw,78px)!important}
+  .vc-mobile-app .vc4-page-head h2{font-size:23px!important}
+  .vc-mobile-app .vc4-page-head p{font-size:14px!important}
+  .vc-mobile-app .vc4-nav{flex-wrap:nowrap!important;min-height:58px!important;height:58px!important;padding:0 max(24px,calc((100vw - 1160px)/2))!important}
+  .vc-mobile-app .vc4-nav-links{order:initial!important;width:auto!important;padding:0!important;gap:22px!important}
+  .vc-mobile-app .vc4-nav-actions{margin-left:0!important;gap:18px!important}
+  .vc-mobile-app .vc4-nav-links button,.vc-mobile-app .vc4-nav-actions button,.vc-mobile-app .vc4-nav-actions a{font-size:13px!important}
+  .vc-mobile-app .vc4-game-row{display:flex!important;gap:24px!important}
+  .vc-mobile-app .vc4-game-row button{min-width:84px!important}
+  .vc-mobile-app .vc4-game-tile{width:62px!important;height:62px!important}
+  .vc-mobile-app .vc4-filter-bar{flex-wrap:wrap!important;overflow:visible!important}
+  .vc-mobile-app .vc4-filter-bar input{flex:0 1 280px!important;max-width:320px!important;margin-left:auto!important}
+  .vc-mobile-app .vc4-mlbb-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .vc-mobile-app .vc4-shelf-head{grid-template-columns:1fr 1fr!important}
+  .vc-mobile-app .vc4-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;overflow:visible!important}
+  .vc-mobile-app .vc4-card{flex:initial!important;min-width:0!important;width:100%!important}
+  .vc-mobile-app .vc4-card-art{height:170px!important}
+  .vc-mobile-app .vc4-featured-hero{grid-template-columns:minmax(0,1.2fr) minmax(250px,.8fr)!important;min-height:260px!important;padding:30px!important}
+  .vc-mobile-app .vc4-featured-copy h2{font-size:clamp(28px,3.4vw,44px)!important}
+  .vc-mobile-app .vc4-featured-copy p{font-size:13px!important}
+  .vc-mobile-app .vc4-featured-art{min-height:200px!important}
+  .vc-mobile-app .vc4-featured-art img{width:min(230px,90%)!important;max-height:220px!important}
+  .vc-mobile-app .admin-shell{width:min(100%,1120px)!important;max-width:1120px!important;margin-inline:auto!important;padding:0 28px 40px!important}
+  .vc-mobile-app .admin-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .vc-mobile-app .admin-form .span-2{grid-column:1/-1!important}
+  .vc-mobile-app .admin-form .admin-primary{grid-column:1/-1!important}
+  .vc-mobile-app .admin-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .vc-mobile-app .vco-hero{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr)!important;align-items:center!important;max-width:1120px!important}
+  .vc-mobile-app .vco-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .vc-mobile-app .vco-product-layout{grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr)!important}
+  .vc-mobile-app .vco-section-head{align-items:center!important;flex-direction:row!important}
+  .vc-mobile-app .store-global-footer-inner{max-width:1120px!important;margin-inline:auto!important;padding:30px 28px 112px!important}
+  .vc-mobile-app .store-footer-columns{grid-template-columns:minmax(0,1.4fr) minmax(260px,.6fr)!important;gap:44px!important}
+  .vc-mobile-app .store-bottom-nav-shell{width:min(100%,720px)!important;max-width:720px!important;padding:8px 12px!important}
+  .vc-mobile-app .dashboard-bottom-nav:not(.dashboard-bottom-nav-embedded){width:100%!important;max-width:700px!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
