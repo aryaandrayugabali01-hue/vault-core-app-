@@ -1313,7 +1313,8 @@ test('Customer web navigation opens My Orders as a dedicated page, not a catalog
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /label: 'Home'.*href: WEB_ROUTES\.home/);
-  assert.match(navigation, /label: 'Store'.*href: WEB_ROUTES\.catalog/);
+  assert.match(navigation, /label: 'Favorit'.*href: WEB_ROUTES\.favorites/);
+  assert.ok(navigation.includes("const isHomePage = pathname === '/';"));
   assert.match(navigation, /label: 'My Orders'.*href: WEB_ROUTES\.orders/);
   assert.match(navigation, /label: 'Profile'.*href: WEB_ROUTES\.account/);
   assert.match(navigation, /pathname\.startsWith\('\/orders'\)[\s\S]*?'transactions'/);
@@ -1385,6 +1386,34 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.ok(premium.includes('.vc-mobile-app .customer-profile-google-area'));
 });
 
+test('Bootstrap desktop account, checkout and orders styles remain route-scoped', () => {
+  const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  const accountCss = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
+  const catalogCss = readFileSync(new URL('../frontend/src/app/catalog/page.css', import.meta.url), 'utf8');
+  const ordersCss = readFileSync(new URL('../frontend/src/app/orders/page.css', import.meta.url), 'utf8');
+  const mobileCss = readFileSync(new URL('../frontend/src/app/mobile-app.css', import.meta.url), 'utf8');
+  const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
+
+  const mobileModalRule = premium.indexOf('@media(max-width:760px){' + String.fromCharCode(10) + '  .vc4-overlay{padding:0!important;align-items:stretch!important}');
+  assert.ok(mobileModalRule >= 0, 'full-screen dialog treatment must be scoped to mobile');
+  assert.ok(premium.indexOf('.vc4-dialog{width:min(430px,100%)!important', mobileModalRule) > mobileModalRule);
+  assert.ok(premium.includes('.customer-account-content{' + String.fromCharCode(10) + '  width:100%!important;' + String.fromCharCode(10) + '  max-width:1200px!important;'));
+  assert.ok(premium.includes('.vc-mobile-app .customer-account-content {' + String.fromCharCode(10) + '  display:flex!important;width:100%!important;max-width:1200px!important;'));
+  assert.equal(premium.includes('.vc-mobile-app .customer-profile-panel {' + String.fromCharCode(10) + '  width:100%!important'), false);
+  assert.equal(premium.includes('.vc-mobile-app .customer-profile-panel.is-auth-mode {' + String.fromCharCode(10) + '  width:100%!important'), false);
+
+  assert.ok(account.includes('className="col-12 customer-account-auth-links"'));
+  assert.ok(accountCss.includes('.customer-account-auth-links > .customer-profile-menu'));
+  assert.ok(accountCss.includes('.customer-account-primary.btn.btn-success'));
+  assert.ok(catalogCss.includes('.vc4-dialog.vc4-cart.card'));
+  assert.ok(catalogCss.includes('.vc4-payment-choice.list-group {'));
+  assert.ok(ordersCss.includes('.vc-order-card.card'));
+  assert.ok(ordersCss.includes('.vc-orders-page.container'));
+  assert.ok(mobileCss.includes('.vc-fullwidth-page'));
+  assert.ok(layout.includes('bootstrap@5.3.9/dist/css/bootstrap.min.css'));
+  assert.doesNotMatch(layout, /custom\.css/);
+});
 test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /Info Produk/);
@@ -1942,6 +1971,8 @@ test('active CSS rules do not contain repeated declarations that can reintroduce
   const files = [
     '../frontend/src/app/globals.css',
     '../frontend/src/app/mobile-app.css',
+    '../frontend/src/app/account/page.css',
+    '../frontend/src/app/orders/page.css',
     '../frontend/src/app/catalog/page.css',
     '../frontend/src/app/admin/v4/page.css',
     '../frontend/public/miniapp/app.css'
@@ -2491,4 +2522,18 @@ test('Telegram Mini App uses the V4 visual shell, backend-driven Home activity, 
   assert.match(styles, /background:\s*transparent!important/);
   assert.match(styles, /#A3E645/);
   assert.match(styles, /#9CA9AF/);
+});
+
+
+test('customer bottom navigation replaces Store with persistent Favorites and provides a favorites route', () => {
+  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
+  const routes = readFileSync(new URL('../frontend/src/lib/routes.js', import.meta.url), 'utf8');
+  const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  assert.ok(navigation.includes("{ id: 'favorites', label: 'Favorit', icon: 'heart', href: WEB_ROUTES.favorites }"));
+  assert.ok(routes.includes("favorites: '/favorites'"));
+  assert.ok(catalog.includes("localStorage.getItem('vaultcore.web.favoriteProducts')"));
+  assert.ok(catalog.includes("localStorage.setItem('vaultcore.web.favoriteProducts'"));
+  assert.ok(catalog.includes('favoritesOnly'));
+  assert.ok(catalog.includes('vc4-favorite-toggle'));
+  assert.ok(!navigation.includes("{ id: 'catalog', label: 'Store', icon: 'catalog', href: WEB_ROUTES.catalog }"));
 });

@@ -79,8 +79,9 @@ function matchesMlbb(product, filters) {
   return true;
 }
 
-export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
+export default function VaultCoreV4Catalog({ initialCategory = 'ALL', favoritesOnly = false } = {}) {
   const [variants,setVariants] = useState([]);
+  const [favoriteIds,setFavoriteIds] = useState([]);
   const [customer,setCustomer] = useState(null);
   const [walletBalanceIdr,setWalletBalanceIdr] = useState(null);
   const [checkoutMethod,setCheckoutMethod] = useState('QRIS');
@@ -281,6 +282,22 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
 
 
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('vaultcore.web.favoriteProducts') || '[]');
+      setFavoriteIds(Array.isArray(stored) ? stored.map(String) : []);
+    } catch { setFavoriteIds([]); }
+  },[]);
+
+  const toggleFavorite = (productId) => {
+    setFavoriteIds((current) => {
+      const id = String(productId);
+      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current,id];
+      try { localStorage.setItem('vaultcore.web.favoriteProducts',JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
   const featuredProduct = useMemo(() =>
     flatProducts.find((product) => product.is_available === true && product.is_website_purchaseable === true)
       || flatProducts.find((product) => product.is_website_purchaseable === true)
@@ -288,13 +305,14 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   [flatProducts]);
 
   const visibleProducts = useMemo(() => flatProducts.filter((product) => {
+    if (favoritesOnly && !favoriteIds.includes(String(product.id))) return false;
     if (game !== 'ALL' && product.game_code !== game) return false;
     if (group !== 'ALL' && product.group !== group) return false;
     const haystack = [product.name,product.description,product.variant_name,product.game].join(' ').toLowerCase();
     if (search && !haystack.includes(search.toLowerCase())) return false;
     if (product.game_code === 'MLBB' && product.group === 'Akun' && !matchesMlbb(product,filters)) return false;
     return true;
-  }),[flatProducts,game,group,search,filters]);
+  }),[flatProducts,game,group,search,filters,favoritesOnly,favoriteIds]);
 
   const availableGroups = useMemo(() => {
     const present = GROUPS.filter((category) =>
@@ -463,7 +481,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
   const noActiveSku = visibleProducts.length === 0;
 
   return (
-    <div className="vc4-shell">
+    <div className="vc4-shell vc-fullwidth-page">
       <CustomerStoreHeader>
         <CustomerHeaderAction onClick={() => setSearchOpen(true)} icon="search" label="Cari produk"/>
         <CustomerHeaderAction href={WEB_ROUTES.orders} icon="bell" label="Riwayat pesanan"/>
@@ -535,7 +553,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
         {loading
           ? <div className="vc4-product-skeleton-grid" aria-label="Memuat produk">{Array.from({length:4},(_,i)=><div className="vc4-product-skeleton" key={i}><b className="vc4-skeleton-art"/><i className="vc4-skeleton-line"/><i className="vc4-skeleton-line short"/></div>)}</div>
           : <section className="vc4-products-section">
-              <div className="vc4-products-heading"><div><span>STORE · KATALOG AKTIF</span><h2>{group==='ALL'?'Produk tersedia':group==='Jasa Joki'?'Layanan Joki':group==='Item In-Game'?'Item In-Game':group==='Produk Lainnya'?'Produk Lainnya':['Skin','Gift Hero','Gift Item'].includes(group)?group:'Akun game'}</h2></div><small>{visibleProducts.length} produk</small></div>
+              <div className="vc4-products-heading"><div><span>{favoritesOnly?'KOLEKSI PRIBADI':'STORE · KATALOG AKTIF'}</span><h2>{favoritesOnly?'Produk Favorit':group==='ALL'?'Produk tersedia':group==='Jasa Joki'?'Layanan Joki':group==='Item In-Game'?'Item In-Game':group==='Produk Lainnya'?'Produk Lainnya':['Skin','Gift Hero','Gift Item'].includes(group)?group:'Akun game'}</h2></div><small>{visibleProducts.length} produk</small></div>
               {visibleProducts.length>0
                 ? <div className="vc4-product-grid">
                     {visibleProducts.map((product)=>{
@@ -559,12 +577,13 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                           </span>
                         </button>
                         <div className="vc4-product-tile-actions">
+                          <button type="button" className={'vc4-favorite-toggle'+(favoriteIds.includes(String(product.id))?' is-active':'')} onClick={()=>toggleFavorite(product.id)} aria-pressed={favoriteIds.includes(String(product.id))} aria-label={favoriteIds.includes(String(product.id))?'Hapus dari favorit':'Simpan ke favorit'}>♥ {favoriteIds.includes(String(product.id))?'Tersimpan':'Favorit'}</button>
                           <button type="button" disabled={!available} onClick={()=>addToCart(product)}>{available?'Tambah':'Tidak tersedia'}</button>
                         </div>
                       </article>;
                     })}
                   </div>
-                : <div className="vc4-empty"><h2>Produk tidak ditemukan.</h2><p>Ubah game, jenis produk, atau kata pencarian.</p></div>}
+                : <div className="vc4-empty"><h2>Produk tidak ditemukan.</h2><p>{favoritesOnly?'Produk yang Anda simpan akan muncul di sini. Tekan ikon hati pada produk untuk menyimpannya.':'Ubah game, jenis produk, atau kata pencarian.'}</p></div>}
             </section>}
       </main>
 
@@ -609,40 +628,58 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
             </> : <p>Produk belum tersedia pada varian ini.</p>}
           </div>
           {selected.product && <div className="vc4-detail-buybar">
-            <PriceDisplay product={selected.product}/>
+            <div className="vc4-detail-actions"><button type="button" className={'vc4-favorite-toggle'+(favoriteIds.includes(String(selected.product.id))?' is-active':'')} onClick={()=>toggleFavorite(selected.product.id)} aria-pressed={favoriteIds.includes(String(selected.product.id))}>♥ {favoriteIds.includes(String(selected.product.id))?'Tersimpan':'Favorit'}</button><PriceDisplay product={selected.product}/></div>
             <button className="vc4-primary" type="button" disabled={!selected.product.is_available||!selected.product.is_website_purchaseable} onClick={()=>{if(addToCart(selected.product))setCartOpen(true);}} aria-label="Tambah ke keranjang, lanjut ke checkout">{selected.product.is_available&&selected.product.is_website_purchaseable?'Lanjut ke Checkout':'Tidak tersedia'}</button>
           </div>}
         </section>
       </div>}
 
       {cartOpen && <div className="vc4-overlay" onClick={()=>setCartOpen(false)}>
-        <section className="vc4-dialog vc4-cart" role="dialog" aria-modal="true" aria-label="Keranjang" onClick={(e)=>e.stopPropagation()}>
+        <section className="vc4-dialog vc4-cart card" role="dialog" aria-modal="true" aria-label="Keranjang" onClick={(e)=>e.stopPropagation()}>
           <button className="vc4-close" type="button" onClick={()=>{setCartOpen(false);setCartError("");}}>×</button>
-          <span className="vc4-eyebrow">VAULT CORE</span><h2>Keranjang.</h2>
+          <span className="vc4-eyebrow">VAULT CORE</span><h2>Checkout.</h2>
           {cartError && <div className="vc4-error" role="alert">{cartError}</div>}
-          {cart.length===0 ? <p>Keranjang masih kosong.</p> : cart.map((item)=><div className="vc4-cart-row" key={item.productId}>
-            <div><strong>{item.name}</strong><small>{fmtIdr(item.price)}</small></div>
-            <div><button type="button" onClick={()=>setQuantity(item.productId,item.quantity-1)}>−</button><b>{item.quantity}</b><button type="button" onClick={()=>setQuantity(item.productId,item.quantity+1)}>+</button></div>
-          </div>)}
-          <div className="vc4-total"><span>Total</span><strong>{fmtIdr(totalIdr)}</strong></div>
-          <div className="vc4-payment-choice" role="radiogroup" aria-label="Metode pembayaran">
-            <label className={checkoutMethod==='QRIS'?'is-selected':''}>
-              <input type="radio" name="vc4-payment-method" value="QRIS" checked={checkoutMethod==='QRIS'} onChange={()=>setCheckoutMethod('QRIS')}/>
-              <span><b>QRIS Dinamis</b><small>Bayar langsung melalui QRIS.</small></span>
-            </label>
-            <label className={checkoutMethod==='WALLET_BALANCE'?'is-selected':''}>
-              <input type="radio" name="vc4-payment-method" value="WALLET_BALANCE" checked={checkoutMethod==='WALLET_BALANCE'} onChange={()=>setCheckoutMethod('WALLET_BALANCE')}/>
-              <span><b>Saldo VAULT CORE</b><small>{walletBalanceIdr===null?'Saldo belum dimuat':('Saldo tersedia '+fmtIdr(walletBalanceIdr))}</small></span>
-            </label>
-          </div>
-          {checkoutMethod==='WALLET_BALANCE'&&walletBalanceInsufficient&&(
-            <div className="vc4-wallet-insufficient" role="status">
-              <span>{!customer?'Masuk untuk melihat saldo.':walletBalanceIdr===null?'Memuat saldo akun…':'Saldo tidak mencukupi untuk pesanan ini.'}</span>
-              {customer&&walletBalanceIdr!==null&&<a href={WEB_ROUTES.account}>Top up saldo</a>}
-              {!customer&&<a href={customerLoginHref(WEB_ROUTES.catalog)}>Masuk akun</a>}
+          <div className="row g-4 vc4-checkout-layout">
+            <div className="col-12 col-lg-7 vc4-checkout-details">
+              <section className="card vc4-checkout-card">
+                <h3>Produk pesanan</h3>
+                <div className="list-group vc4-checkout-items">
+                  {cart.length===0 ? <div className="list-group-item vc4-checkout-empty">Keranjang masih kosong.</div> : cart.map((item)=><div className="vc4-cart-row list-group-item" key={item.productId}>
+                    <div><strong>{item.name}</strong><small>{fmtIdr(item.price)}</small></div>
+                    <div className="vc4-quantity-control"><button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setQuantity(item.productId,item.quantity-1)} aria-label="Kurangi jumlah">−</button><b className="tabular-nums">{item.quantity}</b><button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setQuantity(item.productId,item.quantity+1)} aria-label="Tambah jumlah">+</button></div>
+                  </div>)}
+                </div>
+              </section>
+              <section className="card vc4-checkout-card">
+                <h3>Metode pembayaran</h3>
+                <div className="vc4-payment-choice list-group" role="radiogroup" aria-label="Metode pembayaran">
+                  <label className={checkoutMethod==='QRIS'?'is-selected list-group-item':'list-group-item'}>
+                    <input type="radio" name="vc4-payment-method" value="QRIS" checked={checkoutMethod==='QRIS'} onChange={()=>setCheckoutMethod('QRIS')}/>
+                    <span><b>QRIS Dinamis</b><small>Bayar langsung melalui QRIS.</small></span>
+                  </label>
+                  <label className={checkoutMethod==='WALLET_BALANCE'?'is-selected list-group-item':'list-group-item'}>
+                    <input type="radio" name="vc4-payment-method" value="WALLET_BALANCE" checked={checkoutMethod==='WALLET_BALANCE'} onChange={()=>setCheckoutMethod('WALLET_BALANCE')}/>
+                    <span><b>Saldo VAULT CORE</b><small>{walletBalanceIdr===null?'Saldo belum dimuat':('Saldo tersedia '+fmtIdr(walletBalanceIdr))}</small></span>
+                  </label>
+                </div>
+                {checkoutMethod==='WALLET_BALANCE'&&walletBalanceInsufficient&&(
+                  <div className="vc4-wallet-insufficient" role="status">
+                    <span>{!customer?'Masuk untuk melihat saldo.':walletBalanceIdr===null?'Memuat saldo akun…':'Saldo tidak mencukupi untuk pesanan ini.'}</span>
+                    {customer&&walletBalanceIdr!==null&&<a href={WEB_ROUTES.account}>Top up saldo</a>}
+                    {!customer&&<a href={customerLoginHref(WEB_ROUTES.catalog)}>Masuk akun</a>}
+                  </div>
+                )}
+              </section>
             </div>
-          )}
-          <button className="vc4-primary" type="button" disabled={!cart.length||buying||walletBalanceInsufficient} onClick={checkout}>{buying?'Memproses pembayaran…':checkoutMethod==='WALLET_BALANCE'?'BAYAR DENGAN SALDO':'BAYAR DENGAN QRIS'}</button>
+            <div className="col-12 col-lg-5">
+              <aside className="card vc4-checkout-summary sticky-top">
+                <div className="vc4-checkout-summary-heading"><span>Ringkasan pembayaran</span><small>Website · IDR</small></div>
+                <div className="vc4-total"><span>Total pembayaran</span><strong className="tabular-nums text-end">{fmtIdr(totalIdr)}</strong></div>
+                <button className="vc4-primary btn btn-primary" type="button" disabled={!cart.length||buying||walletBalanceInsufficient} onClick={checkout}>{buying?'Memproses pembayaran…':checkoutMethod==='WALLET_BALANCE'?'BAYAR DENGAN SALDO':'BAYAR DENGAN QRIS'}</button>
+                <small className="vc4-checkout-security-note">Status pembayaran diperbarui setelah verifikasi backend.</small>
+              </aside>
+            </div>
+          </div>
         </section>
       </div>}
       {qrisPayment && qrisPaymentOpen && <div className="vc4-overlay">
@@ -651,7 +688,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
           <span className="vc4-eyebrow">PEMBAYARAN WEBSITE</span>
           <h2>Bayar dengan QRIS.</h2>
           <p>Pesanan <strong>{qrisPayment.orderNumber}</strong></p>
-          <div className="vc4-qris-amount">{fmtIdr(qrisPayment.totalIdr)}</div>
+          <div className="vc4-qris-amount tabular-nums">{fmtIdr(qrisPayment.totalIdr)}</div>
           <div className="vc4-qris-image-wrap"><img src={qrisPayment.qrisImage} alt="Kode QRIS dinamis untuk pembayaran VAULT CORE"/></div>
           <p className="vc4-qris-expiry">Selesaikan pembayaran sebelum {new Date(qrisPayment.expiresAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} WIB. Tagihan berlaku 10 menit.</p>
           <button className="vc4-primary" type="button" disabled={qrisChecking} onClick={checkQrisPayment}>{qrisChecking?'Memeriksa pembayaran…':'Periksa Status Pembayaran'}</button>

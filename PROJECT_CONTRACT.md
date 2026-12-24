@@ -2046,3 +2046,36 @@ CR-20 dianggap diterapkan hanya bila CI menguji struktur Home V4, V4 stylesheet 
 - CI memverifikasi struktur Home dan pemisahan footer berdasarkan rute.
 
 **Akhir Addendum CR-22 — VAULT CORE Project Contract, 20 Desember 2026.**
+
+
+# 45. CR-23 — Bottom navigation Favorit — 20 Desember 2026
+
+**Status:** Instruksi Owner.  
+**Lingkup:** Navigasi customer website dan fitur favorit website.
+
+- Ganti item bottom navigation customer **Store** menjadi **Favorit**. Urutan customer: Home → Favorit → My Orders → Profile.
+- Favorit membuka rute `/favorites`, menggunakan data katalog backend yang sama dengan Store.
+- Customer dapat menyimpan/menghapus produk melalui tombol hati pada kartu dan detail produk.
+- Daftar favorit disimpan pada browser perangkat menggunakan localStorage key `vaultcore.web.favoriteProducts`; tidak mengubah akun, database, stok, harga, checkout, atau pembayaran.
+- Halaman Store `/catalog` tetap tersedia melalui kategori/tautan internal dan bukan lagi item bottom navigation.
+- Navigasi Owner tidak berubah. Telegram Mini App favorit tetap memakai mekanisme tersendiri.
+- CI harus memverifikasi label/tujuan navigasi, persistence favorit, dan route.
+
+**Akhir Addendum CR-23 — 20 Desember 2026.**
+
+# 46. CR-24 — Kepemilikan CSS per halaman dan deduplikasi — 21 Desember 2026
+
+**Status:** Catatan pemeliharaan implementasi untuk mengurangi cascade global dan aturan yang berulang. Tidak mengubah desain, alur, atau kebijakan bisnis yang telah disetujui.
+
+- `frontend/src/app/globals.css` tetap menjadi sumber token dan aturan desain global.
+- `frontend/src/app/mobile-app.css` mengelola shell/responsivitas aplikasi dan opt-in full-width untuk rute customer yang disetujui.
+- CSS Profile, Login/Register, dan Wallet berada pada `frontend/src/app/account/page.css`.
+- CSS katalog, detail produk, dan Checkout website berada pada `frontend/src/app/catalog/page.css`.
+- CSS riwayat pesanan berada pada `frontend/src/app/orders/page.css`.
+- `frontend/public/custom.css` dipensiunkan setelah aturan spesifik halaman dipindahkan ke pemilik route masing-masing.
+- `frontend/public/vault-core-premium.css` tetap digunakan bersama oleh website dan Telegram Mini App. Aturan legacy/responsif yang masih dipakai tidak dihapus massal sebagai bagian dari pembersihan ini.
+- CSS route yang dibersihkan dan stylesheet yang masuk uji unik-selector pada `tests/core.test.js` harus menghindari selector ganda dalam konteks cascade yang sama. `vault-core-premium.css` dan `vault-core-miniapp-v4.css` tetap diperlakukan sebagai stylesheet legacy bersama; pengulangan state/tema/breakpoint di sana memerlukan audit tersendiri dan tidak dihapus massal.
+
+Pembersihan CSS ini tidak mengubah endpoint, session/auth, state bisnis, transaksi, QRIS, saldo, inventory, order, fulfillment, database, Worker, atau perilaku Telegram Mini App.
+
+**Akhir Catatan CR-24 — 21 Desember 2026.**

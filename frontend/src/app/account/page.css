@@ -306,7 +306,8 @@ button.customer-account-secondary {
 .customer-profile-identity-copy{display:grid;gap:4px;min-width:0;flex:1}
 .customer-profile-identity-copy strong{color:#F4F3FA;font-size:15px;overflow-wrap:anywhere}
 .customer-profile-identity-copy small{color:#A7A5B5;font-size:11px;overflow-wrap:anywhere}
-.customer-profile-active-badge,.customer-profile-state{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:23px;padding:4px 8px;border:1px solid rgba(163,255,46,.22);border-radius:999px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:9px;font-weight:850;white-space:nowrap}
+.customer-profile-active-badge{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:23px;padding:4px 8px;border:1px solid rgba(163,255,46,.22);border-radius:999px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:9px;font-weight:850;white-space:nowrap}
+.customer-profile-state{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:22px;padding:4px 7px;border:1px solid rgba(255,255,255,.10);border-radius:999px;background:rgba(255,255,255,.04);color:#B7B4C5;font-size:8px;font-weight:850;white-space:nowrap}
 .customer-profile-section{display:grid;gap:11px;padding-top:16px;border-top:1px solid rgba(168,85,247,.17)}
 .customer-profile-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .customer-profile-section-heading h2{margin:0;color:#F4F3FA;font-size:14px;font-weight:850}
@@ -322,7 +323,6 @@ button.customer-account-secondary {
 .customer-profile-row-copy{display:grid;gap:4px;min-width:0;flex:1}
 .customer-profile-row-copy strong{color:#F4F3FA;font-size:12px;font-weight:850}
 .customer-profile-row-copy small{color:#9692A3;font-size:10px;line-height:1.45}
-.customer-profile-state{min-height:22px;padding:4px 7px;border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.04);color:#B7B4C5;font-size:8px}
 .customer-profile-state.is-success{border-color:rgba(163,255,46,.22);background:rgba(163,255,46,.08);color:#C7F69A}
 .customer-profile-inline-action{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 9px;border:1px solid rgba(168,85,247,.35);border-radius:9px;background:rgba(124,58,237,.12);color:#D8B4FE;font-size:10px;font-weight:850;text-decoration:none;white-space:nowrap}
 .customer-profile-menu-item>svg{width:16px;height:16px;flex:0 0 16px;color:#8F8B9C}
@@ -331,12 +331,12 @@ button.customer-account-secondary {
 .customer-profile-recovery-action>div{display:grid;gap:4px;min-width:0}
 .customer-profile-recovery-action strong{color:#F4F3FA;font-size:11px}
 .customer-profile-recovery-action small{color:#9692A3;font-size:10px;line-height:1.4}
-.customer-profile-recovery-action button,.customer-account-recovery button{min-height:34px;padding:6px 10px;border:1px solid rgba(168,85,247,.32);border-radius:9px;background:rgba(124,58,237,.12);color:#D8B4FE;font-size:10px;font-weight:850;white-space:nowrap}
+.customer-profile-recovery-action button{min-height:34px;padding:6px 10px;border:1px solid rgba(168,85,247,.32);border-radius:9px;background:rgba(124,58,237,.12);color:#D8B4FE;font-size:10px;font-weight:850;white-space:nowrap}
 .customer-account-recovery{text-align:left}
 .customer-account-recovery strong{color:#D8B4FE}
 .customer-account-recovery p{text-align:left}
 .customer-account-recovery code{text-align:center}
-.customer-account-recovery button{width:100%;color:#C7F69A;border-color:rgba(163,255,46,.3);background:rgba(163,255,46,.08)}
+.customer-account-recovery button{width:100%;min-height:34px;padding:6px 10px;border:1px solid rgba(163,255,46,.3);border-radius:9px;background:rgba(163,255,46,.08);color:#C7F69A;font-size:10px;font-weight:850;white-space:nowrap}
 .customer-profile-logout{width:100%;min-height:44px;padding:10px 14px;border:1px solid rgba(255,105,120,.24);border-radius:11px;background:rgba(255,76,96,.07);color:#FF9AAA;font-size:12px;font-weight:850}
 .customer-profile-logout:disabled{opacity:.55;cursor:wait}
 .customer-account-unavailable{display:grid;gap:10px}
@@ -430,3 +430,197 @@ button.customer-account-secondary {
 .customer-wallet-history>div>strong{flex:0 0 auto;font-size:10px;font-variant-numeric:tabular-nums}
 .customer-wallet-history .is-credit{color:#C7F69A}
 .customer-wallet-history .is-debit{color:#FFB4C0}
+
+/* Account, Login, Register and recovery */
+.customer-account-page.vc-fullwidth-page {
+  align-items: stretch;
+}
+
+.customer-account-content.container {
+  width: 100%;
+  max-width: 1200px;
+  padding: 24px 20px 32px;
+}
+
+.customer-profile-google-area {
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+.customer-account-auth-links {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.customer-account-auth-links > .customer-profile-menu {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.customer-account-layout {
+  align-items: start;
+}
+
+.customer-account-layout > .customer-profile-panel {
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.customer-account-card.card {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--vc-color-border, rgba(143, 190, 145, .2));
+  background: linear-gradient(155deg, #191923 0%, #16161e 58%, #12121a 100%);
+  color: var(--vc-color-text, #f4f8f3);
+}
+
+.customer-account-summary-card.card {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--vc-color-border, rgba(143, 190, 145, .2));
+  border-radius: 20px;
+  background: var(--vc-color-surface, #111a13);
+  color: var(--vc-color-text, #f4f8f3);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .2);
+}
+
+.customer-account-summary-inner {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.customer-account-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.customer-profile-menu.list-group {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.customer-profile-menu-item.list-group-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--vc-color-border, rgba(143, 190, 145, .2));
+  border-radius: 13px;
+  background: var(--vc-color-surface, #111a13);
+  color: var(--vc-color-text, #f4f8f3);
+  text-decoration: none;
+}
+
+.customer-profile-menu-item.list-group-item-action:hover,
+.customer-profile-menu-item.list-group-item-action:focus {
+  border-color: var(--vc-color-brand-border, rgba(168, 240, 106, .42));
+  background: var(--vc-color-surface-raised, #1b2a1d);
+  color: var(--vc-color-text, #f4f8f3);
+}
+
+.customer-account-form .form-label,
+.customer-wallet-form .form-label {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  color: var(--vc-color-text, #f4f8f3);
+}
+
+.customer-account-form .form-control,
+.customer-wallet-form .form-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--vc-color-border, rgba(143, 190, 145, .2));
+  border-radius: 11px;
+  background: var(--vc-color-detail, #061009);
+  color: var(--vc-color-text, #f4f8f3);
+  font: inherit;
+  font-size: 14px;
+}
+
+.customer-account-form .form-control:focus,
+.customer-wallet-form .form-control:focus {
+  border-color: var(--vc-color-brand, #a8f06a);
+  background: var(--vc-color-detail, #061009);
+  color: var(--vc-color-text, #f4f8f3);
+  box-shadow: 0 0 0 .2rem var(--vc-color-brand-soft, rgba(168, 240, 106, .14));
+}
+
+.customer-account-form .form-control::placeholder,
+.customer-wallet-form .form-control::placeholder {
+  color: var(--vc-color-muted, #a5b6a7);
+  opacity: .85;
+}
+
+.customer-account-form .invalid-feedback {
+  margin: 0;
+  color: #ff9eaa;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.customer-account-form input:user-invalid + .invalid-feedback {
+  display: block;
+}
+
+.customer-account-form .btn,
+.customer-wallet-form .btn {
+  min-height: 48px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+
+.customer-account-primary.btn.btn-success {
+  background: var(--vc-color-brand, #a8f06a);
+  border-color: var(--vc-color-brand-border, rgba(168, 240, 106, .42));
+  color: var(--vc-color-brand-foreground, #10200e);
+}
+
+.customer-account-primary.btn.btn-success:hover:not(:disabled) {
+  background: var(--vc-color-brand-hover, #c7fb8f);
+  border-color: var(--vc-color-brand-hover, #c7fb8f);
+  color: var(--vc-color-brand-foreground, #10200e);
+}
+
+.customer-wallet-form .btn-outline-success {
+  border-color: var(--vc-color-brand-border, rgba(168, 240, 106, .42));
+  background: var(--vc-color-brand-soft, rgba(168, 240, 106, .14));
+  color: var(--vc-color-brand-hover, #c7fb8f);
+}
+
+
+#customer-wallet-topup {
+  font-variant-numeric: tabular-nums;
+}
+
+.customer-wallet-history > div > strong,
+.customer-wallet-head > div > strong {
+  font-variant-numeric: tabular-nums;
+}
+
+
+@media (min-width: 992px) {
+  .customer-account-page > .customer-store-header { max-width: 1200px; }
+  .customer-account-summary-card.card { position: sticky; top: 1rem; }
+}
+@media (max-width: 575.98px) {
+  .customer-account-content.container { padding: 16px 12px 28px; }
+}

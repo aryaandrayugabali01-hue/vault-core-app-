@@ -93,11 +93,11 @@ export default function CustomerOrdersPage() {
   },[loadOrders]);
 
   return (
-    <div className="vc-orders-shell">
+    <div className="vc-orders-shell vc-fullwidth-page">
       <CustomerStoreHeader>
         <CustomerHeaderAction href={WEB_ROUTES.account} icon="user" label="Profil akun"/>
       </CustomerStoreHeader>
-      <main className="vc-orders-page">
+      <main className="vc-orders-page container">
         <header className="vc-orders-heading">
           <span className="vc-orders-eyebrow">AKUN PEMBELI</span>
           <h1>My Orders<span>.</span></h1>
@@ -119,11 +119,12 @@ export default function CustomerOrdersPage() {
           </section>
         ) : (
           <section className="vc-orders-list" aria-label="Daftar pesanan">
+            <div className="row g-3">
             {orders.map((order) => (
-              <article className="vc-order-card" key={order.order_number}>
+              <article className="vc-order-card card h-100 col-12 col-xl-6" key={order.order_number}>
                 <header className="vc-order-card-head">
                   <strong>{order.order_number}</strong>
-                  <span className={'vc-order-status is-' + statusTone(order.status)}>
+                  <span className={'vc-order-status badge rounded-pill is-' + statusTone(order.status)}>
                     {STATUS_LABELS[order.status] || order.status || 'Status belum tersedia'}
                   </span>
                 </header>
@@ -148,7 +149,7 @@ export default function CustomerOrdersPage() {
                   ))}
                 </div>
                 <footer className="vc-order-card-footer">
-                  <strong>{['DIPAYUK_QRIS','WALLET_BALANCE'].includes(order.payment_provider) ? formatIdr(order.total_idr) : formatNumber(order.total_xtr) + ' XTR'}</strong>
+                  <strong className="tabular-nums text-end">{['DIPAYUK_QRIS','WALLET_BALANCE'].includes(order.payment_provider) ? formatIdr(order.total_idr) : formatNumber(order.total_xtr) + ' XTR'}</strong>
                   <time dateTime={order.created_at}>{formatDate(order.created_at)}</time>
                 </footer>
                 {order.payment_provider === 'WALLET_BALANCE' && order.status === 'FULFILLING' && (
@@ -158,10 +159,11 @@ export default function CustomerOrdersPage() {
                   <p className="vc-order-card-note">Pembayaran QRIS sudah terverifikasi. Proses penyerahan dipantau melalui akun website ini.</p>
                 )}
                 {order.payment_provider === 'DIPAYUK_QRIS' && order.status === 'PENDING_PAYMENT' && (
-                  <a className="vc-order-card-action" href={WEB_ROUTES.catalog}>Lanjutkan pembayaran QRIS</a>
+                  <a className="vc-order-card-action btn btn-outline-success" href={WEB_ROUTES.catalog}>Lanjutkan pembayaran QRIS</a>
                 )}
               </article>
             ))}
+            </div>
           </section>
         )}
       </main>
