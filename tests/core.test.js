@@ -1363,7 +1363,7 @@ test('Customer web navigation opens My Orders as a dedicated page, not a catalog
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /label: 'Home'.*href: WEB_ROUTES\.home/);
-  assert.match(navigation, /label: 'Store'.*href: WEB_ROUTES\.catalog/);
+  assert.match(navigation, /label: 'Favorit'.*href: WEB_ROUTES\.catalog/);
   assert.match(navigation, /label: 'My Orders'.*href: WEB_ROUTES\.orders/);
   assert.match(navigation, /label: 'Profile'.*href: WEB_ROUTES\.account/);
   assert.match(navigation, /pathname\.startsWith\('\/orders'\)[\s\S]*?'transactions'/);
