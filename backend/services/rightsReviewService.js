@@ -52,15 +52,65 @@ export function validateRightsReviewInput(input, now = new Date()) {
   };
 }
 
+/**
+ * CR-05/CR-17 commercial approval predicate.
+ * Publisher metadata and a separate evidence URL are optional under CR-17;
+ * Owner attestation, current approval, expiry, chain of title, transfer method,
+ * and region remain mandatory.
+ */
 export function isRightsReviewUsable(review, now = new Date()) {
   if (!review || review.review_status !== 'APPROVED' || review.owner_attested !== true) return false;
   const until = new Date(review.valid_until);
-  return Number.isFinite(until.getTime()) && until > now;
+  return Number.isFinite(until.getTime())
+    && until > now
+    && String(review.chain_of_title ?? '').trim().length >= 3
+    && String(review.transfer_method ?? '').trim().length >= 3
+    && String(review.region ?? '').trim().length >= 2;
 }
 
 export function canAddProductInventory(product, review, now = new Date()) {
   if (!product || product.is_test === true) return false;
   if (!['DRAFT','ACTIVE'].includes(product.status)) return false;
-  return isRightsReviewUsable(review, now)
-    && String(product.current_rights_review_id ?? '') === String(review.id ?? '');
+  if (String(product.current_rights_review_id ?? '') !== String(review?.id ?? '')) return false;
+  return isRightsReviewUsable(review, now);
+}
+
+/**
+ * Expire current Owner approvals lazily on catalog, Owner review and checkout
+ * requests. The database trigger installed by migration 038 pauses the product
+ * and disables unreserved stock in the same statement transaction. The guarded
+ * listing and checkout queries remain authoritative even before that migration
+ * is applied to an environment.
+ */
+export async function expireExpiredProductRightsReviews(db) {
+  const { rows } = await db.query(`
+    WITH expired AS (
+      UPDATE product_rights_reviews r
+      SET review_status='EXPIRED'
+      FROM products p
+      WHERE p.id=r.product_id
+        AND p.current_rights_review_id=r.id
+        AND COALESCE(p.is_test,FALSE)=FALSE
+        AND r.review_status='APPROVED'
+        AND r.valid_until<=NOW()
+      RETURNING p.id AS product_id,p.sku,r.id AS review_id,r.valid_until
+    ),
+    events AS (
+      INSERT INTO product_rights_review_events
+        (product_id,rights_review_id,event_type,previous_status,new_status,actor_telegram_user_id,metadata)
+      SELECT product_id,review_id,'REVIEW_EXPIRED','APPROVED','EXPIRED','0',
+             jsonb_build_object('reason','VALID_UNTIL_REACHED','source','rights_review_maintenance')
+      FROM expired
+      RETURNING id
+    ),
+    audit AS (
+      INSERT INTO admin_audit_logs(actor_telegram_user_id,action,entity_type,entity_id,metadata)
+      SELECT '0','PRODUCT_RIGHTS_REVIEW_EXPIRED','PRODUCT',product_id::text,
+             jsonb_build_object('sku',sku,'reviewId',review_id,'validUntil',valid_until,'source','rights_review_maintenance')
+      FROM expired
+      RETURNING id
+    )
+    SELECT product_id,review_id FROM expired
+  `);
+  return rows;
 }
