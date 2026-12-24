@@ -78,6 +78,56 @@ test('all website and Owner navigation uses the canonical route registry', () =>
   assert.ok(ownerNewProduct.includes('WEB_ROUTES.owner'));
   assert.ok(owner.includes('WEB_ROUTES.ownerProducts'));
 });
+
+test('customer navigation replaces Store with a persistent Favorites destination', () => {
+  assert.equal(WEB_ROUTES.favorites, '/favorites');
+  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
+  const routes = readFileSync(new URL('../frontend/src/lib/routes.js', import.meta.url), 'utf8');
+  const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  const favoritesPage = readFileSync(new URL('../frontend/src/app/favorites/page.jsx', import.meta.url), 'utf8');
+  const favoritesStore = readFileSync(new URL('../frontend/src/lib/favorites.js', import.meta.url), 'utf8');
+  const customerItems = navigation.slice(navigation.indexOf('const customerItems'), navigation.indexOf('const items = accountView'));
+  assert.match(customerItems, /label: 'Favorit', icon: 'heart', href: WEB_ROUTES\.favorites/);
+  assert.doesNotMatch(customerItems, /label: 'Store'/);
+  assert.match(navigation, /pathname\.startsWith\('\/favorites'\)[\s\S]*?'favorites'/);
+  assert.match(mini, /favorites:'\/favorites'/);
+  assert.match(mini, /\['favorites','Favorit','heart'\]/);
+  assert.match(mini, /case 'favorites': favoritesPage\(\)/);
+  assert.match(mini, /function favoritesPage\(\)/);
+  assert.match(home, /toggleFavoriteProduct\(product\.id\)/);
+  assert.match(favoritesPage, /vaultcore\.favoriteProducts|toggleFavoriteProduct/);
+  assert.match(favoritesStore, /FAVORITES_STORAGE_KEY = 'vaultcore\.favoriteProducts'/);
+  assert.ok(routes.includes("favorites: '/favorites'"));
+});
+
+test('Home recommendations only include live website-purchasable SKUs', () => {
+  const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  assert.match(home, /const isWebsiteSellable = \(product\) =>/);
+  assert.match(home, /\.filter\(isWebsiteSellable\)/);
+  assert.match(home, /services\.find\(\(variant\) => variant\.game_code === code && \(variant\.skus \|\| \[\]\)\.some\(isWebsiteSellable\)\)/);
+  assert.match(home, /recommendedProducts\.map\(\(product\) => <ProductCard/);
+});
+
+test('workers.dev is disabled for API and Web in committed Worker configurations', () => {
+  const apiConfig = readFileSync(new URL('../wrangler.api.jsonc', import.meta.url), 'utf8');
+  const webConfig = readFileSync(new URL('../frontend/cloudflare.config.ts', import.meta.url), 'utf8');
+  const gatewayConfig = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  assert.match(apiConfig, /"workers_dev": false/);
+  assert.match(webConfig, /workersDev: false/);
+  assert.match(gatewayConfig, /name = "vault-core-gateway"[\s\S]*workers_dev = true/);
+});
+
+test('Profile and Home layouts declare desktop and mobile responsive geometry', () => {
+  const profile = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
+  const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  assert.match(profile, /@media\(max-width:800px\)/);
+  assert.match(profile, /@media\(max-width:520px\)/);
+  assert.match(premium, /\.customer-profile-panel:not\(\.is-auth-mode\)[\s\S]*?grid-template-columns:minmax\(0,1\.35fr\)/);
+  assert.match(premium, /@media\(min-width:800px\)/);
+  assert.match(premium, /\.home-v3 \.home-featured-grid[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
 test('My Orders is a dedicated persistent page with no closable modal shell', () => {
   const route = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
