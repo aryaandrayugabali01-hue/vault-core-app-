@@ -160,7 +160,7 @@ export default function CustomerAccountPage(){
   return <main className="customer-account-page">
     <CustomerStoreHeader>
       <CustomerHeaderAction href={WEB_ROUTES.orders} icon="receipt" label="Riwayat pesanan"/>
-      <CustomerHeaderAction href={WEB_ROUTES.catalog} icon="catalog" label="Buka store"/>
+      <CustomerHeaderAction href={WEB_ROUTES.favorites} icon="heart" label="Favorit"/>
       {isSignedIn&&customer?.isOwner&&<CustomerHeaderAction href={WEB_ROUTES.owner} icon="user" label="Dashboard Owner"/>}
     </CustomerStoreHeader>
 
