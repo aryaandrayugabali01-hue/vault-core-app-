@@ -1441,6 +1441,21 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.ok(premium.includes('.vc-mobile-app .customer-profile-google-area'));
 });
 
+test('production smoke tests use public gateway domains while gateway service origins remain Worker origins', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('WEB_ORIGIN: "https://vault-core-web.premiumdigital-id.workers.dev"'));
+  assert.ok(workflow.includes('API_ORIGIN: "https://vault-core-api.premiumdigital-id.workers.dev"'));
+  assert.ok(workflow.includes('PUBLIC_WEB_ORIGIN: "https://vaultcore.biz.id"'));
+  assert.ok(workflow.includes('PUBLIC_API_ORIGIN: "https://api.vaultcore.biz.id"'));
+  assert.ok(workflow.includes('"$PUBLIC_API_ORIGIN/health"'));
+  assert.ok(workflow.includes('"$PUBLIC_WEB_ORIGIN/"'));
+  assert.ok(workflow.includes('secret put WEB_ORIGIN --name vault-core-gateway'));
+  assert.ok(workflow.includes('secret put API_ORIGIN --name vault-core-gateway'));
+  assert.ok(workflow.includes('const apiOrigin = process.env.PUBLIC_API_ORIGIN;'));
+  assert.ok(!workflow.includes('"$API_ORIGIN/health"'));
+  assert.ok(!workflow.includes('"$WEB_ORIGIN/"'));
+});
+
 test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /Info Produk/);
