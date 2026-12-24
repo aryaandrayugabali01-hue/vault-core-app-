@@ -3,6 +3,7 @@ import { pool } from '../db/pool.js';
 import { normalizeProductText, normalizeProductAttributes } from '../services/productDetailsService.js';
 import { normalizeImageGallery } from '../services/marketplaceCategoryService.js';
 import { encryptPayload } from '../utils/encryption.js';
+import { expireExpiredProductRightsReviews } from '../services/rightsReviewService.js';
 
 const router = Router();
 const GAME_CATEGORY = Object.freeze({
@@ -43,6 +44,7 @@ async function getVariantListingFields(db, variantId) {
 }
 
 router.get('/products',async(_req,res)=>{
+ await expireExpiredProductRightsReviews(pool);
  const {rows}=await pool.query(
   `SELECT p.id,p.sku,p.name,p.description,p.status,p.game_category,p.tier,p.fulfillment_type,
    p.variant_id,p.variant_subtype,p.tier,p.sale_price_xtr,p.sale_price_idr,p.cost_price_xtr,p.image_url,p.image_gallery,p.attributes,
