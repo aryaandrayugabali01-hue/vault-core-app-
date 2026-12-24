@@ -15,6 +15,7 @@ function NavigationIcon({ name }) {
   if (name === 'category') return <svg {...common}><path d="m12 2.8 9.2 9.2-9.2 9.2L2.8 12z"/><circle cx="12" cy="12" r="2"/></svg>;
   if (name === 'help') return <svg {...common}><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-2.4A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 10a3 3 0 0 1 6 0c0 1.5-3 2-3 4M12 16.8h.01"/></svg>;
   if (name === 'receipt') return <svg {...common}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>;
+  if (name === 'heart' || name === 'heart-filled') return <svg {...common}><path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z"/></svg>;
   if (name === 'chevron') return <svg {...common}><path d="m9 18 6-6-6-6"/></svg>;
   return <svg {...common}><path d="M5 3.5h14v17H5zM8 8h8M8 12h8M8 16h5"/></svg>;
 }
@@ -67,6 +68,7 @@ export function StoreBottomNav({ active = 'dashboard', embedded = false }) {
   const selected = {
     dashboard: active === 'dashboard',
     catalog: active === 'catalog' || active === 'categories',
+    favorites: active === 'favorites',
     transactions: active === 'transactions',
     help: active === 'help',
     account: accountView || active === 'account'
@@ -79,7 +81,7 @@ export function StoreBottomNav({ active = 'dashboard', embedded = false }) {
   ];
   const customerItems = [
     { id: 'dashboard', label: 'Home', icon: 'home', href: WEB_ROUTES.home },
-    { id: 'catalog', label: 'Store', icon: 'catalog', href: WEB_ROUTES.catalog },
+    { id: 'favorites', label: 'Favorit', icon: 'heart', href: WEB_ROUTES.favorites },
     { id: 'transactions', label: 'My Orders', icon: 'receipt', href: WEB_ROUTES.orders },
     { id: 'account', label: 'Profile', icon: 'user', href: WEB_ROUTES.account }
   ];
@@ -139,7 +141,7 @@ export function StoreChrome() {
     };
     const syncNavigationState = (event) => {
       const next = event.detail;
-      if (next === 'account' || next === 'catalog' || next === 'help' || next === 'transactions') setActiveOverride(next);
+      if (next === 'account' || next === 'catalog' || next === 'favorites' || next === 'help' || next === 'transactions') setActiveOverride(next);
     };
 
     syncHash();
@@ -157,16 +159,19 @@ export function StoreChrome() {
       ? 'account'
       : pathname.startsWith('/orders')
         ? 'transactions'
-        : activeOverride || (pathname.startsWith('/catalog') ? 'catalog' : 'dashboard');
+        : pathname.startsWith('/favorites')
+          ? 'favorites'
+          : activeOverride || (pathname.startsWith('/catalog') ? 'catalog' : 'dashboard');
 
   const isOwnerPage = pathname.startsWith('/admin');
   const isAccountPage = pathname === '/account' || pathname.startsWith('/account/');
   const isCatalogPage = pathname.startsWith('/catalog');
   const isOrdersPage = pathname.startsWith('/orders');
+  const isFavoritesPage = pathname.startsWith('/favorites');
   const isHomePage = pathname === '/';
 
   return <>
-    {!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}
+    {!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && !isFavoritesPage && <StoreFooter/>}
     <div className="store-bottom-nav-shell">
       <StoreBottomNav active={active}/>
     </div>

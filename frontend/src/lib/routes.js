@@ -8,6 +8,7 @@ export const WEB_ROUTES = Object.freeze({
   brand: '/#brand-identity',
   about: '/miniapp/index.html#/about',
   catalog: '/catalog',
+  favorites: '/favorites',
   mlbbAccountCatalog: '/catalog/mlbb-akun',
   orders: '/orders',
   account: '/account',

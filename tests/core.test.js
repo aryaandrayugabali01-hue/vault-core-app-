@@ -78,6 +78,61 @@ test('all website and Owner navigation uses the canonical route registry', () =>
   assert.ok(ownerNewProduct.includes('WEB_ROUTES.owner'));
   assert.ok(owner.includes('WEB_ROUTES.ownerProducts'));
 });
+
+test('customer navigation replaces Store with a persistent Favorites destination', () => {
+  assert.equal(WEB_ROUTES.favorites, '/favorites');
+  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
+  const routes = readFileSync(new URL('../frontend/src/lib/routes.js', import.meta.url), 'utf8');
+  const mini = readFileSync(new URL('../frontend/public/miniapp/app.js', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  const favoritesPage = readFileSync(new URL('../frontend/src/app/favorites/page.jsx', import.meta.url), 'utf8');
+  const favoritesStore = readFileSync(new URL('../frontend/src/lib/favorites.js', import.meta.url), 'utf8');
+  const customerItems = navigation.slice(navigation.indexOf('const customerItems'), navigation.indexOf('const items = accountView'));
+  assert.match(customerItems, /label: 'Favorit', icon: 'heart', href: WEB_ROUTES\.favorites/);
+  assert.doesNotMatch(customerItems, /label: 'Store'/);
+  assert.match(navigation, /pathname\.startsWith\('\/favorites'\)[\s\S]*?'favorites'/);
+  assert.match(mini, /favorites:'\/favorites'/);
+  assert.match(mini, /\['favorites','Favorit','heart'\]/);
+  assert.match(mini, /case 'favorites': favoritesPage\(\)/);
+  assert.match(mini, /function favoritesPage\(\)/);
+  assert.match(home, /toggleFavoriteProduct\(product\.id\)/);
+  assert.match(favoritesPage, /vaultcore\.favoriteProducts|toggleFavoriteProduct/);
+  assert.match(favoritesStore, /FAVORITES_STORAGE_KEY = 'vaultcore\.favoriteProducts'/);
+  assert.ok(routes.includes("favorites: '/favorites'"));
+});
+
+test('Home recommendations only include live website-purchasable SKUs', () => {
+  const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  assert.match(home, /function isWebsiteSellable\(product\)/);
+  assert.match(home, /\.filter\(isWebsiteSellable\)/);
+  assert.match(home, /services\.find\(\(variant\) => variant\.game_code === code && \(variant\.skus \|\| \[\]\)\.some\(isWebsiteSellable\)\)/);
+  assert.match(home, /recommendedProducts\.map\(\(product\) => <ProductCard/);
+});
+
+test('workers.dev is disabled for API and Web in committed Worker configurations', () => {
+  const apiConfig = readFileSync(new URL('../wrangler.api.jsonc', import.meta.url), 'utf8');
+  const webConfig = readFileSync(new URL('../frontend/cloudflare.config.ts', import.meta.url), 'utf8');
+  const gatewayConfig = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  assert.match(apiConfig, /"workers_dev": false/);
+  assert.match(webConfig, /workersDev: false/);
+  assert.match(gatewayConfig, /name = "vault-core-gateway"[\s\S]*workers_dev = true/);
+});
+
+test('Profile and Home layouts declare desktop and mobile responsive geometry', () => {
+  const profile = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
+  const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('../frontend/src/app/mobile-app.css', import.meta.url), 'utf8');
+  const miniCss = readFileSync(new URL('../frontend/public/miniapp/app.css', import.meta.url), 'utf8');
+  assert.match(shell, /\.vc-mobile-app\{width:100%;max-width:none/);
+  assert.match(shell, /@media\(min-width:768px\)/);
+  assert.match(miniCss, /#app\{position:relative;width:min\(100%,430px\)/);
+  assert.match(profile, /@media\(max-width:800px\)/);
+  assert.match(profile, /@media\(max-width:520px\)/);
+  assert.match(profile, /\.customer-profile-panel\{[^}]*grid-template-columns:minmax\(0,1\.35fr\)/);
+  assert.match(premium, /@media\(min-width:800px\)/);
+  assert.match(premium, /\.home-v3 \.home-featured-grid[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
 test('My Orders is a dedicated persistent page with no closable modal shell', () => {
   const route = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
@@ -1313,7 +1368,7 @@ test('Customer web navigation opens My Orders as a dedicated page, not a catalog
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /label: 'Home'.*href: WEB_ROUTES\.home/);
-  assert.match(navigation, /label: 'Store'.*href: WEB_ROUTES\.catalog/);
+  assert.match(navigation, /label: 'Favorit'.*href: WEB_ROUTES\.favorites/);
   assert.match(navigation, /label: 'My Orders'.*href: WEB_ROUTES\.orders/);
   assert.match(navigation, /label: 'Profile'.*href: WEB_ROUTES\.account/);
   assert.match(navigation, /pathname\.startsWith\('\/orders'\)[\s\S]*?'transactions'/);
@@ -1347,7 +1402,8 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.match(account, /<CustomerStoreHeader>/);
   assert.match(account, /customer-profile-identity/);
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.orders}'));
-  assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.catalog}'));
+  assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.favorites}'));
+  assert.ok(!account.includes('CustomerHeaderAction href={WEB_ROUTES.catalog}'));
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.owner}'));
   assert.doesNotMatch(account, /customer-profile-section|Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
@@ -1765,7 +1821,7 @@ test('Mini App Home uses live account recommendations and a truthful 2x2 Joki ca
   assert.ok(app.includes("available.filter((product) => product.variant_category === 'Akun').slice(0,2)"));
   assert.ok(app.includes('id="catalog-products"') === false || app.includes('function paintCatalogProducts()'));
   assert.ok(app.includes("class=\"home-featured-grid\""));
-  assert.ok(app.includes("GAME_CODES.map((code) => services.find((variant) => variant.game_code === code)).filter(Boolean)"));
+  assert.ok(app.includes("GAME_CODES.map((code) => services.find((variant) => variant.game_code === code && productsOf(variant).some(isBuyable))).filter(Boolean)"));
   assert.ok(app.includes("class=\"home-joki-grid\""));
   assert.ok(app.includes("'Belum tersedia'"));
   assert.ok(app.includes("data-store-group=\"Jasa Joki\""));
@@ -2113,7 +2169,7 @@ test('shared storefront chrome hides the footer on Home, Owner and customer acco
   assert.ok(navigation.includes("const isCatalogPage = pathname.startsWith('/catalog');"));
   assert.ok(navigation.includes("const isOrdersPage = pathname.startsWith('/orders');"));
   assert.ok(navigation.includes("const isHomePage = pathname === '/';"));
-  assert.ok(navigation.includes("{!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}"));
+  assert.ok(navigation.includes("{!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && !isFavoritesPage && <StoreFooter/>}"));
   assert.ok(navigation.includes("pathname.startsWith('/orders')"));
   assert.ok(navigation.includes('<StoreBottomNav active={active}/>'));
 });
