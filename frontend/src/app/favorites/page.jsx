@@ -10,8 +10,10 @@ const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const GAME_ART = {
   MLBB:'/assets/03-categories/category-mlbb.png',
   FF:'/assets/03-categories/category-free-fire.png',
+  FREE_FIRE:'/assets/03-categories/category-free-fire.png',
   ROBLOX:'/assets/03-categories/category-roblox.png',
-  GI:'/assets/03-categories/category-genshin.png'
+  GI:'/assets/03-categories/category-genshin.png',
+  GENSHIN:'/assets/03-categories/category-genshin.png'
 };
 const formatIdr = (value) => 'Rp' + Number(value || 0).toLocaleString('id-ID');
 
