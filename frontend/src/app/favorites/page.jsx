@@ -6,7 +6,7 @@ import { getFavoriteProductIds, toggleFavoriteProduct } from '../../lib/favorite
 import { CustomerHeaderAction, CustomerStoreHeader, NavigationIcon } from '../../components/store-navigation.jsx';
 import './page.css';
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL || {};
+const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const GAME_ART = {
   MLBB:'/assets/03-categories/category-mlbb.png',
   FF:'/assets/03-categories/category-free-fire.png',
@@ -14,11 +14,6 @@ const GAME_ART = {
   GI:'/assets/03-categories/category-genshin.png'
 };
 const formatIdr = (value) => 'Rp' + Number(value || 0).toLocaleString('id-ID');
-
-export const metadata = {
-  title: 'Favorit | VAULT CORE',
-  description: 'Produk game yang disimpan ke daftar favorit VAULT CORE.'
-};
 
 export default function FavoritesPage() {
   const [variants, setVariants] = useState([]);
