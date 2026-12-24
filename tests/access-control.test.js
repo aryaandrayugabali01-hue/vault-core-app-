@@ -43,6 +43,6 @@ test('Dipayuk wallet topup settlement verifies provider signature, amount, refer
   assert.match(wallet, /Number\(topup\.amount_idr\) !== Number\(amount\)/);
   assert.match(wallet, /ON CONFLICT DO NOTHING/);
   assert.match(wallet, /WALLET_TOPUP_LEDGER_CONFLICT/);
-  assert.match(migration, /wallet_topup_payment_reference/);
+  assert.match(migration, /payment_reference TEXT NULL UNIQUE/);
   assert.match(migration, /wallet_ledger_topup_once/);
 });
