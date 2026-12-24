@@ -1425,20 +1425,7 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
 
 });
 
-test('production smoke tests use public gateway domains while gateway service origins remain Worker origins', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /WEB_ORIGIN: "https:\/\/vault-core-web\.premiumdigital-id\.workers\.dev"/);
-  assert.match(workflow, /API_ORIGIN: "https:\/\/vault-core-api\.premiumdigital-id\.workers\.dev"/);
-  assert.match(workflow, /PUBLIC_WEB_ORIGIN: "https:\/\/vaultcore\.biz\.id"/);
-  assert.match(workflow, /PUBLIC_API_ORIGIN: "https:\/\/api\.vaultcore\.biz\.id"/);
-  assert.match(workflow, /curl[^\n]*"\$PUBLIC_API_ORIGIN\/health"/);
-  assert.match(workflow, /curl[^\n]*"\$PUBLIC_WEB_ORIGIN\//);
-  assert.match(workflow, /secret put WEB_ORIGIN --name vault-core-gateway/);
-  assert.match(workflow, /secret put API_ORIGIN --name vault-core-gateway/);
-  assert.match(workflow, /const apiOrigin = process\.env\.PUBLIC_API_ORIGIN/);
-  assert.doesNotMatch(workflow, /curl[^\n]*"\$API_ORIGIN\/health"/);
-  assert.doesNotMatch(workflow, /curl[^\n]*"\$WEB_ORIGIN\//);
-});
+
   assert.match(account, /customer-wallet-card/);
   const profileMenuOrder = ['Promo','Tentang VAULT CORE','Identitas Brand','Hubungi Kami','Aturan Penggunaan','Kebijakan Pengembalian Dana','Kebijakan Privasi'];
   let lastProfileMenuIndex = -1;
@@ -1456,6 +1443,21 @@ test('production smoke tests use public gateway domains while gateway service or
   assert.ok(premium.includes('.vc-mobile-app .customer-profile-panel.is-auth-mode') && premium.includes('border:0!important'));
   assert.ok(premium.includes('.vc-mobile-app .customer-account-form') && premium.includes('padding:0!important'));
   assert.ok(premium.includes('.vc-mobile-app .customer-profile-google-area'));
+});
+
+test('production smoke tests use public gateway domains while gateway service origins remain Worker origins', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('WEB_ORIGIN: "https://vault-core-web.premiumdigital-id.workers.dev"'));
+  assert.ok(workflow.includes('API_ORIGIN: "https://vault-core-api.premiumdigital-id.workers.dev"'));
+  assert.ok(workflow.includes('PUBLIC_WEB_ORIGIN: "https://vaultcore.biz.id"'));
+  assert.ok(workflow.includes('PUBLIC_API_ORIGIN: "https://api.vaultcore.biz.id"'));
+  assert.ok(workflow.includes('"$PUBLIC_API_ORIGIN/health"'));
+  assert.ok(workflow.includes('"$PUBLIC_WEB_ORIGIN/"'));
+  assert.ok(workflow.includes('secret put WEB_ORIGIN --name vault-core-gateway'));
+  assert.ok(workflow.includes('secret put API_ORIGIN --name vault-core-gateway'));
+  assert.ok(workflow.includes('const apiOrigin = process.env.PUBLIC_API_ORIGIN;'));
+  assert.ok(!workflow.includes('"$API_ORIGIN/health"'));
+  assert.ok(!workflow.includes('"$WEB_ORIGIN/"'));
 });
 
 test('store footer removes promotional badges and navigation heading while retaining usable links', () => {
