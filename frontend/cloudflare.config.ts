@@ -5,6 +5,7 @@ export default defineConfig({
     name: "vault-core-web",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-21",
+    workersDev: false,
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
