@@ -211,7 +211,7 @@ router.post('/products',async(req,res)=>{
  try{
   await client.query('BEGIN');let p;
   if(productId){
-   const {rows}=await client.query('SELECT id,sku,variant_id FROM products WHERE id=$1 AND COALESCE(is_test,FALSE)=FALSE FOR UPDATE',[productId]);p=rows[0];
+   const {rows}=await client.query('SELECT id,sku,variant_id,current_rights_review_id FROM products WHERE id=$1 AND COALESCE(is_test,FALSE)=FALSE FOR UPDATE',[productId]);p=rows[0];
    if(!p){await client.query('ROLLBACK');return res.status(404).json({error:'PRODUCT_NOT_FOUND'});}
    if(p.sku!==sku||Number(p.variant_id)!==variantId){await client.query('ROLLBACK');return res.status(409).json({error:'SKU_VARIANT_IMMUTABLE'});}
    const {rows:reserved}=await client.query("SELECT COUNT(*)::int AS n FROM inventory_items WHERE product_id=$1 AND status='RESERVED'",[productId]);
@@ -229,7 +229,7 @@ router.post('/products',async(req,res)=>{
   }
   for(const f of fields)await client.query(`INSERT INTO vault_core_product_question_responses(product_id,question_id,response_text,proof_urls,response_status,created_by_telegram_id) VALUES($1,$2,$3,'[]'::jsonb,'ANSWERED',$4) ON CONFLICT(product_id,question_id) DO UPDATE SET response_text=EXCLUDED.response_text,response_status='ANSWERED',updated_at=NOW()`,[p.id,f.pertanyaan_id,attrs.value[f.field_key]||'',String(req.telegramUser.id)]);
   await client.query("UPDATE inventory_items SET status='UNAVAILABLE' WHERE product_id=$1 AND status='AVAILABLE' AND reserved_order_id IS NULL",[p.id]);
-  let added=0;if(qty>0){const marker=encryptPayload('VAULTCORE_MANUAL_FULFILLMENT_SLOT_V1');for(let n=0;n<qty;n++){await client.query(`INSERT INTO inventory_items(product_id,payload_ciphertext,payload_nonce,payload_tag,source_reference) VALUES($1,$2,$3,$4,$5)`,[p.id,marker.payload_ciphertext,marker.payload_nonce,marker.payload_tag,source]);added++;}}
+  let added=0;if(qty>0){const marker=encryptPayload('VAULTCORE_MANUAL_FULFILLMENT_SLOT_V1');for(let n=0;n<qty;n++){await client.query(`INSERT INTO inventory_items(product_id,payload_ciphertext,payload_nonce,payload_tag,rights_review_id,source_reference,status) VALUES($1,$2,$3,$4,$5,$6,'UNAVAILABLE')`,[p.id,marker.payload_ciphertext,marker.payload_nonce,marker.payload_tag,p.current_rights_review_id??null,source]);added++;}}
   const status='PAUSED';
   const {rows:result}=await client.query("UPDATE products SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING id,sku,name,status,variant_id,tier,availability_mode,indent_deadline_days,stock_quantity_declared",[p.id,status]);
   await client.query(`INSERT INTO admin_audit_logs(actor_telegram_user_id,action,entity_type,entity_id,metadata) VALUES($1,'OWNER_PRODUCT_SINGLE_FORM_SAVED','PRODUCT',$2,$3::jsonb)`,[String(req.telegramUser.id),String(p.id),JSON.stringify({sku,variantId,category:v.kategori_produk,status,qty,mode,indentDays:indent})]);
