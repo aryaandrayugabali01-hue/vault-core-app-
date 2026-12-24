@@ -1,0 +1,58 @@
+.vc-favorites-page {
+  width:100%;
+  min-height:100dvh;
+  padding:0 0 calc(112px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(ellipse at 50% 0%,rgba(124,58,237,.13),transparent 42%),#0B0B0F;
+  color:#F4F3FA;
+}
+.vc-favorites-content {
+  width:min(100%,1120px);
+  margin:0 auto;
+  padding:clamp(22px,4vw,42px) clamp(14px,3vw,28px) 32px;
+  display:grid;
+  gap:22px;
+}
+.vc-favorites-heading {display:grid;gap:7px}
+.vc-favorites-eyebrow {color:#C084FC;font-size:10px;font-weight:900;letter-spacing:.15em}
+.vc-favorites-heading h1 {margin:0;color:#F4F3FA;font-size:clamp(30px,5vw,48px);line-height:1.08;letter-spacing:-.05em}
+.vc-favorites-heading h1 span {color:#A3F52B}
+.vc-favorites-heading p {margin:0;color:#A7A5B5;font-size:13px;line-height:1.6}
+.vc-favorites-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.vc-favorite-card {position:relative;min-width:0;overflow:hidden;border:1px solid rgba(168,85,247,.24);border-radius:17px;background:linear-gradient(155deg,#191923,#12121A);box-shadow:0 12px 28px rgba(0,0,0,.22)}
+.vc-favorite-card-link {display:grid;min-width:0;color:inherit;text-decoration:none}
+.vc-favorite-art {position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#171722}
+.vc-favorite-art img {display:block;width:100%;height:100%;object-fit:cover}
+.vc-favorite-status {position:absolute;left:10px;top:10px;padding:4px 8px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(9,9,15,.82);font-size:9px;font-weight:850}
+.vc-favorite-status.is-ready {color:#C7F69A}
+.vc-favorite-status.is-muted {color:#B7B4C5}
+.vc-favorite-copy {display:grid;gap:6px;min-width:0;padding:12px}
+.vc-favorite-copy small {color:#A7A5B5;font-size:10px;overflow-wrap:anywhere}
+.vc-favorite-copy strong {display:-webkit-box;min-height:2.6em;overflow:hidden;color:#F4F3FA;font-size:13px;line-height:1.35;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.vc-favorite-copy>span {color:#C7F69A;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}
+.vc-favorite-card-actions {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 12px}
+.vc-favorite-card-actions a,.vc-favorite-card-actions button {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:6px 9px;border:1px solid rgba(168,85,247,.25);border-radius:9px;background:rgba(124,58,237,.10);color:#D8B4FE;font-size:10px;font-weight:850;text-decoration:none}
+.vc-favorite-card-actions button {border-color:rgba(255,105,120,.2);background:rgba(255,76,96,.06);color:#FFB1BE}
+.vc-favorite-card-actions svg {width:14px;height:14px}
+.vc-favorites-state,.vc-favorites-empty {display:grid;justify-items:center;gap:10px;padding:32px 18px;border:1px solid rgba(168,85,247,.20);border-radius:17px;background:rgba(255,255,255,.025);color:#A7A5B5;text-align:center}
+.vc-favorites-state p,.vc-favorites-empty p {margin:0;max-width:460px;font-size:12px;line-height:1.6}
+.vc-favorites-state button,.vc-favorites-empty a {display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border:1px solid rgba(163,245,43,.35);border-radius:10px;background:rgba(163,245,43,.08);color:#D9FBB4;font-size:11px;font-weight:850;text-decoration:none}
+.vc-favorites-empty>span {display:grid;width:48px;height:48px;place-items:center;border:1px solid rgba(168,85,247,.3);border-radius:15px;background:rgba(124,58,237,.12);color:#D8B4FE}
+.vc-favorites-empty svg {width:24px;height:24px}
+.vc-favorites-empty strong {color:#F4F3FA;font-size:15px}
+@media(max-width:520px) {
+  .vc-favorites-content {padding:18px 12px 28px;gap:17px}
+  .vc-favorites-grid {gap:9px}
+  .vc-favorite-card {border-radius:13px}
+  .vc-favorite-copy {padding:9px;gap:5px}
+  .vc-favorite-copy strong {font-size:11px}
+  .vc-favorite-copy>span {font-size:12px}
+  .vc-favorite-card-actions {padding:0 9px 9px;gap:5px}
+  .vc-favorite-card-actions a,.vc-favorite-card-actions button {min-height:32px;padding:5px 7px;font-size:9px}
+}
+@media(max-width:360px) {
+  .vc-favorite-card-actions {flex-wrap:wrap}
+  .vc-favorite-card-actions a,.vc-favorite-card-actions button {flex:1 1 100%}
+}
+@media(min-width:900px) {
+  .vc-favorites-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+}
