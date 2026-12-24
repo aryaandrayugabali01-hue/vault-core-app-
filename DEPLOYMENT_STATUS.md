@@ -178,7 +178,8 @@ This dated addendum supersedes older migration counts and deployment references 
 ### Remaining release gates
 - No successful live customer XTR payment, Dipayuk QRIS payment, refund, wallet top-up, or customer handover was established by this verification. Transaction acceptance remains pending UAT.
 - IDOR/customer-object isolation has new source-level regression coverage; a full dynamic penetration test remains pending.
-- Automated database backup and a tested restore rehearsal remain outstanding.
+- Manual Neon snapshot `vault-core-post-cr05-20261224` (`snap-round-night-biqj3wzd`) was created at `2026-12-24T00:12:53Z`, with expiry `2027-01-23T00:12:53Z`. It was restored successfully to isolated branch `vault-core-restore-rehearsal-20261224` (`br-broad-flower-bijh4miy`). Read-back from the restored branch verified all 39 migrations through 038, all 16 ACTIVE commercial products, and zero invalid current reviews or source-bound available stock. The rehearsal branch is retained for inspection.
+- Automatic Neon snapshot scheduling is not enabled for this project; the schedule API returned `backup schedule creation is not enabled for this project`. Automated daily snapshots and an independent off-site backup remain outstanding.
 - API rate limiting still uses the in-process default store. Edge-level/shared-store protection is required before multi-instance scaling.
 - General-sales release approval and Owner UAT remain pending.
 
