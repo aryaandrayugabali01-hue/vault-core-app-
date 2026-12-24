@@ -508,14 +508,17 @@ router.post('/products/:id/rights-review', async (req, res) => {
     );
     const created = rows[0];
     const reviewUsable = isRightsReviewUsable(created);
+    // Every new review supersedes the previous stock binding. Quarantine all
+    // currently available units first, then bind them to the new review only
+    // when this review is complete, Owner-attested and still valid.
+    await client.query(
+      `UPDATE inventory_items SET status='UNAVAILABLE'
+       WHERE product_id=$1 AND status='AVAILABLE' AND reserved_order_id IS NULL`,
+      [productId]
+    );
     if (!reviewUsable) {
       await client.query(
         `UPDATE products SET status='PAUSED',updated_at=NOW() WHERE id=$1 AND status='ACTIVE'`,
-        [productId]
-      );
-      await client.query(
-        `UPDATE inventory_items SET status='UNAVAILABLE'
-         WHERE product_id=$1 AND status='AVAILABLE' AND reserved_order_id IS NULL`,
         [productId]
       );
     }
