@@ -1999,7 +1999,7 @@ test('CR-05 rights review and inventory source binding remain mandatory under CR
   assert.match(admin, /rights_review_id=\$2/);
   assert.match(orders, /LEFT JOIN product_rights_reviews rr/);
   assert.match(orders, /i\.rights_review_id=\$3/);
-  assert.match(ownerV4, /rights_review_id,status\) VALUES/);
+  assert.match(ownerV4, /rights_review_id,source_reference,status\) VALUES/);
   assert.match(ownerV4, /'UNAVAILABLE'/);
 });
 
