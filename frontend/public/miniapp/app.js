@@ -45,7 +45,7 @@ const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c
 const fmt = (value) => money.format(Number(value || 0));
 const MINI_APP_ENTRY = '/miniapp/index.html';
 const APP_ROUTES = Object.freeze({
-  home:'/home', catalog:'/catalog', orders:'/orders', profile:'/profile',
+  home:'/home', catalog:'/catalog', favorites:'/favorites', orders:'/orders', profile:'/profile',
   about:'/about', terms:'/terms', privacy:'/privacy', refund:'/refund',
   game:(code) => '/game/' + encodeURIComponent(code),
   variant:(id) => '/variant/' + encodeURIComponent(id),
@@ -58,7 +58,7 @@ const HOME_PROMO_SLIDES = [
     title:'Temukan akun game',
     highlight:'pilihanmu.',
     description:'Jelajahi akun game dan layanan joki dari empat game pilihan.',
-    cta:'Jelajahi Store',
+    cta:'Jelajahi Katalog',
     route:APP_ROUTES.catalog
   },
   {
@@ -239,12 +239,12 @@ function setPage(markup, active, hideNav) {
   nav.hidden = Boolean(hideNav);
   nav.innerHTML = [
     ['home','Home','home'],
-    ['catalog','Store','grid'],
+    ['favorites','Favorit','heart'],
     ['orders','My Orders','receipt'],
     ['profile','Profile','user']
   ].map(([key,label,symbol]) => '<a href="#' + APP_ROUTES[key] + '" class="' + (active === key ? 'on' : '') + '" aria-current="' + (active === key ? 'page' : 'false') + '">' + icon(symbol) + '<span>' + label + '</span></a>').join('');
   if (inTelegram && tg.BackButton) {
-    if (hideNav || active === 'home' || active === 'catalog' || active === 'orders' || active === 'profile') tg.BackButton.hide();
+    if (hideNav || active === 'home' || active === 'catalog' || active === 'favorites' || active === 'orders' || active === 'profile') tg.BackButton.hide();
     else tg.BackButton.show();
   }
   window.scrollTo(0,0);
@@ -298,12 +298,16 @@ function productCard(product) {
   const available = product.is_available === true;
   const statusClass = mode === 'INDENT' ? 'is-indent' : available ? 'is-ready' : 'is-unavailable';
   const statusLabel = mode === 'INDENT' ? 'INDEN' : available ? 'READY' : 'TIDAK TERSEDIA';
-  return '<button type="button" class="product-card' + (gold ? ' tier-gold' : '') + '" data-go="' + APP_ROUTES.product(product.id) + '">' +
+  const favorite = isProductFavorite(product.id);
+  return '<article class="product-card' + (gold ? ' tier-gold' : '') + '">' +
+    '<button type="button" class="product-card-main" data-go="' + APP_ROUTES.product(product.id) + '">' +
     productImage(product,'product-art') +
     '<span class="product-availability-dot ' + statusClass + '"><i></i>' + statusLabel + '</span>' +
     (gold ? '<span class="tier-gold-label">GOLD · BEST VALUE</span>' : '') +
-    '<div class="product-copy"><small>' + esc(gameOf(product.game_category).name) + ' · ' + esc(categoryLabel(product)) + '</small><b>' + esc(product.name) + '</b>' +
-    priceMarkup(product,true) + '<small class="product-stock-caption">' + esc(stockLabel(product)) + '</small></div></button>';
+    '<span class="product-copy"><small>' + esc(gameOf(product.game_category).name) + ' · ' + esc(categoryLabel(product)) + '</small><b>' + esc(product.name) + '</b>' +
+    priceMarkup(product,true) + '<small class="product-stock-caption">' + esc(stockLabel(product)) + '</small></span></button>' +
+    '<button class="product-favorite-toggle' + (favorite?' is-active':'') + '" type="button" data-action="favorite" data-id="' + esc(product.id) + '" aria-label="' + (favorite?'Hapus dari favorit':'Tambahkan ke favorit') + '" aria-pressed="' + favorite + '">' + icon('heart') + '</button>' +
+    '</article>';
 }
 function relatedProducts(product) {
   const related = state.products
@@ -392,7 +396,7 @@ function home() {
   const recommendedAccounts = available.filter((product) => product.variant_category === 'Akun').slice(0,2);
   const accountProducts = available.filter((product) => product.variant_category === 'Akun');
   const jokiProducts = available.filter((product) => product.variant_category === 'Jasa Joki');
-  const jokiByGame = GAME_CODES.map((code) => services.find((variant) => variant.game_code === code)).filter(Boolean);
+  const jokiByGame = GAME_CODES.map((code) => services.find((variant) => variant.game_code === code && productsOf(variant).some(isBuyable))).filter(Boolean);
   const filterItems = [];
   if (accountProducts.some((product) => String(product.availability_mode || '').toUpperCase() !== 'INDENT')) filterItems.push({id:'READY',label:'Ready'});
   if (accountProducts.some((product) => String(product.availability_mode || '').toUpperCase() === 'INDENT')) filterItems.push({id:'INDEN',label:'Inden'});
@@ -784,6 +788,31 @@ function renderProfile() {
     'profile', false
   );
 }
+function favoritesPage() {
+  const ids = getFavoriteProductIds();
+  if (!state.loaded) {
+    setPage(headerPage('Favorit') + '<main class="favorites-page"><div class="loading">Memuat produk favorit…</div></main>','favorites',false);
+    return;
+  }
+  if (state.loadError) {
+    setPage(headerPage('Favorit') + '<main class="favorites-page"><div class="empty">' + esc(state.loadError) + '</div></main>','favorites',false);
+    return;
+  }
+  const favorites = ids.map((id) => state.products.find((product) => String(product.id) === id)).filter(Boolean);
+  const content = favorites.length
+    ? '<div class="favorites-list">' + favorites.map((product) =>
+      '<article class="favorite-list-card">' +
+        '<button type="button" class="favorite-list-main" data-go="' + APP_ROUTES.product(product.id) + '">' +
+          productImage(product,'list-art') +
+          '<span class="list-copy"><b>' + esc(product.name) + '</b><small>' + esc(gameOf(product.game_category).short) + ' · ' + esc(categoryLabel(product)) + '</small>' + priceMarkup(product,true) + '</span>' +
+          '<span class="chevron">›</span>' +
+        '</button>' +
+        '<button type="button" class="favorite-list-remove" data-action="favorite" data-id="' + esc(product.id) + '" aria-label="Hapus ' + esc(product.name) + ' dari favorit">' + icon('heart') + ' Hapus</button>' +
+      '</article>'
+    ).join('') + '</div>'
+    : '<div class="favorites-empty"><span>' + icon('heart') + '</span><b>Belum ada produk favorit</b><p>Simpan produk dari kartu Home atau detail produk untuk menemukannya kembali di sini.</p><button type="button" data-go="' + APP_ROUTES.catalog + '">Jelajahi katalog</button></div>';
+  setPage(headerPage('Favorit') + '<main class="favorites-page">' + content + '</main>','favorites',false);
+}
 function renderInfo(name) {
   const content = {
     about:['Tentang VAULT CORE',['Marketplace satu penjual untuk akun game dan varian terkait.','Game utama: Mobile Legends, Free Fire, Roblox, dan Genshin Impact.','Harga dan stok mengikuti data backend.']],
@@ -800,6 +829,7 @@ function render() {
   switch (name || 'home') {
     case 'home': home(); break;
     case 'catalog': catalog(); break;
+    case 'favorites': favoritesPage(); break;
     case 'game': gamePage(arg); break;
     case 'variant': variantPage(arg); break;
     case 'product': productPage(arg); break;
@@ -945,7 +975,11 @@ function handleClick(event) {
   if (action === 'retry-catalog') { loadCatalog(true); return; }
   if (action === 'back') { history.length > 1 ? history.back() : go(APP_ROUTES.home); return; }
   if (action === 'share') { shareProduct(button.getAttribute('data-id')); return; }
-  if (action === 'favorite') { toggleProductFavorite(button.getAttribute('data-id')); return; }
+  if (action === 'favorite') {
+    toggleProductFavorite(button.getAttribute('data-id'));
+    if (routeParts()[0] === 'favorites') favoritesPage();
+    return;
+  }
   if (action === 'buy') { startCheckout(button.getAttribute('data-id')); return; }
   if (action === 'invoice') { openInvoice(); return; }
   if (action === 'copy') {
