@@ -1,6 +1,7 @@
 import { pool } from '../db/pool.js';
 import { resolveDisplayStock } from './catalogService.js';
 import { releaseExpiredPendingOrders } from './reservationService.js';
+import { expireExpiredProductRightsReviews } from './rightsReviewService.js';
 
 const SENSITIVE_ATTRIBUTE = /(login|password|sandi|otp|session|recovery|token|credential|email|username)/i;
 const PRIVATE_CUSTOMER_ATTRIBUTE_KEYS = new Set([
@@ -140,11 +141,22 @@ const PUBLIC_VARIANTS_SQL = `
              WHERE i.product_id=p.id AND i.status='AVAILABLE'
                AND i.reserved_order_id IS NULL AND i.reserved_until IS NULL
                AND NULLIF(BTRIM(i.source_reference),'') IS NOT NULL
+               AND i.rights_review_id=p.current_rights_review_id
 
            ) stock
            WHERE p.variant_id=v.variant_id
              AND p.status='ACTIVE' AND COALESCE(p.is_test,FALSE)=FALSE
              AND p.sale_price_xtr>1
+             AND EXISTS (
+               SELECT 1 FROM product_rights_reviews rr
+               WHERE rr.id=p.current_rights_review_id AND rr.product_id=p.id
+                 AND rr.review_status='APPROVED'
+                 AND rr.owner_attested IS TRUE
+                 AND rr.valid_until>NOW()
+                 AND length(btrim(rr.chain_of_title))>=3
+                 AND length(btrim(rr.transfer_method))>=3
+                 AND length(btrim(rr.region))>=2
+             )
              AND (p.marketplace_category_id IS NULL OR mc.id IS NOT NULL)
              AND (
                (v.kategori_produk='Akun' AND p.fulfillment_type='GAME_ACCOUNT_TRANSFER')
@@ -174,9 +186,20 @@ const STANDALONE_PRODUCTS_SQL = `
     WHERE i.product_id=p.id AND i.status='AVAILABLE'
       AND i.reserved_order_id IS NULL AND i.reserved_until IS NULL
       AND NULLIF(BTRIM(i.source_reference),'') IS NOT NULL
+               AND i.rights_review_id=p.current_rights_review_id
   ) stock
   WHERE p.variant_id IS NULL AND p.status='ACTIVE'
     AND COALESCE(p.is_test,FALSE)=FALSE AND p.sale_price_xtr>1
+             AND EXISTS (
+               SELECT 1 FROM product_rights_reviews rr
+               WHERE rr.id=p.current_rights_review_id AND rr.product_id=p.id
+                 AND rr.review_status='APPROVED'
+                 AND rr.owner_attested IS TRUE
+                 AND rr.valid_until>NOW()
+                 AND length(btrim(rr.chain_of_title))>=3
+                 AND length(btrim(rr.transfer_method))>=3
+                 AND length(btrim(rr.region))>=2
+             )
     AND p.fulfillment_type IN ('GAME_ACCOUNT_TRANSFER','SERVICE_INSTRUCTIONS','GIFT_CODE','REDEEM_CODE','VOUCHER_CODE','LICENSE_KEY','DIGITAL_FILE')
     AND (p.marketplace_category_id IS NULL OR mc.id IS NOT NULL)
     
@@ -184,6 +207,7 @@ const STANDALONE_PRODUCTS_SQL = `
 `;
 
 export async function getPublicCatalogVariants(db = pool) {
+  await expireExpiredProductRightsReviews(db);
   await releaseExpiredPendingOrders(db);
   const [{ rows }, { rows:standaloneRows }] = await Promise.all([
     db.query(PUBLIC_VARIANTS_SQL),
