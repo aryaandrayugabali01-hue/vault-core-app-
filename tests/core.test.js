@@ -2492,3 +2492,21 @@ test('Telegram Mini App uses the V4 visual shell, backend-driven Home activity, 
   assert.match(styles, /#A3E645/);
   assert.match(styles, /#9CA9AF/);
 });
+
+
+test('customer navigation replaces Store with Favorites and renders saved products from the catalog', () => {
+  const navigation = readFileSync(new URL('../frontend/src/components/store-navigation.jsx', import.meta.url), 'utf8');
+  const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  const favoritesPage = readFileSync(new URL('../frontend/src/app/favorites/page.jsx', import.meta.url), 'utf8');
+  const design = readFileSync(new URL('../docs/VISUAL_DESIGN_SYSTEM_V4.md', import.meta.url), 'utf8');
+  assert.equal(WEB_ROUTES.favorites, '/favorites');
+  assert.match(navigation, /id: 'favorites', label: 'Favorit', icon: 'heart', href: WEB_ROUTES\.favorites/);
+  assert.doesNotMatch(navigation, /id: 'catalog', label: 'Store'/);
+  assert.match(navigation, /pathname\.startsWith\('\/favorites'\)/);
+  assert.match(catalog, /const FAVORITES_STORAGE_KEY = 'vault-core-web-favorites-v1'/);
+  assert.match(catalog, /window\.localStorage\.getItem\(FAVORITES_STORAGE_KEY/);
+  assert.match(catalog, /window\.localStorage\.setItem\(FAVORITES_STORAGE_KEY/);
+  assert.match(catalog, /aria-pressed=\{favorite\}/);
+  assert.match(favoritesPage, /VaultCoreV4Catalog favoritesOnly/);
+  assert.match(design, /Home → Favorit → My Orders → Profile/);
+});

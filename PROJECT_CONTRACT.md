@@ -2046,3 +2046,22 @@ CR-20 dianggap diterapkan hanya bila CI menguji struktur Home V4, V4 stylesheet 
 - CI memverifikasi struktur Home dan pemisahan footer berdasarkan rute.
 
 **Akhir Addendum CR-22 — VAULT CORE Project Contract, 20 Desember 2026.**
+
+
+## 45. Customer Favorites Navigation — 24 December 2026 (CR-23)
+
+Keputusan terbaru Owner memperbarui komposisi navigasi customer setelah CR-22. Addendum ini hanya mengganti tab navigasi Store dengan Favorit.
+
+- Urutan bottom navigation website: **Home → Favorit → My Orders → Profile**.
+- Tab Store tidak lagi ditampilkan. Route katalog /catalog tetap tersedia dari Home, kategori, pencarian, dan tautan produk.
+- Route /favorites menampilkan produk yang disimpan customer. Tombol hati tersedia pada kartu katalog dan detail produk; status simpan dapat ditambah/dihapus.
+- Daftar favorit menggunakan localStorage browser dengan key vault-core-web-favorites-v1, tanpa login tambahan, tabel database baru, atau endpoint backend baru. Penyimpanan lintas perangkat/akun belum termasuk keputusan ini.
+- Harga, status ketersediaan, stok tampilan, detail, dan kemampuan checkout tetap berasal dari katalog backend aktif. Produk yang tidak memenuhi syarat checkout tetap tidak dapat dibeli dari halaman Favorit.
+- Navigasi Owner/Admin, Telegram Mini App, autentikasi, katalog API, keranjang, pembayaran QRIS, saldo, order, reservasi, refund, dan fulfillment tidak berubah.
+
+**Kriteria penerimaan CR-23:**
+- Bottom navigation customer hanya menampilkan Home, Favorit, My Orders, dan Profile.
+- /favorites menjadi route yang dapat dibuka langsung dan menampilkan koleksi tersimpan atau empty state dengan tautan ke katalog.
+- Ikon hati bekerja pada kartu dan detail; status aria-pressed mencerminkan status favorit.
+- Build frontend dan seluruh regression test lulus.
+- Perubahan ini tidak mengubah deployment aktif sampai kandidat lolos pemeriksaan dan diputuskan untuk dirilis.
