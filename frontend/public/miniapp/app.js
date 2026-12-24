@@ -75,7 +75,7 @@ const HOME_PROMO_SLIDES = [
     title:'Pilih. Periksa.',
     highlight:'Bayar.',
     description:'Periksa detail produk, lalu lanjutkan pembayaran melalui QRIS dinamis.',
-    cta:'Jelajahi Store',
+    cta:'Jelajahi Katalog',
     route:APP_ROUTES.catalog
   }
 ];
@@ -149,9 +149,11 @@ function toggleProductFavorite(id) {
   const button = $('[data-action="favorite"][data-id="' + productId + '"]');
   if (button) {
     button.classList.toggle('is-favorite',favorite);
+    button.classList.toggle('is-active',favorite);
     button.setAttribute('aria-pressed',String(favorite));
     button.setAttribute('aria-label',favorite?'Hapus dari favorit':'Tambahkan ke favorit');
   }
+  window.dispatchEvent(new CustomEvent('vaultcore:favorites-changed',{detail:{productIds:next}}));
   toast(favorite?'Produk ditambahkan ke favorit.':'Produk dihapus dari favorit.');
 }
 function shareProduct(id) {
