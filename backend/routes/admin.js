@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db/pool.js';
 import { encryptPayload, assertAllowedDigitalPayload } from '../utils/encryption.js';
-import { validateRightsReviewInput } from '../services/rightsReviewService.js';
+import { validateRightsReviewInput, isRightsReviewUsable, expireExpiredProductRightsReviews } from '../services/rightsReviewService.js';
 import { isSafeProductImageUrl, normalizeProductText, normalizeProductAttributes } from '../services/productDetailsService.js';
 import { validateMarketplaceCategory, normalizeImageGallery } from '../services/marketplaceCategoryService.js';
 import { refundStarPayment } from '../services/telegramApi.js';
@@ -74,6 +74,7 @@ router.patch('/marketplace-categories/:id', async (_req,res) => {
 });
 
 router.get('/products', async (_req, res) => {
+  await expireExpiredProductRightsReviews(pool);
   await releaseExpiredPendingOrders();
   const { rows } = await pool.query(
     `SELECT p.id,p.sku,p.name,p.description,p.status,p.game_category,p.tier,
@@ -172,16 +173,25 @@ router.patch('/products/:id/availability', async (req,res) => {
       ||(availabilityStatus==='INDENT'&&(!Number.isSafeInteger(indentDays)||indentDays<1||indentDays>365))){
     return res.status(400).json({error:'INVALID_PRODUCT_AVAILABILITY'});
   }
+  await expireExpiredProductRightsReviews(pool);
   const client=await pool.connect();
   try{
     await client.query('BEGIN');
     const {rows}=await client.query(
-      'SELECT id,sku,is_test,sale_price_xtr,fulfillment_type,status FROM products WHERE id=$1 FOR UPDATE',
+      `SELECT p.id,p.sku,p.is_test,p.sale_price_xtr,p.fulfillment_type,p.status,p.current_rights_review_id,
+              r.id AS rights_review_id,r.review_status,r.owner_attested,r.valid_until,r.chain_of_title,r.transfer_method,r.region
+       FROM products p LEFT JOIN product_rights_reviews r
+         ON r.id=p.current_rights_review_id AND r.product_id=p.id
+       WHERE p.id=$1 FOR UPDATE OF p`,
       [id]
     );
     const product=rows[0];
     if(!product){await client.query('ROLLBACK');return res.status(404).json({error:'PRODUCT_NOT_FOUND'});}
     if(product.is_test===true){await client.query('ROLLBACK');return res.status(409).json({error:'TEST_FIXTURE_AVAILABILITY_LOCKED'});}
+    if(availabilityStatus!=='UNAVAILABLE'&&!isRightsReviewUsable(product)){
+      await client.query('ROLLBACK');
+      return res.status(409).json({error:'PRODUCT_RIGHTS_REVIEW_REQUIRED',message:'SKU harus memiliki review Owner APPROVED, lengkap, dan masih berlaku sebelum tersedia.'});
+    }
     if(availabilityStatus!=='UNAVAILABLE'&&(!Number.isSafeInteger(Number(product.sale_price_xtr))||Number(product.sale_price_xtr)<=1||!product.fulfillment_type)){
       await client.query('ROLLBACK');
       return res.status(409).json({error:'PRODUCT_PRICE_OR_FULFILLMENT_REQUIRED',message:'Tetapkan harga jual dan metode pemenuhan sebelum produk tersedia.'});
@@ -200,10 +210,10 @@ router.patch('/products/:id/availability', async (req,res) => {
       );
     }else{
       await client.query(
-        `UPDATE inventory_items SET status='AVAILABLE'
+        `UPDATE inventory_items SET status='AVAILABLE',rights_review_id=$2
          WHERE product_id=$1 AND status='UNAVAILABLE' AND reserved_order_id IS NULL
            AND NULLIF(BTRIM(source_reference),'') IS NOT NULL`,
-        [id]
+        [id,product.current_rights_review_id]
       );
     }
     const {rows:stock}=await client.query(
@@ -233,15 +243,16 @@ router.patch('/products/:id/availability', async (req,res) => {
 });
 
 router.patch('/products/:id', async (req, res) => {
+  if (Object.hasOwn(req.body ?? {}, 'status')) return res.status(400).json({error:'USE_PRODUCT_AVAILABILITY_ROUTE'});
   const id = Number(req.params.id);
   const allowed = ['sku','game_category','tier','name','description','fulfillment_type',
     'sale_price_xtr','cost_price_xtr','low_stock_threshold','display_stock_mode',
-    'display_stock_override','status','rights_review_reference','image_url','customer_terms','fulfillment_eta','marketplace_category_id','image_gallery','attributes'];
+    'display_stock_override','rights_review_reference','image_url','customer_terms','fulfillment_eta','marketplace_category_id','image_gallery','attributes'];
   const mapping = {
     sku:'sku', gameCategory:'game_category', tier:'tier', name:'name', description:'description',
     fulfillmentType:'fulfillment_type', salePriceXtr:'sale_price_xtr', costPriceXtr:'cost_price_xtr',
     lowStockThreshold:'low_stock_threshold', displayStockMode:'display_stock_mode',
-    displayStockOverride:'display_stock_override', status:'status', rightsReviewReference:'rights_review_reference',
+    displayStockOverride:'display_stock_override', rightsReviewReference:'rights_review_reference',
     imageUrl:'image_url', customerTerms:'customer_terms', fulfillmentEta:'fulfillment_eta',
     marketplaceCategoryId:'marketplace_category_id', imageGallery:'image_gallery', attributes:'attributes'
   };
@@ -419,6 +430,7 @@ router.patch('/products/:id', async (req, res) => {
 });
 
 router.get('/products/:id/rights-review', async (req, res) => {
+  await expireExpiredProductRightsReviews(pool);
   const productId = Number(req.params.id);
   if (!Number.isSafeInteger(productId) || productId <= 0) return res.status(400).json({ error: 'INVALID_PRODUCT_ID' });
   const client = await pool.connect();
@@ -495,8 +507,32 @@ router.post('/products/:id/rights-review', async (req, res) => {
        review.reviewNotes,review.ownerAttested]
     );
     const created = rows[0];
+    const reviewUsable = isRightsReviewUsable(created);
+    // Every new review supersedes the previous stock binding. Quarantine all
+    // currently available units first, then bind them to the new review only
+    // when this review is complete, Owner-attested and still valid.
+    await client.query(
+      `UPDATE inventory_items SET status='UNAVAILABLE'
+       WHERE product_id=$1 AND status='AVAILABLE' AND reserved_order_id IS NULL`,
+      [productId]
+    );
+    if (!reviewUsable) {
+      await client.query(
+        `UPDATE products SET status='PAUSED',updated_at=NOW() WHERE id=$1 AND status='ACTIVE'`,
+        [productId]
+      );
+    }
     await client.query(
       `UPDATE products SET current_rights_review_id=$2,updated_at=NOW() WHERE id=$1`, [productId,created.id]);
+    if (reviewUsable) {
+      await client.query(
+        `UPDATE inventory_items SET rights_review_id=$2
+         WHERE product_id=$1 AND status='UNAVAILABLE' AND reserved_order_id IS NULL
+           AND NULLIF(BTRIM(source_reference),'') IS NOT NULL
+           AND rights_review_id IS DISTINCT FROM $2`,
+        [productId,created.id]
+      );
+    }
     await client.query(
       `INSERT INTO product_rights_review_events
        (product_id,rights_review_id,event_type,previous_status,new_status,actor_telegram_user_id,metadata)
@@ -724,12 +760,19 @@ router.post('/products/:id/inventory', async (req, res) => {
   if (!Number.isSafeInteger(productId) || payloads.length < 1 || payloads.length > 100) return res.status(400).json({ error: 'INVALID_INVENTORY_INPUT' });
   if (sourceReference.length < 3) return res.status(400).json({ error:'INVENTORY_SOURCE_REFERENCE_REQUIRED' });
   const { rows: productRows } = await pool.query(
-    'SELECT id,is_test,current_rights_review_id,fulfillment_type FROM products WHERE id=$1',[productId]
+    `SELECT p.id,p.is_test,p.current_rights_review_id,p.fulfillment_type,
+            r.id AS rights_review_id,r.review_status,r.owner_attested,r.valid_until,
+            r.chain_of_title,r.transfer_method,r.region
+     FROM products p LEFT JOIN product_rights_reviews r
+       ON r.id=p.current_rights_review_id AND r.product_id=p.id
+     WHERE p.id=$1`,
+    [productId]
   );
   const product = productRows[0];
   if (!product) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
   const supportedFulfillment = ['GAME_ACCOUNT_TRANSFER','SERVICE_INSTRUCTIONS','GIFT_CODE','REDEEM_CODE','VOUCHER_CODE','LICENSE_KEY','DIGITAL_FILE'];
   if (product.is_test === true || !supportedFulfillment.includes(product.fulfillment_type)) return res.status(400).json({error:'PRODUCT_FULFILLMENT_INVALID'});
+  if (!isRightsReviewUsable(product)) return res.status(409).json({error:'PRODUCT_RIGHTS_REVIEW_REQUIRED',message:'Simpan review Owner APPROVED yang lengkap dan masih berlaku sebelum menambahkan stok.'});
   const client = await pool.connect();
   const inserted = [];
   try {

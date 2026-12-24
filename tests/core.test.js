@@ -655,13 +655,30 @@ test('display stock override caps but cannot inflate actual inventory', () => {
 });
 
 
-test('test fixtures are never visible through the public catalog policy', () => {
-  assert.equal(isPublicCatalogProduct({ status:'ACTIVE',is_test:false,sale_price_xtr:2,game_category:'MLBB',fulfillment_type:'GAME_ACCOUNT_TRANSFER',marketplace_category_slug:'mlbb-akun' }),true);
-  assert.equal(isPublicCatalogProduct({ status:'ACTIVE',is_test:false,sale_price_xtr:2,variant_category:'Produk Lainnya',fulfillment_type:'GIFT_CODE' }),true);
-  assert.equal(isPublicCatalogProduct({ status: 'ACTIVE', is_test: false, sale_price_xtr: 1 }), false);
-  assert.equal(isPublicCatalogProduct({ status: 'ACTIVE', is_test: false }), false);
-  assert.equal(isPublicCatalogProduct({ status: 'DRAFT', is_test: false, sale_price_xtr: 2 }), false);
-  assert.equal(isPublicCatalogProduct({ status: 'ACTIVE', is_test: true, sale_price_xtr: 2 }), false);
+test('commercial catalog requires a current Owner-attested CR-05 review; TEST fixtures stay isolated', () => {
+  const review = {
+    current_rights_review_id:12,rights_review_id:12,rights_review_status:'APPROVED',
+    rights_review_owner_attested:true,rights_review_valid_until:'2027-12-31T23:59:59.000Z',
+    rights_review_chain_of_title:'Documented product origin and ownership chain',
+    rights_review_transfer_method:'Owner performs the documented manual handover',
+    rights_review_region:'Indonesia'
+  };
+  const account = { ...review,status:'ACTIVE',is_test:false,sale_price_xtr:2,
+    game_category:'MLBB',fulfillment_type:'GAME_ACCOUNT_TRANSFER',marketplace_category_slug:'mlbb-akun' };
+  const other = { ...review,status:'ACTIVE',is_test:false,sale_price_xtr:2,
+    variant_category:'Produk Lainnya',fulfillment_type:'GIFT_CODE' };
+  assert.equal(isPublicCatalogProduct(account),true);
+  assert.equal(isPublicCatalogProduct(other),true);
+  assert.equal(isPublicCatalogProduct({...account,rights_review_id:11}),false);
+  assert.equal(isPublicCatalogProduct({...account,rights_review_status:'PENDING'}),false);
+  assert.equal(isPublicCatalogProduct({...account,rights_review_owner_attested:false}),false);
+  assert.equal(isPublicCatalogProduct({...account,rights_review_valid_until:'2026-11-23T11:59:59.000Z'}),false);
+  assert.equal(isPublicCatalogProduct({...account,rights_review_chain_of_title:''}),false);
+  assert.equal(isPublicCatalogProduct({...account,rights_review_transfer_method:''}),false);
+  assert.equal(isPublicCatalogProduct({...account,rights_review_region:''}),false);
+  assert.equal(isPublicCatalogProduct({...account,sale_price_xtr:1}),false);
+  assert.equal(isPublicCatalogProduct({...account,status:'DRAFT'}),false);
+  assert.equal(isPublicCatalogProduct({...account,is_test:true}),false);
 });
 
 test('public catalog endpoints share one active source and retain active products when stock is empty', () => {
@@ -673,7 +690,11 @@ test('public catalog endpoints share one active source and retain active product
   assert.ok(source.includes("p.status='ACTIVE'"));
   assert.ok(source.includes('COALESCE(p.is_test,FALSE)=FALSE'));
   assert.ok(source.includes('p.sale_price_xtr>1'));
-  assert.equal(source.includes('JOIN product_rights_reviews'),false);
+  assert.ok(source.includes('product_rights_reviews rr'));
+  assert.ok(source.includes('i.rights_review_id=p.current_rights_review_id'));
+  assert.ok(source.includes('rr.review_status=\'APPROVED\''));
+  assert.ok(source.includes('rr.owner_attested IS TRUE'));
+  assert.ok(source.includes('rr.valid_until>NOW()'));
   assert.ok(source.includes('STANDALONE_PRODUCTS_SQL'));
   assert.ok(source.includes('variant_id:-Number(product.id)'));
   assert.equal(source.includes('stock.available_stock>0'),false);
@@ -795,7 +816,10 @@ test('QRIS refund reconciliation is Owner-controlled and records the external me
 });
 
 test('test products require the Owner-only test checkout lane', () => {
-  const commercial = { status:'ACTIVE',is_test:false,sale_price_xtr:2,game_category:'MLBB',fulfillment_type:'GAME_ACCOUNT_TRANSFER',marketplace_category_slug:'mlbb-akun' };
+  const commercial = { status:'ACTIVE',is_test:false,sale_price_xtr:2,game_category:'MLBB',fulfillment_type:'GAME_ACCOUNT_TRANSFER',marketplace_category_slug:'mlbb-akun',
+    current_rights_review_id:12,rights_review_id:12,rights_review_status:'APPROVED',rights_review_owner_attested:true,
+    rights_review_valid_until:'2027-12-31T23:59:59.000Z',rights_review_chain_of_title:'Documented ownership chain',
+    rights_review_transfer_method:'Manual Owner handover',rights_review_region:'Indonesia' };
   const fixture = { status:'ACTIVE',is_test:true,sale_price_xtr:1,game_category:'MLBB',fulfillment_type:'GAME_ACCOUNT_TRANSFER',marketplace_category_slug:'mlbb-akun' };
   assert.equal(isEligibleCheckoutProduct(commercial), true);
   assert.equal(isEligibleCheckoutProduct({ ...commercial, sale_price_xtr: 1 }), false);
@@ -1223,7 +1247,8 @@ test('account activation has no publisher terms or publisher evidence gate', () 
 
 test('rights review validity expires at its date and inventory must use the current review', () => {
   const now = new Date('2026-11-23T12:00:00.000Z');
-  const review = { id:12, review_status:'APPROVED', owner_attested:true, valid_until:'2026-12-31T16:59:59.999Z' };
+  const review = { id:12, review_status:'APPROVED', owner_attested:true, valid_until:'2026-12-31T16:59:59.999Z',
+    chain_of_title:'Documented ownership chain',transfer_method:'Manual Owner handover',region:'Indonesia' };
   const product = { id:1, status:'DRAFT', is_test:false, current_rights_review_id:12 };
   assert.equal(isRightsReviewUsable(review, now), true);
   assert.equal(canAddProductInventory(product, review, now), true);
@@ -1950,20 +1975,33 @@ test('Owner controls each SKU with Tersedia, Inden days, and Tidak tersedia stat
   assert.match(orderRoute, /product\.availability_mode === 'INDENT'/);
 });
 
-test('publisher and rights-review metadata cannot block commercial listing or fulfillment', () => {
-  const migration = readFileSync(new URL('../database/migrations/030_product_availability_and_account_sales.sql', import.meta.url), 'utf8');
+test('CR-05 rights review and inventory source binding remain mandatory under CR-17', () => {
+  const migration030 = readFileSync(new URL('../database/migrations/030_product_availability_and_account_sales.sql', import.meta.url), 'utf8');
+  const migration038 = readFileSync(new URL('../database/migrations/038_restore_cr05_rights_enforcement.sql', import.meta.url), 'utf8');
+  const rights = readFileSync(new URL('../backend/services/rightsReviewService.js', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../backend/services/publicCatalogService.js', import.meta.url), 'utf8');
   const admin = readFileSync(new URL('../backend/routes/admin.js', import.meta.url), 'utf8');
+  const ownerV4 = readFileSync(new URL('../backend/routes/ownerV4.js', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../backend/controllers/orderController.js', import.meta.url), 'utf8');
-  const payments = readFileSync(new URL('../backend/controllers/paymentController.js', import.meta.url), 'utf8');
-  const delivery = readFileSync(new URL('../backend/services/deliveryService.js', import.meta.url), 'utf8');
-  assert.match(migration, /DROP TRIGGER IF EXISTS trg_products_rights_activation/);
-  assert.match(migration, /DROP TRIGGER IF EXISTS trg_inventory_rights_source/);
-  assert.doesNotMatch(catalog, /JOIN product_rights_reviews/);
-  assert.doesNotMatch(admin, /PRODUCT_RIGHTS_REVIEW_REQUIRED|ACCOUNT_PRODUCT_ONLY|isRightsReviewUsable|canAddProductInventory/);
-  assert.doesNotMatch(orders, /isRightsReviewUsable|JOIN product_rights_reviews/);
-  assert.doesNotMatch(payments, /product_rights_reviews/);
-  assert.doesNotMatch(delivery, /product_rights_reviews|rights_review_id=p\.current_rights_review_id/);
+  assert.doesNotMatch(migration030, /DROP TRIGGER IF EXISTS trg_products_rights_activation/);
+  assert.doesNotMatch(migration030, /DROP TRIGGER IF EXISTS trg_inventory_rights_source/);
+  assert.match(migration038, /CREATE TRIGGER trg_products_rights_activation/);
+  assert.match(migration038, /CREATE TRIGGER trg_inventory_rights_source/);
+  assert.match(migration038, /BEFORE INSERT OR UPDATE OF product_id, rights_review_id, source_reference, status/);
+  assert.match(migration038, /CREATE TRIGGER trg_product_rights_review_restrictions/);
+  assert.match(rights, /review\.review_status !== 'APPROVED'/);
+  assert.match(rights, /review\.owner_attested !== true/);
+  assert.match(rights, /review\.chain_of_title/);
+  assert.match(rights, /review\.transfer_method/);
+  assert.match(rights, /review\.region/);
+  assert.match(catalog, /product_rights_reviews rr/);
+  assert.match(catalog, /i\.rights_review_id=p\.current_rights_review_id/);
+  assert.match(admin, /isRightsReviewUsable\(product\)/);
+  assert.match(admin, /rights_review_id=\$2/);
+  assert.match(orders, /LEFT JOIN product_rights_reviews rr/);
+  assert.match(orders, /i\.rights_review_id=\$3/);
+  assert.match(ownerV4, /rights_review_id,source_reference,status\) VALUES/);
+  assert.match(ownerV4, /'UNAVAILABLE'/);
 });
 
 test('account catalog and checkout use manual Owner handover without storing account credentials', () => {

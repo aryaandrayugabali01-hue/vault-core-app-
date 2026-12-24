@@ -1,3 +1,5 @@
+import { isRightsReviewUsable } from './rightsReviewService.js';
+
 const ACCOUNT_CATEGORY_SLUGS = Object.freeze({
   MLBB:'mlbb-akun',
   FREE_FIRE:'free-fire-akun',
@@ -32,6 +34,22 @@ function isCheckoutableProduct(product) {
   return isGameAccount(product) || isV4VariantProduct(product) || isStandaloneCatalogProduct(product);
 }
 
+export function hasCurrentRightsReview(product, now = new Date()) {
+  if (!product || product.is_test === true) return product?.is_test === true;
+  const currentId = product.current_rights_review_id;
+  const reviewId = product.rights_review_id ?? product.review_id;
+  if (currentId == null || reviewId == null || String(currentId) !== String(reviewId)) return false;
+  return isRightsReviewUsable({
+    id:reviewId,
+    review_status:product.rights_review_status,
+    owner_attested:product.rights_review_owner_attested ?? product.owner_attested,
+    valid_until:product.rights_review_valid_until ?? product.valid_until,
+    chain_of_title:product.rights_review_chain_of_title ?? product.chain_of_title,
+    transfer_method:product.rights_review_transfer_method ?? product.transfer_method,
+    region:product.rights_review_region ?? product.region
+  },now);
+}
+
 export function resolveDisplayStock({ actualStock, mode = 'EXACT_COUNT', override = null }) {
   const actual = Math.max(0, Number(actualStock) || 0);
   if (mode === 'HIDE_COUNT') return null;
@@ -44,6 +62,7 @@ export function isPublicCatalogProduct(product) {
   return product?.status === 'ACTIVE'
     && product?.is_test !== true
     && isCheckoutableProduct(product)
+    && hasCurrentRightsReview(product)
     && Number.isSafeInteger(Number(product?.sale_price_xtr))
     && Number(product.sale_price_xtr) > 1;
 }
@@ -55,6 +74,7 @@ export function isEligibleCheckoutProduct(product, { testMode = false, ownerAuth
   // 1 XTR is reserved for Owner-only TEST fixtures, never commercial products.
   return !testMode
     && isCheckoutableProduct(product)
+    && hasCurrentRightsReview(product)
     && Number.isSafeInteger(Number(product.sale_price_xtr))
     && Number(product.sale_price_xtr) > 1;
 }

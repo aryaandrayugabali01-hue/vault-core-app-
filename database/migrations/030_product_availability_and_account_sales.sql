@@ -1,9 +1,7 @@
 -- CR-18: product sale availability is controlled by Owner's three stock states.
--- Historical rights-review rows remain available for audit without restricting sales.
--- Remove the CR-05/CR-17 triggers from the commercial sales path.
--- Historical review tables remain for reference and no longer control listing, inventory, checkout, or delivery.
-DROP TRIGGER IF EXISTS trg_products_rights_activation ON products;
-DROP TRIGGER IF EXISTS trg_inventory_rights_source ON inventory_items;
+-- CR-05 rights review and source binding remain mandatory commercial safeguards.
+-- CR-17 removes publisher-specific/evidence-reference gates, not Owner approval,
+-- attestation, validity, chain-of-title, transfer-method, region, or source binding.
 UPDATE inventory_items i
 SET status='AVAILABLE'
 FROM products p
@@ -13,7 +11,17 @@ WHERE i.product_id=p.id
   AND NULLIF(BTRIM(i.source_reference),'') IS NOT NULL
   AND COALESCE(p.is_test,FALSE)=FALSE
   AND p.sale_price_xtr>1
-  AND p.fulfillment_type IS NOT NULL;
+  AND p.fulfillment_type IS NOT NULL
+  AND i.rights_review_id=p.current_rights_review_id
+  AND EXISTS (
+    SELECT 1 FROM product_rights_reviews r
+    WHERE r.id=p.current_rights_review_id AND r.product_id=p.id
+      AND r.review_status='APPROVED' AND r.owner_attested IS TRUE
+      AND r.valid_until>NOW()
+      AND length(btrim(r.chain_of_title))>=3
+      AND length(btrim(r.transfer_method))>=3
+      AND length(btrim(r.region))>=2
+  );
 UPDATE products p
 SET status='ACTIVE',
     availability_mode='READY',
@@ -23,9 +31,19 @@ WHERE COALESCE(p.is_test,FALSE)=FALSE
   AND p.sale_price_xtr>1
   AND p.fulfillment_type IS NOT NULL
   AND EXISTS (
+    SELECT 1 FROM product_rights_reviews r
+    WHERE r.id=p.current_rights_review_id AND r.product_id=p.id
+      AND r.review_status='APPROVED' AND r.owner_attested IS TRUE
+      AND r.valid_until>NOW()
+      AND length(btrim(r.chain_of_title))>=3
+      AND length(btrim(r.transfer_method))>=3
+      AND length(btrim(r.region))>=2
+  )
+  AND EXISTS (
     SELECT 1 FROM inventory_items i
     WHERE i.product_id=p.id
       AND i.status IN ('AVAILABLE','RESERVED')
+      AND i.rights_review_id=p.current_rights_review_id
       AND NULLIF(BTRIM(i.source_reference),'') IS NOT NULL
   );
 INSERT INTO admin_audit_logs(actor_telegram_user_id,action,entity_type,entity_id,metadata)

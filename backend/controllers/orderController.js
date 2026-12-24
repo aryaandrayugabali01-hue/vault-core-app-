@@ -7,6 +7,7 @@ import { normalizeCartItems } from '../services/cartService.js';
 import { releaseExpiredPendingOrders } from '../services/reservationService.js';
 import { getWalletBalance } from '../services/walletService.js';
 import { deliverPaidOrder } from '../services/deliveryService.js';
+import { expireExpiredProductRightsReviews } from '../services/rightsReviewService.js';
 
 export async function createOrder(req, res, { testMode = false, paymentMode = 'TELEGRAM_STARS' } = {}) {
   if (!['TELEGRAM_STARS','DIPAYUK_QRIS','WALLET_BALANCE'].includes(paymentMode) || (testMode && paymentMode !== 'TELEGRAM_STARS')) {
@@ -15,6 +16,13 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
   const normalized = normalizeCartItems(req.body ?? {}, { testMode });
   if (!normalized.ok) return res.status(400).json({ error:normalized.error });
   const cartItems = normalized.value.items;
+
+  try {
+    await expireExpiredProductRightsReviews(pool);
+  } catch (error) {
+    console.error('[checkout-rights-review-check]',error.message);
+    return res.status(503).json({error:'RIGHTS_REVIEW_CHECK_UNAVAILABLE',message:'Pemeriksaan kelayakan produk belum tersedia. Silakan coba kembali.'});
+  }
 
   const client = await pool.connect();
   let order;
@@ -25,10 +33,15 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
 
     const ids = cartItems.map((item) => item.productId);
     const { rows: products } = await client.query(
-      `SELECT p.*,mc.slug AS marketplace_category_slug,CASE WHEN p.variant_id IS NULL THEN 'Produk Lainnya' ELSE v.kategori_produk END AS variant_category
+      `SELECT p.*,mc.slug AS marketplace_category_slug,CASE WHEN p.variant_id IS NULL THEN 'Produk Lainnya' ELSE v.kategori_produk END AS variant_category,
+              rr.id AS rights_review_id,rr.review_status AS rights_review_status,
+              rr.owner_attested AS rights_review_owner_attested,rr.valid_until AS rights_review_valid_until,
+              rr.chain_of_title AS rights_review_chain_of_title,rr.transfer_method AS rights_review_transfer_method,
+              rr.region AS rights_review_region
        FROM products p
        LEFT JOIN marketplace_categories mc ON mc.id=p.marketplace_category_id
        LEFT JOIN vault_core_varian_wajib v ON v.variant_id=p.variant_id
+       LEFT JOIN product_rights_reviews rr ON rr.id=p.current_rights_review_id AND rr.product_id=p.id
        WHERE p.id=ANY($1::bigint[]) AND p.status='ACTIVE'
          AND ${testMode ? 'p.is_test=TRUE' : 'COALESCE(p.is_test,FALSE)=FALSE'}
        ORDER BY p.id FOR UPDATE OF p`,
@@ -60,12 +73,14 @@ export async function createOrder(req, res, { testMode = false, paymentMode = 'T
       }
       const sensitiveLabel=/(login|password|sandi|otp|session|recovery|backup|token|credential|email|username|cookie)/i;
       if(Object.keys(customerInputSnapshot).some((label)=>sensitiveLabel.test(label)))throw Object.assign(new Error('Field kredensial autentikasi tidak diperbolehkan.'),{status:400});
-      const stockParams = [item.productId,item.quantity];
+      const stockParams = testMode
+        ? [item.productId,item.quantity]
+        : [item.productId,item.quantity,String(product.current_rights_review_id ?? '')];
       const {rows:stockRows}=await client.query(
         `SELECT i.id FROM inventory_items i
          WHERE i.product_id=$1 AND i.status='AVAILABLE'
            AND i.reserved_order_id IS NULL AND i.reserved_until IS NULL
-           AND ${testMode ? 'TRUE' : "NULLIF(BTRIM(i.source_reference),'') IS NOT NULL"}
+           AND ${testMode ? 'TRUE' : "NULLIF(BTRIM(i.source_reference),'') IS NOT NULL AND i.rights_review_id=$3"}
 
          ORDER BY i.id LIMIT $2 FOR UPDATE SKIP LOCKED`,
         stockParams
