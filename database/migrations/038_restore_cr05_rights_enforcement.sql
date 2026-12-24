@@ -102,7 +102,7 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_inventory_rights_source ON inventory_items;
 CREATE TRIGGER trg_inventory_rights_source
-BEFORE INSERT OR UPDATE OF product_id, rights_review_id, source_reference
+BEFORE INSERT OR UPDATE OF product_id, rights_review_id, source_reference, status
 ON inventory_items
 FOR EACH ROW
 EXECUTE FUNCTION vault_core_enforce_inventory_rights_source();
