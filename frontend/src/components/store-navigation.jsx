@@ -134,7 +134,7 @@ export function StoreChrome() {
       if (hash === '#catalog-footer-support' || hash === '#catalog-footer-buy-guide' || hash === '#catalog-footer-warranty') {
         setActiveOverride('help');
       } else if (hash === '#categories') {
-        setActiveOverride('catalog');
+        setActiveOverride('dashboard');
       } else {
         setActiveOverride(null);
       }

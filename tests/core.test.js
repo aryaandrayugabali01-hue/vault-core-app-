@@ -1313,7 +1313,8 @@ test('Customer web navigation opens My Orders as a dedicated page, not a catalog
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const orders = readFileSync(new URL('../frontend/src/app/orders/page.jsx', import.meta.url), 'utf8');
   assert.match(navigation, /label: 'Home'.*href: WEB_ROUTES\.home/);
-  assert.match(navigation, /label: 'Store'.*href: WEB_ROUTES\.catalog/);
+  assert.match(navigation, /label: 'Favorit'.*href: WEB_ROUTES\.favorites/);
+  assert.doesNotMatch(navigation, /label: 'Store'.*href: WEB_ROUTES\.catalog/);
   assert.match(navigation, /label: 'My Orders'.*href: WEB_ROUTES\.orders/);
   assert.match(navigation, /label: 'Profile'.*href: WEB_ROUTES\.account/);
   assert.match(navigation, /pathname\.startsWith\('\/orders'\)[\s\S]*?'transactions'/);
@@ -2113,7 +2114,7 @@ test('shared storefront chrome hides the footer on Home, Owner and customer acco
   assert.ok(navigation.includes("const isCatalogPage = pathname.startsWith('/catalog');"));
   assert.ok(navigation.includes("const isOrdersPage = pathname.startsWith('/orders');"));
   assert.ok(navigation.includes("const isHomePage = pathname === '/';"));
-  assert.ok(navigation.includes("{!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && <StoreFooter/>}"));
+  assert.ok(navigation.includes("{!isHomePage && !isOwnerPage && !isAccountPage && !isCatalogPage && !isOrdersPage && !isFavoritesPage && <StoreFooter/>}"));
   assert.ok(navigation.includes("pathname.startsWith('/orders')"));
   assert.ok(navigation.includes('<StoreBottomNav active={active}/>'));
 });
