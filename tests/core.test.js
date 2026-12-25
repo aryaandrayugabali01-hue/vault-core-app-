@@ -263,14 +263,15 @@ test('Customer web OIDC and Mini App authentication resolve into the same custom
   assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, requireTelegramUser, ordersRoutes\)/);
 });
 
-test('Public website serves the backend-owned customer catalog and Telegram account page', () => {
+test('Public website serves the backend-owned customer catalog and Google-only account entry', () => {
   const home = readFileSync(new URL('../frontend/src/app/page.jsx', import.meta.url), 'utf8');
   const catalogRoute = readFileSync(new URL('../frontend/src/app/catalog/page.jsx', import.meta.url), 'utf8');
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(home, /VaultCoreHomePage/);
   assert.match(catalogRoute, /VaultCoreV4Catalog/);
-  assert.match(account, /api\/customer-auth\/oidc\/start/);
+  assert.ok(account.includes('api/customer-auth/google/start'));
+  assert.equal(account.includes('api/customer-auth/oidc/start'),false);
   assert.match(account, /function safeAccountReturnPath/);
   assert.match(account, /setNextPath\(safeAccountReturnPath\(next\)\)/);
   assert.match(account, /response\.status === 401/);
@@ -282,7 +283,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.ok(account.includes('customer-profile-google-area'));
   assert.match(account, /Riwayat pesanan/);
   assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun/);
-  assert.match(account, /Lanjutkan dengan Telegram/);
+  assert.match(account, /Lanjutkan dengan Google/);
   assert.match(account, /Keluar dari akun/);
   assert.doesNotMatch(account, /ID akun:/);
   assert.match(catalog, /api\/customer-auth\/session/);
@@ -1396,7 +1397,7 @@ test('Home uses the approved two-row header with search below brand and notifica
   assert.match(layout, /vault-core-premium\.css\?v=20261220-profile-auth-clean-layout/);
 });
 
-test('Customer profile is concise, preserves shortcuts and does not require Telegram linking', () => {
+test('Customer profile is concise, preserves shortcuts and uses Google-only sign-in', () => {
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
   assert.match(account, /<CustomerStoreHeader>/);
@@ -1407,16 +1408,15 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.owner}'));
   assert.doesNotMatch(account, /customer-profile-section|Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
-  assert.match(account, /customer-account-recovery/);
+  assert.doesNotMatch(account, /customer-account-recovery/);
   assert.match(account, /customer-profile-logout/);
   assert.ok(account.includes('customer-profile-google-area'));
-  assert.match(account, /Login dengan Username/);
+  assert.match(account, /Lanjutkan dengan Google/);
+  assert.doesNotMatch(account, /Login dengan Username|customer-profile-login-button|Lanjutkan dengan Telegram|Sudah punya akun/);
   assert.match(account, /customer-profile-menu/);
   assert.match(account, /customer-profile-panel/);
   assert.match(account, /is-auth-mode/);
-  assert.match(account, /customer-profile-login-button/);
-  assert.match(account, /status==='signed-out'&&\(mode==='login'\|\|mode==='register'\)/);
-  assert.match(account, /Sudah punya akun\? <button/);
+  assert.ok(account.includes('status===\'signed-out\'&&<section className="customer-profile-google-area"'));
   assert.doesNotMatch(account, /className="customer-account-secondary"[^>]*>Sudah punya akun/);
   const deploymentWorkflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
   assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-profile-auth-clean-layout'));
@@ -2339,7 +2339,7 @@ test('Telegram Mini App loads the V4 text carousel and design layer without lega
   assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
 });
 
-test('Customer accounts support password auth and optional Telegram linking without changing Mini App identity', () => {
+test('Customer website Profile uses Google-only authentication without changing Mini App identity', () => {
   const customerRoute=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const migration=readFileSync(new URL('../database/migrations/033_customer_password_and_optional_telegram.sql',import.meta.url),'utf8');
   const session=readFileSync(new URL('../backend/middleware/customerSession.js',import.meta.url),'utf8');
@@ -2369,8 +2369,15 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(telegramAuth,/WHERE id=\$1 LIMIT 1/);
   assert.match(app,/telegramUser\?\.id/);
   assert.match(app,/customerId: req\.customer\?\.id/);
-  assert.match(account,/Buat Akun/);
-  assert.match(account,/Lanjutkan dengan Telegram/);
+  assert.match(account,/customer-profile-google-area/);
+  assert.match(account,/Lanjutkan dengan Google/);
+  assert.doesNotMatch(account,/customer-account-form|Login dengan Username|Buat Akun|Ulangi password|Lupa password|Lanjutkan dengan Telegram/);
+  assert.ok(account.includes("setStatus(user?'signed-in':'signed-out')"));
+  assert.ok(account.includes('googleConfigChecked'));
+  assert.ok(account.includes('disabled={!googleConfigChecked||!googleEnabled||busy}'));
+  assert.equal(account.split('const createTopup=async(event)=>{').length-1,1);
+  assert.equal(account.split('<a className="customer-account-primary" href={destination}>').length-1,1);
+  assert.equal(account.includes('customer-auth/oidc/start'),false);
   assert.doesNotMatch(account,/linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account,/telegramLinked/);
@@ -2380,22 +2387,17 @@ test('Customer accounts support password auth and optional Telegram linking with
 });
 
 
-test('password recovery uses one-time hashed recovery codes', () => {
+test('password recovery remains backend-only after Google-only Profile authentication', () => {
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const migration=readFileSync(new URL('../database/migrations/034_customer_password_recovery.sql',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
-  assert.match(route,/router\.post\('\/forgot-password'/);
-  assert.match(route,/router\.post\('\/recovery-code'/);
+  assert.ok(route.includes("router.post('/forgot-password'"));
+  assert.ok(route.includes("router.post('/recovery-code'"));
   assert.match(route,/password_recovery_hash/);
   assert.match(route,/generateRecoveryCode/);
-  assert.match(route,/passwordService\.verify\(recoveryCode,row\.password_recovery_hash\)/);
+  assert.ok(route.includes('passwordService.verify(recoveryCode,row.password_recovery_hash)'));
   assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
-  assert.match(account,/Lupa password\?/);
-  assert.match(account,/kode pemulihan/i);
-  assert.doesNotMatch(account,/Buat kode baru|createRecoveryCode/);
-  assert.match(account,/data\.recoveryCode/);
-  assert.match(account,/issuedRecoveryCode&&/);
-  assert.match(account,/Salin kode/);
+  assert.doesNotMatch(account,/Lupa password|kode pemulihan|issuedRecoveryCode|copyRecoveryCode/);
 });
 
 test('QRIS and wallet website fulfillment do not send a required Telegram notification', () => {
@@ -2405,19 +2407,16 @@ test('QRIS and wallet website fulfillment do not send a required Telegram notifi
 });
 
 
-test('customer registration requires username length 5, password length 6 and matching confirmation', () => {
+test('legacy customer registration rules remain backend-only', () => {
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
-  assert.match(route,/validRegistrationUsername\(username\)/);
-  assert.match(route,/\{5,24\}/);
-  assert.match(route,/function validPassword\(value\)/);
-  assert.match(route,/value\.length>=6/);
+  assert.ok(route.includes('validRegistrationUsername(username)'));
+  assert.ok(route.includes('{5,24}'));
+  assert.ok(route.includes('function validPassword(value)'));
+  assert.ok(route.includes('value.length>=6'));
   assert.match(route,/confirmPassword/);
   assert.match(route,/PASSWORD_CONFIRMATION_MISMATCH/);
-  assert.match(account,/minLength=\{mode==='register'\?5:4\}/);
-  assert.match(account,/minLength=\{mode==='register'\|\|mode==='recover'\?6:1\}/);
-  assert.match(account,/Ulangi password/);
-  assert.match(account,/password!==confirmPassword/);
+  assert.doesNotMatch(account,/customer-account-form|Login dengan Username|Buat akun VAULT CORE|Ulangi password/);
 });
 
 test('customer password hashing uses PostgreSQL pgcrypto bcrypt and verifies legacy 100000-iteration hashes', async () => {
@@ -2511,8 +2510,9 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   const accountPage = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const accountGoogleIndex = accountPage.indexOf('className="customer-account-google"');
   const accountFormIndex = accountPage.indexOf('className="customer-account-form"');
-  assert.ok(accountGoogleIndex >= 0 && accountFormIndex >= 0 && accountGoogleIndex < accountFormIndex,
-    'Google sign-in must appear before the username/password form on Profile.');
+  assert.ok(accountGoogleIndex >= 0 && accountFormIndex === -1,
+    'Google sign-in must be the only signed-out authentication method on Profile.');
+  assert.doesNotMatch(accountPage, /Login dengan Username|Buat akun VAULT CORE|Ulangi password|Lanjutkan dengan Telegram/);
   const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(storePage, /className="vc4-detail-back"/);
   assert.ok(premium.includes('.vc4-detail-header'));
