@@ -40,7 +40,7 @@ export default function CustomerAccountPage(){
   const [customer,setCustomer]=useState(null),[status,setStatus]=useState('checking'),[message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const [nextPath,setNextPath]=useState('');
-  const [googleEnabled,setGoogleEnabled]=useState(false);
+  const [googleEnabled,setGoogleEnabled]=useState(false),[googleConfigChecked,setGoogleConfigChecked]=useState(false);
   const [wallet,setWallet]=useState({balanceIdr:null,entries:[],pendingTopup:null});
   const [walletLoading,setWalletLoading]=useState(false),[walletBusy,setWalletBusy]=useState(false),[walletChecking,setWalletChecking]=useState(false);
   const [topupAmount,setTopupAmount]=useState(''),[walletMessage,setWalletMessage]=useState('');
@@ -50,7 +50,8 @@ export default function CustomerAccountPage(){
       const data=await response.json().catch(()=>({}));
       if(response.status === 401){setCustomer(null);setStatus('signed-out');return null;}
       if(!response.ok)throw new Error(data.message||'Sesi akun belum dapat diperiksa.');
-      setCustomer(data.user||null);setStatus('signed-in');return data.user||null;
+      const user=data.user&&typeof data.user==='object'?data.user:null;
+      setCustomer(user);setStatus(user?'signed-in':'signed-out');return user;
     }catch(error){setCustomer(null);setStatus('unavailable');setMessage(error.message||'Koneksi akun tidak tersedia.');return null;}
   },[]);
   const loadWallet=useCallback(async()=>{
@@ -77,12 +78,12 @@ export default function CustomerAccountPage(){
     else if(params.get('login_error'))setMessage('Login atau penautan akun gagal. Periksa konfigurasi autentikasi dan coba kembali.');
     fetch(API+'/api/customer-auth/google/config',{cache:'no-store'})
       .then(async response=>response.ok?response.json():{enabled:false})
-      .then(data=>setGoogleEnabled(data.enabled===true))
-      .catch(()=>setGoogleEnabled(false));
+      .then(data=>{setGoogleEnabled(data.enabled===true);setGoogleConfigChecked(true);})
+      .catch(()=>{setGoogleEnabled(false);setGoogleConfigChecked(true);});
     loadSession();
   },[loadSession]);
   useEffect(()=>{if(status==='signed-in')loadWallet().catch(error=>setWalletMessage(error.message||'Saldo belum dapat dimuat.'));},[status,loadWallet]);
-  const createTopup=async(event)=>{  const createTopup=async(event)=>{
+  const createTopup=async(event)=>{
     event.preventDefault();
     const amountIdr=Number(topupAmount);
     if(!Number.isSafeInteger(amountIdr)||amountIdr<1){setWalletMessage('Masukkan nominal top up berupa bilangan bulat Rupiah yang positif.');return;}
@@ -144,11 +145,11 @@ export default function CustomerAccountPage(){
 
     <div className="customer-account-content">
       {status==='signed-out'&&<section className="customer-profile-google-area" aria-label="Login atau daftar dengan Google">
-        <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
+        <button className="customer-account-google" type="button" disabled={!googleConfigChecked||!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
           <span className="customer-account-google-mark" aria-hidden="true">G</span>
-          <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
+          <span>{googleEnabled?'Lanjutkan dengan Google':googleConfigChecked?'Google belum diaktifkan':'Lanjutkan dengan Google'}</span>
         </button>
-        {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
+        {googleConfigChecked&&!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
         {message&&<p className="customer-account-message" role="status">{message}</p>}
       </section>}
 
@@ -201,7 +202,7 @@ export default function CustomerAccountPage(){
                 : <span className="customer-profile-state">Belum aktif</span>}
           </section>
 
-          <a className="customer-account-primary" href={destination}          <a className="customer-account-primary" href={destination}>{nextPath?'Lanjutkan proses pembelian':'Lihat katalog produk'}</a>
+          <a className="customer-account-primary" href={destination}>{nextPath?'Lanjutkan proses pembelian':'Lihat katalog produk'}</a>
           <button className="customer-profile-logout" type="button" onClick={logout} disabled={busy}>{busy?'Memproses…':'Keluar dari akun'}</button>
         </>}
 
