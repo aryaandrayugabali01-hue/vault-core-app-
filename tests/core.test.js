@@ -2263,17 +2263,18 @@ test('Joki order form accepts safe product-specific identity fields without requ
 });
 
 
-test('Home product cards preserve the selected SKU and display its actual listing availability', () => {
+test('Home product cards preserve the selected SKU and use canonical catalogue availability', () => {
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
-  assert.match(home, /function getHomeProductAvailability\(product\)/);
-  assert.match(home, /isIndent \? 'INDEN' : 'READY'/);
-  assert.doesNotMatch(home, /\bready\s*\?/);
-  assert.match(home, /availability\.toLowerCase\(\)\.startsWith\('inden'\)/);
+  const shared = readFileSync(new URL('../frontend/src/lib/catalog-products.js', import.meta.url), 'utf8');
+  assert.match(home, /getCatalogProductStatus\(product\)/);
+  assert.match(home, /statusLabel = status === 'READY' \? 'READY' : isIndent \? 'INDEN' : 'HABIS'/);
   assert.match(home, /catalogHref\(\{game:product\.game_code,group:product\.group \|\| 'Akun',product:product\.id\}\)/);
-  assert.match(home, /getHomeProductAvailability\(product\)/);
+  assert.match(home, /visibleProducts\.map\(\(product\) => <ProductCard/);
   assert.match(catalog, /params\.get\('product'\)/);
   assert.match(catalog, /setSelected\(\{variant_id:Number\(product\.variant_id\),product\}\)/);
+  assert.match(catalog, /getCatalogProductStatus\(product\)/);
+  assert.match(shared, /return isWebsiteSellable\(product\)\s*\? 'READY' : 'HABIS'/);
 });
 
 
