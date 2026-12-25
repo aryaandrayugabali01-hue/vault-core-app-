@@ -2385,11 +2385,11 @@ test('password recovery remains backend-only after Google-only Profile authentic
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const migration=readFileSync(new URL('../database/migrations/034_customer_password_recovery.sql',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
-  assert.match(route,/router\\.post\\('\\/forgot-password'/);
-  assert.match(route,/router\\.post\\('\\/recovery-code'/);
+  assert.ok(route.includes("router.post('/forgot-password'"));
+  assert.ok(route.includes("router.post('/recovery-code'"));
   assert.match(route,/password_recovery_hash/);
   assert.match(route,/generateRecoveryCode/);
-  assert.match(route,/passwordService\\.verify\\(recoveryCode,row\\.password_recovery_hash\\)/);
+  assert.ok(route.includes('passwordService.verify(recoveryCode,row.password_recovery_hash)'));
   assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
   assert.doesNotMatch(account,/Lupa password|kode pemulihan|issuedRecoveryCode|copyRecoveryCode/);
 });
@@ -2404,10 +2404,10 @@ test('QRIS and wallet website fulfillment do not send a required Telegram notifi
 test('legacy customer registration rules remain backend-only', () => {
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
-  assert.match(route,/validRegistrationUsername\\(username\\)/);
-  assert.match(route,/\\{5,24\\}/);
-  assert.match(route,/function validPassword\\(value\\)/);
-  assert.match(route,/value\\.length>=6/);
+  assert.ok(route.includes('validRegistrationUsername(username)'));
+  assert.ok(route.includes('{5,24}'));
+  assert.ok(route.includes('function validPassword(value)'));
+  assert.ok(route.includes('value.length>=6'));
   assert.match(route,/confirmPassword/);
   assert.match(route,/PASSWORD_CONFIRMATION_MISMATCH/);
   assert.doesNotMatch(account,/customer-account-form|Login dengan Username|Buat akun VAULT CORE|Ulangi password/);
