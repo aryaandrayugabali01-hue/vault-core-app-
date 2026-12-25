@@ -270,7 +270,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(home, /VaultCoreHomePage/);
   assert.match(catalogRoute, /VaultCoreV4Catalog/);
-  assert.match(account, /api\\/customer-auth\\/google\\/start/);
+  assert.match(account, /api\/customer-auth\/google\/start/);
   assert.match(account, /function safeAccountReturnPath/);
   assert.match(account, /setNextPath\(safeAccountReturnPath\(next\)\)/);
   assert.match(account, /response\.status === 401/);
@@ -1416,7 +1416,7 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.match(account, /is-auth-mode/);
   assert.doesNotMatch(account, /customer-profile-login-button|setMode|showCredentials|mode==='register'/);
   assert.match(account, /status==='signed-out'&&/);
-  assert.doesNotMatch(account, /Sudah punya akun\\?/);
+  assert.doesNotMatch(account, /Sudah punya akun\?/);
   assert.doesNotMatch(account, /className="customer-account-secondary"[^>]*>Sudah punya akun/);
   const deploymentWorkflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
   assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-profile-auth-clean-layout'));
@@ -2390,10 +2390,10 @@ test('password recovery uses one-time hashed recovery codes', () => {
   assert.match(route,/generateRecoveryCode/);
   assert.match(route,/passwordService\.verify\(recoveryCode,row\.password_recovery_hash\)/);
   assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
-  assert.doesNotMatch(account, /Lupa password\\?|kode pemulihan|issuedRecoveryCode|Salin kode/);
+  assert.doesNotMatch(account, /Lupa password\?|kode pemulihan|issuedRecoveryCode|Salin kode/);
   assert.doesNotMatch(account, /kode pemulihan/i);
   assert.doesNotMatch(account,/Buat kode baru|createRecoveryCode/);
-  assert.doesNotMatch(account, /data\\.recoveryCode/);
+  assert.doesNotMatch(account, /data\.recoveryCode/);
   assert.doesNotMatch(account, /issuedRecoveryCode&&/);
   assert.doesNotMatch(account, /Salin kode/);
 });
@@ -2414,7 +2414,9 @@ test('legacy password endpoints retain validation while Profile exposes Google-o
   assert.match(route,/value\.length>=6/);
   assert.match(route,/confirmPassword/);
   assert.match(route,/PASSWORD_CONFIRMATION_MISMATCH/);
-  assert.match(account, /customer-account-google/);\n  assert.match(account, /Lanjutkan dengan Google/);\n  assert.doesNotMatch(account, /customer-account-form|Buat akun VAULT CORE|Daftarkan username|Ulangi password|Buat Akun|mode==='register'|password!==confirmPassword/);
+  assert.match(account, /customer-account-google/);
+  assert.match(account, /Lanjutkan dengan Google/);
+  assert.doesNotMatch(account, /customer-account-form|Buat akun VAULT CORE|Daftarkan username|Ulangi password|Buat Akun|mode==='register'|password!==confirmPassword/);
 });
 
 test('customer password hashing uses PostgreSQL pgcrypto bcrypt and verifies legacy 100000-iteration hashes', async () => {
@@ -2507,7 +2509,8 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(layout, /vault-core-premium\.css\?v=20261220-profile-auth-clean-layout/);
   const accountPage = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const accountGoogleIndex = accountPage.indexOf('className="customer-account-google"');
-  assert.ok(accountGoogleIndex >= 0 && !accountPage.includes('customer-account-form'),\n    'Google sign-in must be the only registration and login UI on Profile.');
+  assert.ok(accountGoogleIndex >= 0 && !accountPage.includes('customer-account-form'),
+    'Google sign-in must be the only registration and login UI on Profile.');
   const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(storePage, /className="vc4-detail-back"/);
   assert.ok(premium.includes('.vc4-detail-header'));
