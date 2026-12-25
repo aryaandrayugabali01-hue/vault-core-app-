@@ -469,7 +469,7 @@ button.customer-account-secondary {
 
 /* Touch-first fallback: keep the customer Profile in a single-column phone layout
    even when an embedded browser reports a desktop-sized CSS viewport. */
-@media(hover:none)and(pointer:coarse){
+@media (hover: none) and (pointer: coarse) {
   .customer-account-page{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:clip!important}
   .customer-account-page>.customer-store-header{width:100%!important;max-width:100%!important}
   .customer-account-content{width:100%!important;max-width:100%!important;min-width:0!important;padding:16px 12px 0!important;gap:14px!important}
