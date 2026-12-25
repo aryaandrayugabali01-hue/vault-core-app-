@@ -119,16 +119,19 @@ test('workers.dev is disabled for API and Web in committed Worker configurations
 });
 
 test('Profile and Home layouts declare desktop and mobile responsive geometry', () => {
+  const rootLayout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
+  assert.match(rootLayout, /export const viewport = \{[\s\S]*width: 'device-width'[\s\S]*initialScale: 1[\s\S]*viewportFit: 'cover'/);
   const profile = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
   const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const shell = readFileSync(new URL('../frontend/src/app/mobile-app.css', import.meta.url), 'utf8');
   const miniCss = readFileSync(new URL('../frontend/public/miniapp/app.css', import.meta.url), 'utf8');
   assert.match(shell, /\.vc-mobile-app\{width:100%;max-width:none/);
-  assert.match(shell, /@media\(min-width:768px\)/);
+  assert.match(shell, /@media\(min-width:768px\) and \(hover:hover\) and \(pointer:fine\)/);
   assert.match(miniCss, /#app\{position:relative;width:min\(100%,430px\)/);
-  assert.match(profile, /@media\(max-width:800px\)/);
+  assert.match(profile, /@media\(max-width:800px\), \(hover:none\) and \(pointer:coarse\)/);
   assert.match(profile, /@media\(max-width:520px\)/);
   assert.match(profile, /\.customer-profile-panel\{[^}]*grid-template-columns:minmax\(0,1\.35fr\)/);
+  assert.match(profile, /@media\s*\(hover:\s*none\)\s+and\s+\(pointer:\s*coarse\)/);
   assert.match(premium, /@media\(min-width:800px\)/);
   assert.match(premium, /\.home-v3 \.home-featured-grid[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });

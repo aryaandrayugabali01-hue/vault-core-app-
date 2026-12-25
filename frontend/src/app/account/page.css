@@ -446,7 +446,7 @@ button.customer-account-secondary {
 .customer-profile-panel.is-auth-mode .customer-account-card{width:100%!important;max-width:none!important}
 .customer-profile-information,.customer-wallet-card,.customer-profile-provider{min-width:0!important}
 .customer-wallet-form input,.customer-account-form input{box-sizing:border-box!important;max-width:100%!important}
-@media(max-width:800px){
+@media(max-width:800px), (hover:none) and (pointer:coarse){
   .customer-account-page>.customer-store-header{max-width:100%!important}
   .customer-account-content{width:100%!important;padding:18px 14px 0!important}
   .customer-profile-panel:not(.is-auth-mode){grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
@@ -465,4 +465,16 @@ button.customer-account-secondary {
   .customer-account-content{padding-right:9px!important;padding-left:9px!important}
   .customer-profile-information{grid-template-columns:minmax(0,1fr)!important}
   .customer-profile-menu{padding:6px!important}
+}
+
+/* Touch-first fallback: keep the customer Profile in a single-column phone layout
+   even when an embedded browser reports a desktop-sized CSS viewport. */
+@media (hover: none) and (pointer: coarse) {
+  .customer-account-page{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:clip!important}
+  .customer-account-page>.customer-store-header{width:100%!important;max-width:100%!important}
+  .customer-account-content{width:100%!important;max-width:100%!important;min-width:0!important;padding:16px 12px 0!important;gap:14px!important}
+  .customer-profile-panel:not(.is-auth-mode){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important;max-width:100%!important}
+  .customer-profile-panel:not(.is-auth-mode) .customer-account-card{width:100%!important;max-width:100%!important;min-width:0!important;padding:17px 13px!important;border-radius:16px!important}
+  .customer-profile-menu{width:100%!important;max-width:100%!important;min-width:0!important;grid-template-columns:minmax(0,1fr)!important;padding:8px!important}
+  .customer-profile-menu-item{min-width:0!important;min-height:52px!important;padding:9px 10px!important}
 }
