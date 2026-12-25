@@ -127,6 +127,7 @@ test('Home and catalogue share the same public SKU set, category order and avail
   assert.equal(isWebsiteSellable(products[2]),false);
   assert.equal(getCatalogProductStatus(products[0]),'READY');
   assert.equal(getCatalogProductStatus(products[1]),'INDEN');
+  assert.equal(isWebsiteSellable(products[1]),true, 'A purchasable INDEN SKU remains eligible for checkout.');
   assert.equal(getCatalogProductStatus(products[2]),'HABIS');
   assert.equal(getCatalogProductStatus(products[3]),'HABIS');
   assert.deepEqual(CATALOG_GROUP_ORDER.slice(0,2),['Akun','Jasa Joki']);
@@ -139,6 +140,7 @@ test('Home and catalogue share the same public SKU set, category order and avail
   assert.ok(home.includes('visibleProducts.map((product) => <ProductCard'));
   assert.ok(home.includes('getCatalogProductStatus(product)'));
   assert.ok(catalog.includes('getCatalogProductStatus(product)'));
+  assert.ok(catalog.includes('const available=isWebsiteSellable(product)'));
   assert.doesNotMatch(home,/slice\(0,2\)/);
 });
 test('workers.dev is disabled for API and Web in committed Worker configurations', () => {
