@@ -263,14 +263,15 @@ test('Customer web OIDC and Mini App authentication resolve into the same custom
   assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, requireTelegramUser, ordersRoutes\)/);
 });
 
-test('Public website serves the backend-owned customer catalog and Telegram account page', () => {
+test('Public website serves the backend-owned customer catalog and Google-only account entry', () => {
   const home = readFileSync(new URL('../frontend/src/app/page.jsx', import.meta.url), 'utf8');
   const catalogRoute = readFileSync(new URL('../frontend/src/app/catalog/page.jsx', import.meta.url), 'utf8');
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(home, /VaultCoreHomePage/);
   assert.match(catalogRoute, /VaultCoreV4Catalog/);
-  assert.match(account, /api\/customer-auth\/oidc\/start/);
+  assert.ok(account.includes('api/customer-auth/google/start'));
+  assert.equal(account.includes('api/customer-auth/oidc/start'),false);
   assert.match(account, /function safeAccountReturnPath/);
   assert.match(account, /setNextPath\(safeAccountReturnPath\(next\)\)/);
   assert.match(account, /response\.status === 401/);
@@ -282,7 +283,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.ok(account.includes('customer-profile-google-area'));
   assert.match(account, /Riwayat pesanan/);
   assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun/);
-  assert.match(account, /Lanjutkan dengan Telegram/);
+  assert.match(account, /Lanjutkan dengan Google/);
   assert.match(account, /Keluar dari akun/);
   assert.doesNotMatch(account, /ID akun:/);
   assert.match(catalog, /api\/customer-auth\/session/);
@@ -1396,7 +1397,7 @@ test('Home uses the approved two-row header with search below brand and notifica
   assert.match(layout, /vault-core-premium\.css\?v=20261220-profile-auth-clean-layout/);
 });
 
-test('Customer profile is concise, preserves shortcuts and does not require Telegram linking', () => {
+test('Customer profile is concise, preserves shortcuts and uses Google-only sign-in', () => {
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../frontend/src/app/account/page.css', import.meta.url), 'utf8');
   assert.match(account, /<CustomerStoreHeader>/);
@@ -1407,16 +1408,15 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.owner}'));
   assert.doesNotMatch(account, /customer-profile-section|Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
-  assert.match(account, /customer-account-recovery/);
+  assert.doesNotMatch(account, /customer-account-recovery/);
   assert.match(account, /customer-profile-logout/);
   assert.ok(account.includes('customer-profile-google-area'));
-  assert.match(account, /Login dengan Username/);
+  assert.match(account, /Lanjutkan dengan Google/);
+  assert.doesNotMatch(account, /Login dengan Username|customer-profile-login-button|Lanjutkan dengan Telegram|Sudah punya akun/);
   assert.match(account, /customer-profile-menu/);
   assert.match(account, /customer-profile-panel/);
   assert.match(account, /is-auth-mode/);
-  assert.match(account, /customer-profile-login-button/);
-  assert.match(account, /status==='signed-out'&&\(mode==='login'\|\|mode==='register'\)/);
-  assert.match(account, /Sudah punya akun\? <button/);
+  assert.ok(account.includes('status===\'signed-out\'&&<section className="customer-profile-google-area"'));
   assert.doesNotMatch(account, /className="customer-account-secondary"[^>]*>Sudah punya akun/);
   const deploymentWorkflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
   assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-profile-auth-clean-layout'));
