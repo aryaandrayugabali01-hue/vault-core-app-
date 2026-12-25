@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { WEB_ROUTES, catalogHref } from '../lib/routes.js';
 import { CustomerHeaderAction, NavigationIcon } from '../components/store-navigation.jsx';
 import { getFavoriteProductIds, toggleFavoriteProduct } from '../lib/favorites.js';
+import { CATALOG_GROUP_ORDER, flattenCatalogProducts, getCatalogProductStatus } from '../lib/catalog-products.js';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const GAME_CARDS = [
@@ -20,13 +21,6 @@ const ART_BY_CODE = {
   GI:'/assets/03-categories/category-genshin.png',
   GENSHIN:'/assets/03-categories/category-genshin.png'
 };
-const HOME_TIER_FILTERS = [
-  {id:'POLOS',label:'Polos'},
-  {id:'LOW',label:'Low'},
-  {id:'MID',label:'Mid'},
-  {id:'HIGH',label:'High'},
-  {id:'SULTAN',label:'Sultan'}
-];
 const HOME_PROMO_SLIDES = [
   {
     eyebrow:'PROMO AKUN GAME',
@@ -56,31 +50,6 @@ const HOME_PROMO_SLIDES = [
 
 const formatIdr = (value) => 'Rp' + Number(value || 0).toLocaleString('id-ID');
 
-function getHomeProductAvailability(product) {
-  const mode = String(product?.availability_mode || '').toUpperCase();
-  const days = Number(product?.indent_deadline_days || 0);
-  if (mode === 'INDEN' || mode === 'INDENT') {
-    return Number.isSafeInteger(days) && days > 0 ? 'Inden ' + days + ' hari' : 'Inden';
-  }
-  return product?.is_available === true ? 'Ready' : 'Belum tersedia';
-}
-
-function isWebsiteSellable(product) {
-  // Website checkout currently reserves an actual inventory row for every order line.
-  // Keep READY and INDEN listings visible only when that inventory can be reserved.
-  return product?.is_website_purchaseable === true && product?.is_available === true;
-}
-
-function matchesTier(product, tierId) {
-  const source = [product?.variant_subtype, product?.name]
-    .filter(Boolean)
-    .join(' ')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, ' ')
-    .split(' ');
-  return source.includes(tierId);
-}
-
 function HomeSkeleton() {
   return (
     <div className="home-skeleton-grid" aria-label="Memuat katalog">
@@ -101,10 +70,11 @@ function SectionHeading({ title, href = WEB_ROUTES.catalog, action = 'Lihat Semu
 function ProductCard({ product }) {
   const [favorite,setFavorite] = useState(false);
   const price = Number(product.sale_price_idr || 0);
-  const availability = getHomeProductAvailability(product);
-  const isIndent = availability.toLowerCase().startsWith('inden');
-  const statusLabel = isIndent ? 'INDEN' : 'READY';
-  const availabilityClass = isIndent ? ' is-indent' : ' is-ready';
+  const hasPrice = Number.isSafeInteger(price) && price > 0;
+  const status = getCatalogProductStatus(product);
+  const isIndent = status === 'INDEN';
+  const statusLabel = status === 'READY' ? 'READY' : isIndent ? 'INDEN' : 'HABIS';
+  const availabilityClass = status === 'READY' ? ' is-ready' : isIndent ? ' is-indent' : ' is-unavailable';
   const gold = String(product.tier || '').toUpperCase() === 'GOLD';
   const href = catalogHref({game:product.game_code,group:product.group || 'Akun',product:product.id});
   const fallback = ART_BY_CODE[product.game_code] || ART_BY_CODE.MLBB;
@@ -134,10 +104,19 @@ function ProductCard({ product }) {
         <span className={'product-availability-dot'+availabilityClass}><i/>{statusLabel}</span>
         {gold && <span className="tier-gold-label">GOLD · BEST VALUE</span>}
         <div className="product-copy">
-          <small>{product.game} · {product.variant_subtype || product.group}</small>
+          <small>{product.game} · {product.group}</small>
           <b>{product.name}</b>
-          <div className="price small"><b>{formatIdr(price)}</b></div>
-          {isIndent && <small className="product-stock-caption">{availability}</small>}
+          {product.display_stock!==null&&product.display_stock!==undefined&&(
+            <small className="product-stock-caption">
+              {product.display_stock===1?'STOK TERAKHIR':typeof product.display_stock==='number'?Number(product.display_stock).toLocaleString('id-ID')+' stok':product.display_stock}
+            </small>
+          )}
+          <div className="price small">
+            <b>{hasPrice?formatIdr(price):'Harga belum tersedia'}</b>
+          </div>
+          {isIndent && Number(product.indent_deadline_days)>0 && (
+            <small className="product-stock-caption">Inden {Number(product.indent_deadline_days)} hari</small>
+          )}
         </div>
       </a>
       <button className={'home-favorite-toggle'+(favorite?' is-active':'')} type="button" onClick={toggle} aria-label={favorite?'Hapus dari favorit':'Tambahkan ke favorit'} aria-pressed={favorite}>
@@ -146,34 +125,13 @@ function ProductCard({ product }) {
     </article>
   );
 }
-function JokiCard({ variant }) {
-  const readyCount = (Array.isArray(variant.skus) ? variant.skus : [])
-    .filter(isWebsiteSellable).length;
-  const art = ART_BY_CODE[variant.game_code] || ART_BY_CODE.MLBB;
-  const href = catalogHref({game:variant.game_code,group:'Jasa Joki'});
-
-  return (
-    <a className="home-joki-card" href={href}>
-      <span className="home-joki-art">
-        <img src={art} alt="" loading="lazy"/>
-      </span>
-      <span className="home-joki-copy">
-        <small>{variant.game} · LAYANAN</small>
-        <b>{variant.name}</b>
-        <span className={'home-joki-status'+(readyCount?' ready':'')}>
-          {readyCount?'Ready':'Belum tersedia'}
-        </span>
-      </span>
-    </a>
-  );
-}
 
 export default function VaultCoreHomePage() {
   const [variants,setVariants] = useState([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const [activePromoSlide,setActivePromoSlide] = useState(0);
-  const [homeAccountFilter,setHomeAccountFilter] = useState('READY');
+  const [homeGroupFilter,setHomeGroupFilter] = useState('ALL');
   const promoTouchStartX = useRef(null);
   const activePromo = HOME_PROMO_SLIDES[activePromoSlide] || HOME_PROMO_SLIDES[0];
 
@@ -199,54 +157,24 @@ export default function VaultCoreHomePage() {
     return () => window.clearInterval(timer);
   },[]);
 
-  const services = useMemo(
-    () => variants.filter((variant) => variant.category === 'Jasa Joki'),
+  const catalogProducts = useMemo(
+    () => flattenCatalogProducts(variants),
     [variants]
   );
-  const accountVariants = useMemo(
-    () => variants.filter((variant) => variant.category === 'Akun'),
-    [variants]
-  );
-  const accountProducts = useMemo(() => accountVariants.flatMap((variant) =>
-    (variant.skus || [])
-      .filter(isWebsiteSellable)
-      .map((product) => ({...product,game_code:variant.game_code,game:variant.game,group:variant.category}))
-  ),[accountVariants]);
-  const jokiProducts = useMemo(() => services.flatMap((variant) =>
-    (variant.skus || [])
-      .filter((product) => product.is_website_purchaseable === true && product.is_available === true)
-      .map((product) => ({...product,game_code:variant.game_code,game:variant.game,group:variant.category}))
-  ),[services]);
-  const filterItems = useMemo(() => {
-    const items = [];
-    if (accountProducts.some((product) => !getHomeProductAvailability(product).toLowerCase().startsWith('inden'))) {
-      items.push({id:'READY',label:'Ready'});
-    }
-    if (accountProducts.some((product) => getHomeProductAvailability(product).toLowerCase().startsWith('inden'))) {
-      items.push({id:'INDEN',label:'Inden'});
-    }
-    for (const filter of HOME_TIER_FILTERS) {
-      if (accountProducts.some((product) => matchesTier(product,filter.id))) items.push(filter);
-    }
-    if (jokiProducts.length) items.push({id:'JOKI',label:'Joki'});
-    return items;
-  },[accountProducts,jokiProducts]);
-  const activeFilter = filterItems.some((item) => item.id === homeAccountFilter)
-    ? homeAccountFilter
-    : (filterItems[0]?.id || 'READY');
-  const recommendedProducts = useMemo(() => {
-    if (activeFilter === 'JOKI') return jokiProducts.slice(0,2);
-    if (activeFilter === 'READY') {
-      return accountProducts.filter((product) => !getHomeProductAvailability(product).toLowerCase().startsWith('inden')).slice(0,2);
-    }
-    if (activeFilter === 'INDEN') {
-      return accountProducts.filter((product) => getHomeProductAvailability(product).toLowerCase().startsWith('inden')).slice(0,2);
-    }
-    return accountProducts.filter((product) => matchesTier(product,activeFilter)).slice(0,2);
-  },[activeFilter,accountProducts,jokiProducts]);
-  const jokiByGame = ['MLBB','FF','ROBLOX','GI']
-    .map((code) => services.find((variant) => variant.game_code === code && (variant.skus || []).some(isWebsiteSellable)))
-    .filter(Boolean);
+  const filterItems = useMemo(() => [
+    {id:'ALL',label:'Semua'},
+    ...CATALOG_GROUP_ORDER
+      .filter((group) => catalogProducts.some((product) => product.group === group))
+      .map((group) => ({id:group,label:group}))
+  ],[catalogProducts]);
+  const activeFilter = filterItems.some((item) => item.id === homeGroupFilter)
+    ? homeGroupFilter
+    : 'ALL';
+  const visibleProducts = useMemo(() => activeFilter === 'ALL'
+    ? catalogProducts
+    : catalogProducts.filter((product) => product.group === activeFilter),
+  [catalogProducts,activeFilter]);
+
 
   return (
     <main className="vc-home home-v3 home-v4">
@@ -317,40 +245,26 @@ export default function VaultCoreHomePage() {
         <HomeSkeleton/>
       ) : (
         <>
-          <section className="vc-home-section home-v4-section" id="recommended-accounts">
+          <section className="vc-home-section home-v4-section" id="catalog-products">
             <SectionHeading
-              title={activeFilter==='JOKI'?'Rekomendasi Joki':'Rekomendasi Akun'}
-              href={catalogHref({group:activeFilter==='JOKI'?'Jasa Joki':'Akun'})}
-              action="Lihat Semua"
+              title={activeFilter==='ALL'?'Semua Produk':activeFilter}
+              href={catalogHref({group:activeFilter==='ALL'?undefined:activeFilter})}
+              action="Lihat Katalog"
             />
-            <div className="home-v4-quick-filters" role="group" aria-label="Filter status dan tier produk">
+            <div className="home-v4-quick-filters" role="group" aria-label="Filter jenis produk katalog">
               {filterItems.map((item) => (
-                <button key={item.id} type="button" className={activeFilter===item.id?'is-selected':''} aria-pressed={activeFilter===item.id} onClick={() => setHomeAccountFilter(item.id)}>{item.label}</button>
+                <button key={item.id} type="button" className={activeFilter===item.id?'is-selected':''} aria-pressed={activeFilter===item.id} onClick={() => setHomeGroupFilter(item.id)}>{item.label}</button>
               ))}
             </div>
-            {recommendedProducts.length ? (
+            {visibleProducts.length ? (
               <div className="home-featured-grid home-v4-featured-grid">
-                {recommendedProducts.map((product) => <ProductCard product={product} key={product.id}/>)}
+                {visibleProducts.map((product) => <ProductCard product={product} key={product.id}/>)}
               </div>
             ) : (
               <div className="vc-home-empty">
-                <strong>{error?'Katalog belum dapat dimuat':'Belum ada produk untuk filter ini.'}</strong>
-                <span>{error||'Pilihan akan muncul setelah SKU dan harga website tersedia di katalog backend.'}</span>
-                <a href={catalogHref({group:activeFilter==='JOKI'?'Jasa Joki':'Akun'})}>Lihat katalog <b>↗</b></a>
-              </div>
-            )}
-          </section>
-
-          <section className="vc-home-section home-v4-section" id="joki">
-            <SectionHeading title="Layanan Joki" href={catalogHref({group:'Jasa Joki'})} action="Lihat Semua"/>
-            {jokiByGame.length ? (
-              <div className="home-joki-grid home-v4-joki-grid">
-                {jokiByGame.map((variant) => <JokiCard variant={variant} key={variant.variant_id}/>)}
-              </div>
-            ) : (
-              <div className="vc-home-empty">
-                <strong>Layanan Joki belum tersedia</strong>
-                <span>{error||'Kategori layanan Joki belum dapat dimuat.'}</span>
+                <strong>{error?'Katalog belum dapat dimuat':'Belum ada produk di katalog.'}</strong>
+                <span>{error||'Produk akan muncul setelah listing tersedia di katalog backend.'}</span>
+                <a href={catalogHref({group:activeFilter==='ALL'?undefined:activeFilter})}>Buka katalog <b>↗</b></a>
               </div>
             )}
           </section>
