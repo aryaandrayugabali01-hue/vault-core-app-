@@ -540,7 +540,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
                     {visibleProducts.map((product)=>{
                       const status=getCatalogProductStatus(product);
                       const isIndent=status==='INDEN';
-                      const available=status==='READY';
+                      const available=isWebsiteSellable(product);
                       const statusLabel=isIndent?'Inden':available?'Ready':'Habis';
                       const statusClass=isIndent?'is-pending':available?'is-ready':'is-unavailable';
                       return <article className="vc4-product-tile" key={product.id}>
