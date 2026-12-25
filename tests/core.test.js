@@ -1413,6 +1413,13 @@ test('Customer profile is concise, preserves shortcuts and uses Google-only sign
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.doesNotMatch(account, /customer-account-recovery/);
   assert.match(account, /customer-profile-logout/);
+  assert.doesNotMatch(account, /Login dengan Google berhasil/);
+  assert.match(account, /!customer\.googleLinked&&<section className="customer-profile-provider"/);
+  const profileMenuIndex = account.indexOf('<nav className="customer-profile-menu"');
+  const logoutButtonIndex = account.indexOf('<button className="customer-profile-logout"');
+  assert.ok(profileMenuIndex >= 0 && logoutButtonIndex > profileMenuIndex && logoutButtonIndex > account.indexOf('</nav>'),
+    'Logout must be the final Profile action after the information menu.');
+  assert.match(styles, /\.customer-profile-logout\{[^}]*grid-column:1\/\-1/);
   assert.ok(account.includes('customer-profile-google-area'));
   assert.match(account, /Lanjutkan dengan Google/);
   assert.doesNotMatch(account, /Login dengan Username|customer-profile-login-button|Lanjutkan dengan Telegram|Sudah punya akun/);

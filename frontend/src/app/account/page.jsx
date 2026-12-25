@@ -70,10 +70,7 @@ export default function CustomerAccountPage(){
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search),next=params.get('next');
     if(next)setNextPath(safeAccountReturnPath(next));
-    if(params.get('login')==='success')setMessage('Login berhasil.');
-    if(params.get('login')==='telegram_linked')setMessage('Akun berhasil ditautkan.');
-    if(params.get('login')==='google_success')setMessage('Login dengan Google berhasil.');
-    if(params.get('login')==='google_linked')setMessage('Google berhasil ditautkan ke akun ini.');
+    // Successful OAuth returns directly to the signed-in Profile; no persistent success banner is needed.
     if(params.get('login_error')==='google_not_configured')setMessage('Login Google belum aktif. Konfigurasi OAuth Google belum dipasang.');
     else if(params.get('login_error'))setMessage('Login atau penautan akun gagal. Periksa konfigurasi autentikasi dan coba kembali.');
     fetch(API+'/api/customer-auth/google/config',{cache:'no-store'})
@@ -126,7 +123,7 @@ export default function CustomerAccountPage(){
   };
   const logout=async()=>{
     setBusy(true);try{const response=await fetch(API+'/api/customer-auth/logout',{method:'POST',credentials:'include'});
-      if(!response.ok)throw new Error('Logout tidak berhasil.');setCustomer(null);setStatus('signed-out');setMessage('Anda sudah keluar dari akun VAULT CORE.');
+      if(!response.ok)throw new Error('Logout tidak berhasil.');setCustomer(null);setStatus('signed-out');setMessage('');
     }catch(error){setMessage(error.message||'Logout gagal.');}finally{setBusy(false);}
   };
   const destination=nextPath||'/catalog';
@@ -193,7 +190,7 @@ export default function CustomerAccountPage(){
               })}
             </div>
           </section>
-          <section className="customer-profile-provider">
+          {!customer.googleLinked&&<section className="customer-profile-provider">
             <div><strong>Akun Google</strong><small>{customer.googleLinked?'Terhubung ke '+(customer.email||'akun Google Anda'):'Tautkan Google untuk login lebih cepat'}</small></div>
             {customer.googleLinked
               ? <span className="customer-profile-state is-success">Terhubung</span>
@@ -201,9 +198,9 @@ export default function CustomerAccountPage(){
                 ? <a className="customer-profile-inline-action" href={googleLinkUrl}>Hubungkan</a>
                 : <span className="customer-profile-state">Belum aktif</span>}
           </section>
+          }
 
           <a className="customer-account-primary" href={destination}>{nextPath?'Lanjutkan proses pembelian':'Lihat katalog produk'}</a>
-          <button className="customer-profile-logout" type="button" onClick={logout} disabled={busy}>{busy?'Memproses…':'Keluar dari akun'}</button>
         </>}
 
         {status==='unavailable'&&<div className="customer-account-unavailable">
@@ -221,6 +218,7 @@ export default function CustomerAccountPage(){
           <span className="customer-profile-menu-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
         </a>)}
       </nav>
+      {isSignedIn&&<button className="customer-profile-logout" type="button" onClick={logout} disabled={busy}>{busy?'Memproses…':'Keluar dari akun'}</button>}
       </section>
     </div>
   </main>;
