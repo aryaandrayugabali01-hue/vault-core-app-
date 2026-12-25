@@ -2339,7 +2339,7 @@ test('Telegram Mini App loads the V4 text carousel and design layer without lega
   assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
 });
 
-test('Customer accounts support password auth and optional Telegram linking without changing Mini App identity', () => {
+test('Customer website Profile uses Google-only authentication without changing Mini App identity', () => {
   const customerRoute=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const migration=readFileSync(new URL('../database/migrations/033_customer_password_and_optional_telegram.sql',import.meta.url),'utf8');
   const session=readFileSync(new URL('../backend/middleware/customerSession.js',import.meta.url),'utf8');
@@ -2372,6 +2372,9 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(account,/customer-profile-google-area/);
   assert.match(account,/Lanjutkan dengan Google/);
   assert.doesNotMatch(account,/customer-account-form|Login dengan Username|Buat Akun|Ulangi password|Lupa password|Lanjutkan dengan Telegram/);
+  assert.ok(account.includes("setStatus(user?'signed-in':'signed-out')"));
+  assert.ok(account.includes('googleConfigChecked'));
+  assert.ok(account.includes('disabled={!googleConfigChecked||!googleEnabled||busy}'));
   assert.doesNotMatch(account,/linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account,/telegramLinked/);
