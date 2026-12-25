@@ -2369,8 +2369,9 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(telegramAuth,/WHERE id=\$1 LIMIT 1/);
   assert.match(app,/telegramUser\?\.id/);
   assert.match(app,/customerId: req\.customer\?\.id/);
-  assert.match(account,/Buat Akun/);
-  assert.match(account,/Lanjutkan dengan Telegram/);
+  assert.match(account,/customer-profile-google-area/);
+  assert.match(account,/Lanjutkan dengan Google/);
+  assert.doesNotMatch(account,/customer-account-form|Login dengan Username|Buat Akun|Ulangi password|Lupa password|Lanjutkan dengan Telegram/);
   assert.doesNotMatch(account,/linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account,/telegramLinked/);
@@ -2380,22 +2381,17 @@ test('Customer accounts support password auth and optional Telegram linking with
 });
 
 
-test('password recovery uses one-time hashed recovery codes', () => {
+test('password recovery remains backend-only after Google-only Profile authentication', () => {
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const migration=readFileSync(new URL('../database/migrations/034_customer_password_recovery.sql',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
-  assert.match(route,/router\.post\('\/forgot-password'/);
-  assert.match(route,/router\.post\('\/recovery-code'/);
+  assert.match(route,/router\\.post\\('\\/forgot-password'/);
+  assert.match(route,/router\\.post\\('\\/recovery-code'/);
   assert.match(route,/password_recovery_hash/);
   assert.match(route,/generateRecoveryCode/);
-  assert.match(route,/passwordService\.verify\(recoveryCode,row\.password_recovery_hash\)/);
+  assert.match(route,/passwordService\\.verify\\(recoveryCode,row\\.password_recovery_hash\\)/);
   assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
-  assert.match(account,/Lupa password\?/);
-  assert.match(account,/kode pemulihan/i);
-  assert.doesNotMatch(account,/Buat kode baru|createRecoveryCode/);
-  assert.match(account,/data\.recoveryCode/);
-  assert.match(account,/issuedRecoveryCode&&/);
-  assert.match(account,/Salin kode/);
+  assert.doesNotMatch(account,/Lupa password|kode pemulihan|issuedRecoveryCode|copyRecoveryCode/);
 });
 
 test('QRIS and wallet website fulfillment do not send a required Telegram notification', () => {
@@ -2405,19 +2401,16 @@ test('QRIS and wallet website fulfillment do not send a required Telegram notifi
 });
 
 
-test('customer registration requires username length 5, password length 6 and matching confirmation', () => {
+test('legacy customer registration rules remain backend-only', () => {
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
-  assert.match(route,/validRegistrationUsername\(username\)/);
-  assert.match(route,/\{5,24\}/);
-  assert.match(route,/function validPassword\(value\)/);
-  assert.match(route,/value\.length>=6/);
+  assert.match(route,/validRegistrationUsername\\(username\\)/);
+  assert.match(route,/\\{5,24\\}/);
+  assert.match(route,/function validPassword\\(value\\)/);
+  assert.match(route,/value\\.length>=6/);
   assert.match(route,/confirmPassword/);
   assert.match(route,/PASSWORD_CONFIRMATION_MISMATCH/);
-  assert.match(account,/minLength=\{mode==='register'\?5:4\}/);
-  assert.match(account,/minLength=\{mode==='register'\|\|mode==='recover'\?6:1\}/);
-  assert.match(account,/Ulangi password/);
-  assert.match(account,/password!==confirmPassword/);
+  assert.doesNotMatch(account,/customer-account-form|Login dengan Username|Buat akun VAULT CORE|Ulangi password/);
 });
 
 test('customer password hashing uses PostgreSQL pgcrypto bcrypt and verifies legacy 100000-iteration hashes', async () => {
@@ -2511,8 +2504,9 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   const accountPage = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const accountGoogleIndex = accountPage.indexOf('className="customer-account-google"');
   const accountFormIndex = accountPage.indexOf('className="customer-account-form"');
-  assert.ok(accountGoogleIndex >= 0 && accountFormIndex >= 0 && accountGoogleIndex < accountFormIndex,
-    'Google sign-in must appear before the username/password form on Profile.');
+  assert.ok(accountGoogleIndex >= 0 && accountFormIndex === -1,
+    'Google sign-in must be the only signed-out authentication method on Profile.');
+  assert.doesNotMatch(accountPage, /Login dengan Username|Buat akun VAULT CORE|Ulangi password|Lanjutkan dengan Telegram/);
   const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(storePage, /className="vc4-detail-back"/);
   assert.ok(premium.includes('.vc4-detail-header'));
