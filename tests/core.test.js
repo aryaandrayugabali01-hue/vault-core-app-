@@ -2375,9 +2375,9 @@ test('Customer website Profile uses Google-only authentication without changing 
   assert.ok(account.includes("setStatus(user?'signed-in':'signed-out')"));
   assert.ok(account.includes('googleConfigChecked'));
   assert.ok(account.includes('disabled={!googleConfigChecked||!googleEnabled||busy}'));
-  assert.equal((account.match(/const createTopup=async\\(event\\)=>\\{/g)||[]).length,1);
-  assert.equal((account.match(/<a className="customer-account-primary" href=\\{destination\\}>/g)||[]).length,1);
-  assert.doesNotMatch(account,/customer-auth\\/oidc\\/start/);
+  assert.equal(account.split('const createTopup=async(event)=>{').length-1,1);
+  assert.equal(account.split('<a className="customer-account-primary" href={destination}>').length-1,1);
+  assert.equal(account.includes('customer-auth/oidc/start'),false);
   assert.doesNotMatch(account,/linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account,/telegramLinked/);
