@@ -3,6 +3,12 @@ import './mobile-app.css';
 import Script from 'next/script';
 import { StoreChrome } from '../components/store-navigation.jsx';
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover'
+};
+
 export const metadata = {
   title: 'VAULT CORE | Lebih Yakin Bersama Vault Core',
   description: 'Lebih Yakin Bersama Vault Core. Harga website dalam IDR dengan pembayaran QRIS; Telegram Mini App tetap menggunakan Telegram Stars (XTR).',
