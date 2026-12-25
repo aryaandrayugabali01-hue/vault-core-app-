@@ -178,7 +178,7 @@ background:rgba(9,13,20,.95);}
 
 
 /* Desktop presentation: the website uses the available viewport; Telegram Mini App keeps its own 430px canvas in #app. */
-@media(min-width:768px){
+@media(min-width:768px) and (hover:hover) and (pointer:fine){
   .vc-mobile-app{width:100%!important;max-width:none!important;margin:0!important;padding-bottom:110px!important}
   .vc-mobile-app .vc4-shell>.customer-store-header{width:min(100%,1120px)!important;max-width:1120px!important;margin-inline:auto!important}
   .vc-mobile-app .vc4-main{width:min(100%,1120px)!important;max-width:1120px!important;margin-inline:auto!important;padding:48px 28px 110px!important}
