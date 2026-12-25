@@ -70,8 +70,8 @@ export default function CustomerAccountPage(){
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search),next=params.get('next');
     if(next)setNextPath(safeAccountReturnPath(next));
-    if(params.get('login')==='success')setMessage('Login Telegram berhasil.');
-    if(params.get('login')==='telegram_linked')setMessage('Telegram berhasil ditautkan ke akun ini.');
+    if(params.get('login')==='success')setMessage('Login berhasil.');
+    if(params.get('login')==='telegram_linked')setMessage('Akun berhasil ditautkan.');
     if(params.get('login')==='google_success')setMessage('Login dengan Google berhasil.');
     if(params.get('login')==='google_linked')setMessage('Google berhasil ditautkan ke akun ini.');
     if(params.get('login_error')==='google_not_configured')setMessage('Login Google belum aktif. Konfigurasi OAuth Google belum dipasang.');
