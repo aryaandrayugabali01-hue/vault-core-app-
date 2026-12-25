@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getInitData, getTelegramWebApp } from '../../lib/telegram.js';
 import './page.css';
 import { GAME_ART } from '../../lib/marketplace.js';
+import { CATALOG_GROUP_ORDER, flattenCatalogProducts, getCatalogProductStatus, isWebsiteSellable } from '../../lib/catalog-products.js';
 import { getCustomerVisibleProductAttributes } from '../../lib/product-attributes.js';
 import { WEB_ROUTES, customerLoginHref } from '../../lib/routes.js';
 import { getFavoriteProductIds, toggleFavoriteProduct } from '../../lib/favorites.js';
 import { CustomerStoreHeader, CustomerHeaderAction, NavigationIcon } from '../../components/store-navigation.jsx';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || '';
-const GROUPS = ['Akun','Jasa Joki','Skin','Gift Hero','Gift Item','Item In-Game','Produk Lainnya'];
+const GROUPS = CATALOG_GROUP_ORDER;
 const GAME_NAMES = { MLBB:'Mobile Legends', FF:'Free Fire', ROBLOX:'Roblox', GI:'Genshin Impact' };
 const MARKET_GAME_CODE = { MLBB:'MLBB', FF:'FREE_FIRE', ROBLOX:'ROBLOX', GI:'GENSHIN' };
 const RANKS = [
@@ -217,17 +218,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     return () => window.removeEventListener('vault:payment-paid',paid);
   },[loadCatalog,loadCustomer,loadPendingQris,loadWallet]);
 
-  const flatProducts = useMemo(() => variants.flatMap((variant) =>
-    (variant.skus || []).map((sku) => ({
-      ...sku,
-      id:Number(sku.id),
-      variant_id:Number(variant.variant_id),
-      variant_name:variant.name,
-      game_code:variant.game_code,
-      game:variant.game,
-      group:variant.category
-    }))
-  ),[variants]);
+  const flatProducts = useMemo(() => flattenCatalogProducts(variants),[variants]);
 
   useEffect(() => {
     if (loading) return;
@@ -249,9 +240,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
     try {
       const stored = JSON.parse(sessionStorage.getItem('vault-core-web-cart') || '[]');
       const restoredCandidates = Array.isArray(stored) ? stored.slice(0,10).map((entry) => {
-        const product = flatProducts.find((item) => item.id === Number(entry?.productId)
-          && item.is_available === true && item.is_website_purchaseable === true
-          && Number.isSafeInteger(Number(item.sale_price_idr)) && Number(item.sale_price_idr) > 0);
+        const product = flatProducts.find((item) => item.id === Number(entry?.productId) && isWebsiteSellable(item));
         const allowedLabels = new Set((product?.customer_input_fields || [])
           .map((field) => String(field?.label || '').trim()).filter(Boolean));
         const rawCustomerInput = entry?.customerInput;
@@ -296,11 +285,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
 
 
-  const featuredProduct = useMemo(() =>
-    flatProducts.find((product) => product.is_available === true && product.is_website_purchaseable === true)
-      || flatProducts.find((product) => product.is_website_purchaseable === true)
-      || null,
-  [flatProducts]);
+  const featuredProduct = useMemo(() => flatProducts.find(isWebsiteSellable) || null,[flatProducts]);
 
   const visibleProducts = useMemo(() => flatProducts.filter((product) => {
     if (game !== 'ALL' && product.game_code !== game) return false;
@@ -327,8 +312,7 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
 
   const addToCart = (product) => {
     const websitePrice = Number(product?.sale_price_idr);
-    if (product?.is_available !== true || product?.is_website_purchaseable !== true
-        || !Number.isSafeInteger(websitePrice) || websitePrice < 1) {
+    if (!isWebsiteSellable(product)) {
       setNotice('Produk belum dapat di-checkout karena stok atau harga website belum tersedia.');
       return false;
     }
@@ -554,9 +538,9 @@ export default function VaultCoreV4Catalog({ initialCategory = 'ALL' } = {}) {
               {visibleProducts.length>0
                 ? <div className="vc4-product-grid">
                     {visibleProducts.map((product)=>{
-                      const isIndent=String(product.availability_mode||'').toUpperCase()==='INDENT';
-                      const available=product.is_available===true && product.is_website_purchaseable===true
-                        && Number.isSafeInteger(Number(product.sale_price_idr)) && Number(product.sale_price_idr)>0;
+                      const status=getCatalogProductStatus(product);
+                      const isIndent=status==='INDEN';
+                      const available=status==='READY';
                       const statusLabel=isIndent?'Inden':available?'Ready':'Habis';
                       const statusClass=isIndent?'is-pending':available?'is-ready':'is-unavailable';
                       return <article className="vc4-product-tile" key={product.id}>

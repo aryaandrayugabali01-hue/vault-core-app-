@@ -96,11 +96,14 @@ jobs:
           }
           console.log('All storefront asset references resolve to the extracted library.');
           const home = fs.readFileSync('frontend/src/app/VaultCoreHomePage.jsx','utf8');
+          const catalog = fs.readFileSync('frontend/src/app/catalog/VaultCoreV4Page.jsx','utf8');
+          const catalogProducts = fs.readFileSync('frontend/src/lib/catalog-products.js','utf8');
           const layout = fs.readFileSync('frontend/src/app/layout.jsx','utf8');
           const premium = fs.readFileSync('frontend/public/vault-core-premium.css','utf8');
           for (const [label,ok] of [
             ['Home V4 two-row header',home.includes('home-v4-header') && home.includes('home-v4-search')],
-            ['Home V4 website price eligibility',home.includes('is_website_purchaseable === true')],
+            ['Home and catalogue share canonical product mapping',home.includes('flattenCatalogProducts(variants)') && catalog.includes('flattenCatalogProducts(variants)')],
+            ['Canonical website sale eligibility',catalogProducts.includes('product?.is_available === true') && catalogProducts.includes('product?.is_website_purchaseable === true')],
             ['V4 controller artwork',home.includes('/hero-vaultcore-controller.svg')],
             ['V4 premium CSS marker',premium.includes('VAULT CORE V4 — APPROVED FINAL REFERENCE LAYOUT')],
             ['V4 stylesheet cache key',layout.includes('vault-core-premium.css?v=20261220-profile-auth-clean-layout')],

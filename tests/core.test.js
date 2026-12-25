@@ -101,14 +101,46 @@ test('customer navigation replaces Store with a persistent Favorites destination
   assert.ok(routes.includes("favorites: '/favorites'"));
 });
 
-test('Home recommendations only include live website-purchasable SKUs', () => {
-  const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
-  assert.match(home, /function isWebsiteSellable\(product\)/);
-  assert.match(home, /\.filter\(isWebsiteSellable\)/);
-  assert.match(home, /services\.find\(\(variant\) => variant\.game_code === code && \(variant\.skus \|\| \[\]\)\.some\(isWebsiteSellable\)\)/);
-  assert.match(home, /recommendedProducts\.map\(\(product\) => <ProductCard/);
-});
+test('Home and catalogue share the same public SKU set, category order and availability rules', async () => {
+  const { CATALOG_GROUP_ORDER, flattenCatalogProducts, isWebsiteSellable, getCatalogProductStatus } =
+    await import('../frontend/src/lib/catalog-products.js');
+  const variants = [
+    {
+      variant_id:1,name:'Akun MLBB',game_code:'MLBB',game:'Mobile Legends',category:'Akun',
+      skus:[
+        {id:'11',name:'Akun siap beli',is_available:true,is_website_purchaseable:true,sale_price_idr:50000},
+        {id:'12',name:'Akun inden',availability_mode:'INDENT',is_available:true,is_website_purchaseable:true,sale_price_idr:60000},
+        {id:'13',name:'Akun habis',is_available:false,is_website_purchaseable:true,sale_price_idr:40000}
+      ]
+    },
+    {
+      variant_id:2,name:'Joki Free Fire',game_code:'FF',game:'Free Fire',category:'Jasa Joki',
+      skus:[{id:'21',name:'Joki belum siap',is_available:true,is_website_purchaseable:false,sale_price_idr:0}]
+    }
+  ];
+  const products = flattenCatalogProducts(variants);
+  assert.deepEqual(products.map((product) => product.id),[11,12,13,21]);
+  assert.equal(products[0].variant_id,1);
+  assert.equal(products[0].group,'Akun');
+  assert.equal(isWebsiteSellable(products[0]),true);
+  assert.equal(isWebsiteSellable(products[1]),true);
+  assert.equal(isWebsiteSellable(products[2]),false);
+  assert.equal(getCatalogProductStatus(products[0]),'READY');
+  assert.equal(getCatalogProductStatus(products[1]),'INDEN');
+  assert.equal(getCatalogProductStatus(products[2]),'HABIS');
+  assert.equal(getCatalogProductStatus(products[3]),'HABIS');
+  assert.deepEqual(CATALOG_GROUP_ORDER.slice(0,2),['Akun','Jasa Joki']);
 
+  const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
+  assert.ok(home.includes('flattenCatalogProducts(variants)'));
+  assert.ok(catalog.includes('flattenCatalogProducts(variants)'));
+  assert.ok(home.includes('CATALOG_GROUP_ORDER'));
+  assert.ok(home.includes('visibleProducts.map((product) => <ProductCard'));
+  assert.ok(home.includes('getCatalogProductStatus(product)'));
+  assert.ok(catalog.includes('getCatalogProductStatus(product)'));
+  assert.doesNotMatch(home,/slice\(0,2\)/);
+});
 test('workers.dev is disabled for API and Web in committed Worker configurations', () => {
   const apiConfig = readFileSync(new URL('../wrangler.api.jsonc', import.meta.url), 'utf8');
   const webConfig = readFileSync(new URL('../frontend/cloudflare.config.ts', import.meta.url), 'utf8');
@@ -2498,6 +2530,8 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   const design = readFileSync(new URL('../docs/VISUAL_DESIGN_SYSTEM_V4.md', import.meta.url), 'utf8');
   const premium = readFileSync(new URL('../frontend/public/vault-core-premium.css', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../frontend/src/app/VaultCoreHomePage.jsx', import.meta.url), 'utf8');
+  const catalogProducts = readFileSync(new URL('../frontend/src/lib/catalog-products.js', import.meta.url), 'utf8');
+  const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   const activity = readFileSync(new URL('../backend/routes/catalogV4.js', import.meta.url), 'utf8');
   const layout = readFileSync(new URL('../frontend/src/app/layout.jsx', import.meta.url), 'utf8');
   assert.ok(design.includes('APPROVED AND LOCKED'));
@@ -2506,9 +2540,12 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(premium, /height:150px!important;min-height:150px!important;max-height:150px!important/);
   assert.ok(home.includes('/hero-vaultcore-controller.svg'));
   assert.ok(home.includes('/assets/03-categories/category-mlbb.png'));
-  assert.ok(home.includes('is_website_purchaseable === true'));
-  assert.ok(home.includes('return product?.is_website_purchaseable === true && product?.is_available === true;'));
-  assert.ok(home.includes('HOME_TIER_FILTERS'));
+  assert.ok(home.includes('flattenCatalogProducts(variants)'));
+  assert.ok(home.includes('getCatalogProductStatus(product)'));
+  assert.ok(catalog.includes('flattenCatalogProducts(variants)'));
+  assert.ok(catalogProducts.includes('product?.is_available === true'));
+  assert.ok(catalogProducts.includes('product?.is_website_purchaseable === true'));
+  assert.ok(home.includes('CATALOG_GROUP_ORDER'));
   assert.ok(home.includes('home-v4-quick-filters'));
   assert.doesNotMatch(home, /recent-activity|home-v4-activity|Keunggulan VAULT CORE|home-v4-benefits/);
   assert.ok(!home.includes('label="Profil akun"'));
