@@ -2500,7 +2500,7 @@ test('active catalogue products remain clickable while checkout respects channel
   assert.equal(catalogService.includes('AND stock.available_stock>0'),false);
   assert.ok(catalogService.includes('is_website_purchaseable:Number.isSafeInteger(websitePrice) && websitePrice>0'));
   assert.ok(web.includes('className="vc4-product-tile-main" onClick={()=>setSelected'));
-  assert.ok(web.includes('is_website_purchaseable'));
+  assert.ok(web.includes('isWebsiteSellable(product)'));
   assert.ok(web.includes('Produk belum dapat di-checkout karena stok atau harga website belum tersedia'));
   assert.ok(web.includes("fetch(API + '/api/website/orders'"));
   assert.ok(order.includes("paymentMode === 'DIPAYUK_QRIS'"));
