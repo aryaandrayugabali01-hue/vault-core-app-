@@ -38,8 +38,7 @@ function safeAccountReturnPath(value){
 }
 export default function CustomerAccountPage(){
   const [customer,setCustomer]=useState(null),[status,setStatus]=useState('checking'),[message,setMessage]=useState('');
-  const [busy,setBusy]=useState(false),[mode,setMode]=useState('login'),[showCredentials,setShowCredentials]=useState(false),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[confirmPassword,setConfirmPassword]=useState('');
-  const [recoveryInput,setRecoveryInput]=useState(''),[issuedRecoveryCode,setIssuedRecoveryCode]=useState('');
+  const [busy,setBusy]=useState(false);
   const [nextPath,setNextPath]=useState('');
   const [googleEnabled,setGoogleEnabled]=useState(false);
   const [wallet,setWallet]=useState({balanceIdr:null,entries:[],pendingTopup:null});
@@ -83,26 +82,6 @@ export default function CustomerAccountPage(){
     loadSession();
   },[loadSession]);
   useEffect(()=>{if(status==='signed-in')loadWallet().catch(error=>setWalletMessage(error.message||'Saldo belum dapat dimuat.'));},[status,loadWallet]);
-  const submit=async(event)=>{
-    event.preventDefault();
-    if(mode==='register'&&password!==confirmPassword){setMessage('Password dan ulangi password harus sama.');return;}
-    setBusy(true);setMessage('');
-    try{
-      const endpoint=mode==='register'?'register':mode==='recover'?'forgot-password':'login';
-      const payload=mode==='recover'?{username:username.trim(),recoveryCode:recoveryInput,newPassword:password}:{username:username.trim(),password,...(mode==='register'?{confirmPassword}: {})};
-      const response=await fetch(API+'/api/customer-auth/'+endpoint,{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(data.message||'Autentikasi gagal.');
-      setPassword('');setConfirmPassword('');setRecoveryInput('');setCustomer(data.user||null);setStatus('signed-in');
-      setIssuedRecoveryCode(data.recoveryCode||'');
-      setMessage(mode==='register'?'Akun berhasil dibuat. Simpan kode pemulihan yang ditampilkan di bawah ini.':mode==='recover'?'Password berhasil diperbarui. Kode pemulihan baru ditampilkan di bawah ini.':'Login berhasil.');
-    }catch(error){setMessage(error.message||'Autentikasi gagal.');}
-    finally{setBusy(false);}
-  };
-  const copyRecoveryCode=async()=>{
-    try{await navigator.clipboard.writeText(issuedRecoveryCode);setMessage('Kode pemulihan berhasil disalin. Simpan di tempat aman.');}
-    catch{setMessage('Salin kode pemulihan secara manual dan simpan di tempat aman.');}
-  };
   const createTopup=async(event)=>{
     event.preventDefault();
     const amountIdr=Number(topupAmount);
@@ -150,7 +129,6 @@ export default function CustomerAccountPage(){
     }catch(error){setMessage(error.message||'Logout gagal.');}finally{setBusy(false);}
   };
   const destination=nextPath||'/catalog';
-  const loginUrl=API+'/api/customer-auth/oidc/start'+(nextPath ? '?next=' + encodeURIComponent(nextPath) : '');
   const googleUrl=API+'/api/customer-auth/google/start'+(nextPath ? '?next=' + encodeURIComponent(nextPath) : '');
   const googleLinkUrl=API+'/api/customer-auth/google/start?link=1';
   const name=customer?.first_name||customer?.username||customer?.email||'Pelanggan VAULT CORE';
@@ -165,63 +143,18 @@ export default function CustomerAccountPage(){
     </CustomerStoreHeader>
 
     <div className="customer-account-content">
-      {status==='signed-out'&&(mode==='login'||mode==='register')&&<section className="customer-profile-google-area" aria-label="Login atau daftar dengan Google">
+      {status==='signed-out'&&<section className="customer-profile-google-area" aria-label="Login atau daftar dengan Google">
         <button className="customer-account-google" type="button" disabled={!googleEnabled||busy} onClick={()=>window.location.assign(googleUrl)}>
           <span className="customer-account-google-mark" aria-hidden="true">G</span>
           <span>{googleEnabled?'Lanjutkan dengan Google':'Google belum diaktifkan'}</span>
         </button>
         {!googleEnabled&&<small className="customer-account-note">Login Google menunggu konfigurasi OAuth VAULT CORE.</small>}
+        {message&&<p className="customer-account-message" role="status">{message}</p>}
       </section>}
 
       <section className={`customer-profile-panel ${status==='signed-out'?'is-auth-mode':''}`}>
-      <section className="customer-account-card">
+      {status!=='signed-out'&&<section className="customer-account-card">
         {status==='checking'&&<div className="customer-account-status customer-account-status-loading">Memeriksa akun Anda…</div>}
-
-        {status==='signed-out'&&<>
-          {mode==='login'&&<section className="customer-profile-auth-actions" aria-label="Pilihan masuk akun">
-            <button className="customer-profile-login-button" type="button" aria-expanded={showCredentials} onClick={()=>setShowCredentials(value=>!value)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
-              <span>{showCredentials?'Tutup login akun':'Login dengan Username'}</span>
-            </button>
-            <p className="customer-profile-register-prompt">Belum punya akun? <button type="button" onClick={()=>{setMode('register');setShowCredentials(false);setMessage('');setIssuedRecoveryCode('');}}>Daftar</button></p>
-          </section>}
-
-          {mode==='register'&&<div className="customer-profile-auth-heading">
-            <h2>Buat akun VAULT CORE</h2>
-            <p>Daftarkan username dan password untuk mulai menggunakan akun Anda.</p>
-          </div>}
-          {mode==='recover'&&<div className="customer-profile-auth-heading">
-            <h2>Pulihkan akses akun</h2>
-            <p>Masukkan kode pemulihan untuk membuat password baru.</p>
-          </div>}
-          {mode==='recover'&&<div className="customer-account-status">Gunakan kode pemulihan sekali pakai yang Anda simpan saat mendaftar atau membuat kode pemulihan.</div>}
-
-          {(mode!=='login'||showCredentials)&&<form className="customer-account-form" onSubmit={submit}>
-            <label>Username
-              <input autoComplete="username" minLength={mode==='register'?5:4} maxLength={24} pattern={mode==='register'?'[A-Za-z0-9_]{5,24}':'[A-Za-z0-9_]{4,24}'} required value={username} onChange={e=>setUsername(e.target.value)} placeholder={mode==='register'?'Buat username (min. 5 karakter)':'Masukkan username'}/>
-            </label>
-            {mode==='recover'&&<label>Kode pemulihan
-              <input autoComplete="off" minLength={32} maxLength={32} required value={recoveryInput} onChange={e=>setRecoveryInput(e.target.value.toUpperCase())} placeholder="Masukkan 32 karakter kode"/>
-            </label>}
-            <label>{mode==='recover'?'Password baru':'Password'}
-              <input autoComplete={mode==='register'||mode==='recover'?'new-password':'current-password'} type="password" minLength={mode==='register'||mode==='recover'?6:1} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'||mode==='recover'?'Minimal 6 karakter':'Masukkan password'}/>
-            </label>
-            {mode==='register'&&<label>Ulangi password
-              <input autoComplete="new-password" type="password" minLength={6} maxLength={128} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Masukkan kembali password"/>
-            </label>}
-            <button className="customer-account-primary" type="submit" disabled={busy}>{busy?'Memproses…':mode==='register'?'Buat Akun':mode==='recover'?'Simpan Password Baru':'Masuk'}</button>
-          </form>}
-          {mode==='login'&&showCredentials&&<>
-            <button className="customer-account-secondary" type="button" onClick={()=>{setMode('recover');setMessage('');}}>Lupa password?</button>
-            <a className="customer-profile-telegram-link" href={loginUrl}>Lanjutkan dengan Telegram</a>
-          </>}
-          {mode==='recover'&&<button className="customer-account-secondary" type="button" onClick={()=>{setMode('login');setShowCredentials(false);setMessage('');}}>Kembali ke halaman masuk</button>}
-          {mode==='register'&&<>
-            <small className="customer-account-note">Username minimal 5 karakter. Password minimal 6 karakter.</small>
-            <p className="customer-profile-register-prompt">Sudah punya akun? <button type="button" onClick={()=>{setMode('login');setShowCredentials(false);setMessage('');}}>Masuk</button></p>
-          </>}
-          {mode==='login'&&showCredentials&&<a className="customer-account-secondary" href={WEB_ROUTES.catalog}>Jelajahi katalog tanpa masuk</a>}
-        </>}
 
         {status==='signed-in'&&customer&&<>
           <section className="customer-profile-identity">
@@ -268,12 +201,6 @@ export default function CustomerAccountPage(){
                 : <span className="customer-profile-state">Belum aktif</span>}
           </section>
 
-          {issuedRecoveryCode&&<section className="customer-account-recovery" aria-live="polite">
-            <strong>Kode pemulihan baru</strong>
-            <p>Simpan kode satu kali ini di tempat aman. Kode tidak akan ditampilkan lagi setelah halaman ditutup.</p>
-            <code>{issuedRecoveryCode}</code>
-            <button type="button" onClick={copyRecoveryCode}>Salin kode</button>
-          </section>}
 
           <a className="customer-account-primary" href={destination}>{nextPath?'Lanjutkan proses pembelian':'Lihat katalog produk'}</a>
           <button className="customer-profile-logout" type="button" onClick={logout} disabled={busy}>{busy?'Memproses…':'Keluar dari akun'}</button>
@@ -284,8 +211,7 @@ export default function CustomerAccountPage(){
           <button className="customer-account-primary" type="button" onClick={loadSession}>Coba lagi</button>
         </div>}
 
-        {message&&<p className="customer-account-message" role="status">{message}</p>}
-      </section>
+      </section>}
 
       <nav className="customer-profile-menu" aria-label="Informasi dan kebijakan VAULT CORE">
         {PROFILE_MENU_ITEMS.map(item=><a key={item.label} className="customer-profile-menu-item" href={item.href} target={item.external?'_blank':undefined} rel={item.external?'noopener noreferrer':undefined}>
