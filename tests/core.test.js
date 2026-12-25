@@ -242,66 +242,52 @@ test('Customer browser sessions are signed, separated from Owner cookies and exp
   }
 });
 
-test('Customer web OIDC and Mini App authentication resolve into the same customers table and order API', () => {
+test('Google OAuth is the only browser customer auth path while Mini App auth remains Telegram-based', () => {
   const customerRoute = readFileSync(new URL('../backend/routes/customerAuth.js', import.meta.url), 'utf8');
   const sessionMiddleware = readFileSync(new URL('../backend/middleware/customerSession.js', import.meta.url), 'utf8');
   const telegramMiddleware = readFileSync(new URL('../backend/middleware/telegramAuth.js', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../backend/app.js', import.meta.url), 'utf8');
-  assert.match(customerRoute, /api\/customer-auth\/oidc\/callback/);
-  assert.match(customerRoute, /INSERT INTO customers \(telegram_user_id, username, first_name\)/);
-  assert.match(customerRoute, /createCustomerSession/);
-  assert.match(customerRoute, /vault_customer_oidc_return/);
+  assert.match(customerRoute, /router\\.get\\('\\/google\\/config'/);
+  assert.match(customerRoute, /router\\.get\\('\\/google\\/start'/);
+  assert.match(customerRoute, /router\\.get\\('\\/google\\/callback'/);
+  assert.match(customerRoute, /INSERT INTO customers \\(google_sub,email,profile_image_url,first_name\\)/);
+  assert.match(customerRoute, /LOWER\\(email\\)=LOWER\\(\\$1\\)/);
   assert.match(customerRoute, /safeCustomerReturnPath/);
-  assert.match(customerRoute, /Path=\/api\/customer-auth/);
-  assert.match(customerRoute, /Domain=\.vaultcore\.biz\.id/);
-  assert.match(customerRoute, /target\.searchParams\.set\('next',\s*safePath\)/);
-  assert.match(customerRoute, /new URL\(returnPath,\s*FRONTEND_ACCOUNT_URL\)/);
+  assert.match(customerRoute, /createCustomerSession/);
+  assert.match(customerRoute, /GOOGLE_AUTH_REQUIRED/);
+  assert.doesNotMatch(customerRoute, /router\\.get\\('\\/oidc\\/start',ownerRateLimit,async/);
+  assert.doesNotMatch(customerRoute, /router\\.get\\('\\/oidc\\/callback',ownerRateLimit,async/);
   assert.match(sessionMiddleware, /vault_customer_session/);
-  assert.match(telegramMiddleware, /readCustomerSession/);
   assert.match(telegramMiddleware, /validateTelegramInitData/);
-  assert.match(app, /app\.use\('\/api\/customer-auth', apiRateLimit, customerAuthRoutes\)/);
-  assert.match(app, /app\.use\('\/api\/orders', apiRateLimit, requireTelegramUser, ordersRoutes\)/);
+  assert.match(app, /app\\.use\\('\\/api\\/customer-auth', apiRateLimit, customerAuthRoutes\\)/);
+  assert.match(app, /app\\.use\\('\\/api\\/orders', apiRateLimit, requireTelegramUser, ordersRoutes\\)/);
 });
-
-test('Public website serves the backend-owned customer catalog and Telegram account page', () => {
+test('Public website serves the backend-owned customer catalog and Google-only Profile page', () => {
   const home = readFileSync(new URL('../frontend/src/app/page.jsx', import.meta.url), 'utf8');
   const catalogRoute = readFileSync(new URL('../frontend/src/app/catalog/page.jsx', import.meta.url), 'utf8');
   const account = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(home, /VaultCoreHomePage/);
   assert.match(catalogRoute, /VaultCoreV4Catalog/);
-  assert.match(account, /api\/customer-auth\/oidc\/start/);
+  assert.match(account, /api\\/customer-auth\\/google\\/start/);
   assert.match(account, /function safeAccountReturnPath/);
-  assert.match(account, /setNextPath\(safeAccountReturnPath\(next\)\)/);
-  assert.match(account, /response\.status === 401/);
-  assert.match(account, /throw new Error\(data\.message/);
-  assert.match(account, /nextPath \? '\?next=' \+ encodeURIComponent\(nextPath\)/);
-  assert.match(account, /href=\{destination\}/);
+  assert.match(account, /setNextPath\\(safeAccountReturnPath\\(next\\)\\)/);
+  assert.match(account, /response\\.status === 401/);
+  assert.match(account, /throw new Error\\(data\\.message/);
+  assert.match(account, /nextPath \\? '\\?next=' \\+ encodeURIComponent\\(nextPath\\)/);
+  assert.match(account, /href=\\{destination\\}/);
   assert.ok(account.includes('href={WEB_ROUTES.orders}'));
   assert.ok(account.includes('Riwayat pesanan'));
   assert.ok(account.includes('customer-profile-google-area'));
   assert.match(account, /Riwayat pesanan/);
   assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun/);
-  assert.match(account, /Lanjutkan dengan Telegram/);
+  assert.match(account, /Lanjutkan dengan Google/);
   assert.match(account, /Keluar dari akun/);
   assert.doesNotMatch(account, /ID akun:/);
-  assert.match(catalog, /api\/customer-auth\/session/);
+  assert.match(catalog, /api\\/customer-auth\\/session/);
   assert.match(catalog, /credentials:'include'/);
-  assert.match(catalog, /window\.location\.assign\(customerLoginHref\(\)\)/);
+  assert.match(catalog, /window\\.location\\.assign\\(customerLoginHref\\(\\)\\)/);
 });
-
-function topLevelCssProperty(styles, selector, property) {
-  const root = postcss.parse(styles);
-  const rule = root.nodes.find((node) => node.type === 'rule' && node.selector === selector);
-  if (!rule) return undefined;
-  let value;
-  rule.walkDecls(property, (declaration) => { value = declaration.value; });
-  return value;
-}
-
-
-
-
 test('public catalog copy removes stale buyer-doubt text and keeps core SKU facts', () => {
   const source = 'Akun MLBB dengan 79 hero dan 130 skin. Email Moonton dan tautan platform sosial disebut dapat dilepas setelah 30 hari. Rank dapat turun saat reset season baru.';
   const cleaned = sanitizeCustomerProductCopy(source);
@@ -1407,16 +1393,16 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.owner}'));
   assert.doesNotMatch(account, /customer-profile-section|Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
-  assert.match(account, /customer-account-recovery/);
+  assert.doesNotMatch(account, /customer-account-recovery|issuedRecoveryCode|copyRecoveryCode/);
   assert.match(account, /customer-profile-logout/);
   assert.ok(account.includes('customer-profile-google-area'));
-  assert.match(account, /Login dengan Username/);
+  assert.match(account, /Lanjutkan dengan Google/);
   assert.match(account, /customer-profile-menu/);
   assert.match(account, /customer-profile-panel/);
   assert.match(account, /is-auth-mode/);
-  assert.match(account, /customer-profile-login-button/);
-  assert.match(account, /status==='signed-out'&&\(mode==='login'\|\|mode==='register'\)/);
-  assert.match(account, /Sudah punya akun\? <button/);
+  assert.match(account, /customer-account-google/);
+  assert.match(account, /status==='signed-out'/);
+  assert.doesNotMatch(account, /Sudah punya akun\\?|Belum punya akun\\?|customer-profile-register-prompt/);
   assert.doesNotMatch(account, /className="customer-account-secondary"[^>]*>Sudah punya akun/);
   const deploymentWorkflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
   assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-profile-auth-clean-layout'));
@@ -2339,7 +2325,7 @@ test('Telegram Mini App loads the V4 text carousel and design layer without lega
   assert.doesNotMatch(sw, /hero-vaultcore\.jpg/);
 });
 
-test('Customer accounts support password auth and optional Telegram linking without changing Mini App identity', () => {
+test('Google-only browser account flow preserves customer records and separate Mini App identity', () => {
   const customerRoute=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const migration=readFileSync(new URL('../database/migrations/033_customer_password_and_optional_telegram.sql',import.meta.url),'utf8');
   const session=readFileSync(new URL('../backend/middleware/customerSession.js',import.meta.url),'utf8');
@@ -2347,57 +2333,37 @@ test('Customer accounts support password auth and optional Telegram linking with
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
   const websiteOrders=readFileSync(new URL('../backend/routes/websiteOrders.js',import.meta.url),'utf8');
   const app=readFileSync(new URL('../backend/app.js',import.meta.url),'utf8');
-  assert.match(customerRoute,/router\.post\('\/register'/);
-  assert.match(customerRoute,/router\.post\('\/login'/);
-  const passwordHash=readFileSync(new URL('../backend/utils/customerPassword.js',import.meta.url),'utf8');
-  const bcryptMigration=readFileSync(new URL('../database/migrations/035_customer_password_hash_bcrypt.sql',import.meta.url),'utf8');
-  assert.ok(customerRoute.includes("import { hashCustomerSecret, verifyCustomerSecret, createCustomerPasswordService } from '../utils/customerPassword.js'"));
-  assert.match(passwordHash,/gen_salt\('bf',\s*\$2::integer\)/);
-  assert.match(passwordHash,/digest\('VAULT_CORE_PASSWORD_V1:/);
-  assert.match(bcryptMigration,/CREATE EXTENSION IF NOT EXISTS pgcrypto/i);
-  assert.match(customerRoute,/router\.get\('\/oidc\/start'/);
-  assert.match(customerRoute,/linkingId/);
-  assert.match(customerRoute,/async function linkTelegramCustomer/);
-  assert.ok(customerRoute.includes('UPDATE orders SET customer_id=$2 WHERE customer_id=$1'));
-  assert.ok(customerRoute.includes('UPDATE order_warranty_claims SET customer_id=$2 WHERE customer_id=$1'));
-  assert.ok(customerRoute.includes('UPDATE vault_core_secret_payloads SET customer_id=$2 WHERE customer_id=$1'));
-  assert.ok(customerRoute.includes('DELETE FROM customers WHERE id=$1'));
+  assert.match(customerRoute,/router\\.post\\('\\/register',ownerRateLimit,googleOnlyRequired\\)/);
+  assert.match(customerRoute,/router\\.post\\('\\/login',ownerRateLimit,googleOnlyRequired\\)/);
+  assert.match(customerRoute,/router\\.post\\('\\/forgot-password',ownerRateLimit,googleOnlyRequired\\)/);
+  assert.match(customerRoute,/router\\.get\\('\\/oidc\\/start',ownerRateLimit,googleOnlyRequired\\)/);
+  assert.match(customerRoute,/router\\.get\\('\\/google\\/start'/);
+  assert.match(customerRoute,/router\\.get\\('\\/google\\/callback'/);
   assert.match(migration,/ALTER COLUMN telegram_user_id DROP NOT NULL/);
-  assert.match(migration,/customers_login_username_unique/);
   assert.match(session,/customerId/);
   assert.match(telegramAuth,/validateTelegramInitData/);
-  assert.match(telegramAuth,/WHERE id=\$1 LIMIT 1/);
-  assert.match(app,/telegramUser\?\.id/);
-  assert.match(app,/customerId: req\.customer\?\.id/);
-  assert.match(account,/Buat Akun/);
-  assert.match(account,/Lanjutkan dengan Telegram/);
-  assert.doesNotMatch(account,/linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
-  assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|Aktivitas/);
-  assert.doesNotMatch(account,/telegramLinked/);
+  assert.match(app,/telegramUser\\?\\.id/);
+  assert.match(app,/customerId: req\\.customer\\?\\.id/);
+  assert.match(account,/customer-account-google/);
+  assert.match(account,/Lanjutkan dengan Google/);
+  assert.doesNotMatch(account,/Login dengan Username|Lanjutkan dengan Telegram|Lupa password|customer-account-form|customer-profile-register-prompt|mode==='register'/);
+  assert.doesNotMatch(account,/customer-auth\\/oidc\\/start|issuedRecoveryCode|copyRecoveryCode/);
+  assert.match(account,/customer-wallet-card/);
+  assert.match(account,/customer-profile-menu/);
   assert.doesNotMatch(websiteOrders,/TELEGRAM_LINK_REQUIRED|TELEGRAM_BOT_START_REQUIRED/);
   const miniApp=readFileSync(new URL('../frontend/public/miniapp/app.js',import.meta.url),'utf8');
   assert.match(miniApp,/validate|initData|x-telegram-init-data/);
 });
-
-
-test('password recovery uses one-time hashed recovery codes', () => {
+test('Legacy password recovery endpoints are closed for browser authentication', () => {
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const migration=readFileSync(new URL('../database/migrations/034_customer_password_recovery.sql',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
-  assert.match(route,/router\.post\('\/forgot-password'/);
-  assert.match(route,/router\.post\('\/recovery-code'/);
-  assert.match(route,/password_recovery_hash/);
-  assert.match(route,/generateRecoveryCode/);
-  assert.match(route,/passwordService\.verify\(recoveryCode,row\.password_recovery_hash\)/);
+  assert.match(route,/router\\.post\\('\\/forgot-password',ownerRateLimit,googleOnlyRequired\\)/);
+  assert.match(route,/router\\.post\\('\\/recovery-code',ownerRateLimit,googleOnlyRequired\\)/);
+  assert.match(route,/GOOGLE_AUTH_REQUIRED/);
   assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
-  assert.match(account,/Lupa password\?/);
-  assert.match(account,/kode pemulihan/i);
-  assert.doesNotMatch(account,/Buat kode baru|createRecoveryCode/);
-  assert.match(account,/data\.recoveryCode/);
-  assert.match(account,/issuedRecoveryCode&&/);
-  assert.match(account,/Salin kode/);
+  assert.doesNotMatch(account,/Lupa password|kode pemulihan|issuedRecoveryCode|copyRecoveryCode/i);
 });
-
 test('QRIS and wallet website fulfillment do not send a required Telegram notification', () => {
   const delivery=readFileSync(new URL('../backend/services/deliveryService.js',import.meta.url),'utf8');
   assert.match(delivery,/\['DIPAYUK_QRIS','WALLET_BALANCE'\]\.includes\(order\.payment_provider\)/);
@@ -2405,21 +2371,18 @@ test('QRIS and wallet website fulfillment do not send a required Telegram notifi
 });
 
 
-test('customer registration requires username length 5, password length 6 and matching confirmation', () => {
+test('Customer browser registration and login require Google OAuth', () => {
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
-  assert.match(route,/validRegistrationUsername\(username\)/);
-  assert.match(route,/\{5,24\}/);
-  assert.match(route,/function validPassword\(value\)/);
-  assert.match(route,/value\.length>=6/);
-  assert.match(route,/confirmPassword/);
-  assert.match(route,/PASSWORD_CONFIRMATION_MISMATCH/);
-  assert.match(account,/minLength=\{mode==='register'\?5:4\}/);
-  assert.match(account,/minLength=\{mode==='register'\|\|mode==='recover'\?6:1\}/);
-  assert.match(account,/Ulangi password/);
-  assert.match(account,/password!==confirmPassword/);
+  assert.match(route,/router\\.post\\('\\/register',ownerRateLimit,googleOnlyRequired\\)/);
+  assert.match(route,/router\\.post\\('\\/login',ownerRateLimit,googleOnlyRequired\\)/);
+  assert.match(route,/router\\.get\\('\\/google\\/start'/);
+  assert.match(route,/router\\.get\\('\\/google\\/callback'/);
+  assert.match(route,/upsertGoogleCustomer/);
+  assert.match(route,/google_sub=\\$2,email=\\$3/);
+  assert.doesNotMatch(account,/customer-account-form|Login dengan Username|Ulangi password|Masuk<\\/button>/);
+  assert.match(account,/Lanjutkan dengan Google/);
 });
-
 test('customer password hashing uses PostgreSQL pgcrypto bcrypt and verifies legacy 100000-iteration hashes', async () => {
   const { createCustomerPasswordService } = await import('../backend/utils/customerPassword.js');
   const { hashPassword, verifyPassword, PASSWORD_HASH_ITERATIONS } = await import('../backend/utils/passwordHash.js');
@@ -2510,9 +2473,9 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(layout, /vault-core-premium\.css\?v=20261220-profile-auth-clean-layout/);
   const accountPage = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const accountGoogleIndex = accountPage.indexOf('className="customer-account-google"');
-  const accountFormIndex = accountPage.indexOf('className="customer-account-form"');
-  assert.ok(accountGoogleIndex >= 0 && accountFormIndex >= 0 && accountGoogleIndex < accountFormIndex,
-    'Google sign-in must appear before the username/password form on Profile.');
+  assert.ok(accountGoogleIndex >= 0, 'Google must be the only web sign-in and registration entry on Profile.');
+  assert.match(accountPage,/Lanjutkan dengan Google/);
+  assert.doesNotMatch(accountPage,/customer-account-form|Login dengan Username|Lanjutkan dengan Telegram|Lupa password/);
   const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(storePage, /className="vc4-detail-back"/);
   assert.ok(premium.includes('.vc4-detail-header'));
