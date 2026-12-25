@@ -270,7 +270,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   const catalog = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(home, /VaultCoreHomePage/);
   assert.match(catalogRoute, /VaultCoreV4Catalog/);
-  assert.match(account, /api\/customer-auth\/oidc\/start/);
+  assert.match(account, /api\\/customer-auth\\/google\\/start/);
   assert.match(account, /function safeAccountReturnPath/);
   assert.match(account, /setNextPath\(safeAccountReturnPath\(next\)\)/);
   assert.match(account, /response\.status === 401/);
@@ -282,7 +282,7 @@ test('Public website serves the backend-owned customer catalog and Telegram acco
   assert.ok(account.includes('customer-profile-google-area'));
   assert.match(account, /Riwayat pesanan/);
   assert.doesNotMatch(account, /Keamanan & akun terhubung|Informasi akun/);
-  assert.match(account, /Lanjutkan dengan Telegram/);
+  assert.doesNotMatch(account, /Lanjutkan dengan Telegram|Login dengan Username/);
   assert.match(account, /Keluar dari akun/);
   assert.doesNotMatch(account, /ID akun:/);
   assert.match(catalog, /api\/customer-auth\/session/);
@@ -1407,16 +1407,16 @@ test('Customer profile is concise, preserves shortcuts and does not require Tele
   assert.ok(account.includes('CustomerHeaderAction href={WEB_ROUTES.owner}'));
   assert.doesNotMatch(account, /customer-profile-section|Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account, /linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
-  assert.match(account, /customer-account-recovery/);
+  assert.doesNotMatch(account, /customer-account-recovery|issuedRecoveryCode|Salin kode/);
   assert.match(account, /customer-profile-logout/);
   assert.ok(account.includes('customer-profile-google-area'));
-  assert.match(account, /Login dengan Username/);
+  assert.doesNotMatch(account, /Login dengan Username|customer-profile-login-button|customer-account-form|Buat akun VAULT CORE|Daftarkan username dan password|Ulangi password|Buat Akun|Lanjutkan dengan Telegram/);
   assert.match(account, /customer-profile-menu/);
   assert.match(account, /customer-profile-panel/);
   assert.match(account, /is-auth-mode/);
-  assert.match(account, /customer-profile-login-button/);
-  assert.match(account, /status==='signed-out'&&\(mode==='login'\|\|mode==='register'\)/);
-  assert.match(account, /Sudah punya akun\? <button/);
+  assert.doesNotMatch(account, /customer-profile-login-button|setMode|showCredentials|mode==='register'/);
+  assert.match(account, /status==='signed-out'&&/);
+  assert.doesNotMatch(account, /Sudah punya akun\\?/);
   assert.doesNotMatch(account, /className="customer-account-secondary"[^>]*>Sudah punya akun/);
   const deploymentWorkflow = readFileSync(new URL('../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
   assert.ok(deploymentWorkflow.includes('vault-core-premium.css?v=20261220-profile-auth-clean-layout'));
@@ -2369,8 +2369,8 @@ test('Customer accounts support password auth and optional Telegram linking with
   assert.match(telegramAuth,/WHERE id=\$1 LIMIT 1/);
   assert.match(app,/telegramUser\?\.id/);
   assert.match(app,/customerId: req\.customer\?\.id/);
-  assert.match(account,/Buat Akun/);
-  assert.match(account,/Lanjutkan dengan Telegram/);
+  assert.doesNotMatch(account, /Buat Akun|customer-account-form|Buat akun VAULT CORE|Ulangi password/);
+  assert.doesNotMatch(account, /Lanjutkan dengan Telegram|Login dengan Username/);
   assert.doesNotMatch(account,/linkTelegramUrl|Hubungkan untuk memakai akun yang sama/);
   assert.doesNotMatch(account,/Informasi akun|Keamanan & akun terhubung|Aktivitas/);
   assert.doesNotMatch(account,/telegramLinked/);
@@ -2390,12 +2390,12 @@ test('password recovery uses one-time hashed recovery codes', () => {
   assert.match(route,/generateRecoveryCode/);
   assert.match(route,/passwordService\.verify\(recoveryCode,row\.password_recovery_hash\)/);
   assert.match(migration,/ADD COLUMN IF NOT EXISTS password_recovery_hash TEXT/);
-  assert.match(account,/Lupa password\?/);
-  assert.match(account,/kode pemulihan/i);
+  assert.doesNotMatch(account, /Lupa password\\?|kode pemulihan|issuedRecoveryCode|Salin kode/);
+  assert.doesNotMatch(account, /kode pemulihan/i);
   assert.doesNotMatch(account,/Buat kode baru|createRecoveryCode/);
-  assert.match(account,/data\.recoveryCode/);
-  assert.match(account,/issuedRecoveryCode&&/);
-  assert.match(account,/Salin kode/);
+  assert.doesNotMatch(account, /data\\.recoveryCode/);
+  assert.doesNotMatch(account, /issuedRecoveryCode&&/);
+  assert.doesNotMatch(account, /Salin kode/);
 });
 
 test('QRIS and wallet website fulfillment do not send a required Telegram notification', () => {
@@ -2405,7 +2405,7 @@ test('QRIS and wallet website fulfillment do not send a required Telegram notifi
 });
 
 
-test('customer registration requires username length 5, password length 6 and matching confirmation', () => {
+test('legacy password endpoints retain validation while Profile exposes Google-only auth', () => {
   const route=readFileSync(new URL('../backend/routes/customerAuth.js',import.meta.url),'utf8');
   const account=readFileSync(new URL('../frontend/src/app/account/page.jsx',import.meta.url),'utf8');
   assert.match(route,/validRegistrationUsername\(username\)/);
@@ -2414,10 +2414,7 @@ test('customer registration requires username length 5, password length 6 and ma
   assert.match(route,/value\.length>=6/);
   assert.match(route,/confirmPassword/);
   assert.match(route,/PASSWORD_CONFIRMATION_MISMATCH/);
-  assert.match(account,/minLength=\{mode==='register'\?5:4\}/);
-  assert.match(account,/minLength=\{mode==='register'\|\|mode==='recover'\?6:1\}/);
-  assert.match(account,/Ulangi password/);
-  assert.match(account,/password!==confirmPassword/);
+  assert.match(account, /customer-account-google/);\n  assert.match(account, /Lanjutkan dengan Google/);\n  assert.doesNotMatch(account, /customer-account-form|Buat akun VAULT CORE|Daftarkan username|Ulangi password|Buat Akun|mode==='register'|password!==confirmPassword/);
 });
 
 test('customer password hashing uses PostgreSQL pgcrypto bcrypt and verifies legacy 100000-iteration hashes', async () => {
@@ -2510,9 +2507,7 @@ test('VAULT CORE V4 final visual reference is implemented and backend-driven', (
   assert.match(layout, /vault-core-premium\.css\?v=20261220-profile-auth-clean-layout/);
   const accountPage = readFileSync(new URL('../frontend/src/app/account/page.jsx', import.meta.url), 'utf8');
   const accountGoogleIndex = accountPage.indexOf('className="customer-account-google"');
-  const accountFormIndex = accountPage.indexOf('className="customer-account-form"');
-  assert.ok(accountGoogleIndex >= 0 && accountFormIndex >= 0 && accountGoogleIndex < accountFormIndex,
-    'Google sign-in must appear before the username/password form on Profile.');
+  assert.ok(accountGoogleIndex >= 0 && !accountPage.includes('customer-account-form'),\n    'Google sign-in must be the only registration and login UI on Profile.');
   const storePage = readFileSync(new URL('../frontend/src/app/catalog/VaultCoreV4Page.jsx', import.meta.url), 'utf8');
   assert.match(storePage, /className="vc4-detail-back"/);
   assert.ok(premium.includes('.vc4-detail-header'));
