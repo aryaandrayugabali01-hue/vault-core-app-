@@ -131,7 +131,7 @@ test('Profile and Home layouts declare desktop and mobile responsive geometry', 
   assert.match(profile, /@media\(max-width:800px\), \(hover:none\) and \(pointer:coarse\)/);
   assert.match(profile, /@media\(max-width:520px\)/);
   assert.match(profile, /\.customer-profile-panel\{[^}]*grid-template-columns:minmax\(0,1\.35fr\)/);
-  assert.match(profile, /@media\\s*\\(hover:\\s*none\\)\\s+and\\s+\\(pointer:\\s*coarse\\)/);
+  assert.match(profile, /@media\s*\(hover:\s*none\)\s+and\s+\(pointer:\s*coarse\)/);
   assert.match(premium, /@media\(min-width:800px\)/);
   assert.match(premium, /\.home-v3 \.home-featured-grid[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
